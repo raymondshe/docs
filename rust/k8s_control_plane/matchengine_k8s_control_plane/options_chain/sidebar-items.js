@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["materialize","materialize_with_retired","option_date_label"],"struct":["ChainMaterialization"]};
+window.SIDEBAR_ITEMS = {"fn":["materialize","materialize_with_retired","option_date_label","resolve_template_shard"],"struct":["ChainMaterialization"]};

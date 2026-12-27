@@ -491,7 +491,7 @@
       "path": "/options/v1/account",
       "handler": "account_handler",
       "source": "order_system/src/options_api.rs",
-      "line": 2056,
+      "line": 2162,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -501,7 +501,7 @@
       "path": "/options/v1/chain",
       "handler": "chain_handler",
       "source": "order_system/src/options_api.rs",
-      "line": 902,
+      "line": 972,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -511,7 +511,7 @@
       "path": "/options/v1/contract",
       "handler": "contract_handler",
       "source": "order_system/src/options_api.rs",
-      "line": 885,
+      "line": 955,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -521,7 +521,7 @@
       "path": "/options/v1/contracts",
       "handler": "contracts_handler",
       "source": "order_system/src/options_api.rs",
-      "line": 793,
+      "line": 863,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -531,7 +531,7 @@
       "path": "/options/v1/margin",
       "handler": "margin_handler",
       "source": "order_system/src/options_api.rs",
-      "line": 2183,
+      "line": 2289,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -541,7 +541,7 @@
       "path": "/options/v1/margin/quote",
       "handler": "margin_quote_handler",
       "source": "order_system/src/options_api.rs",
-      "line": 2200,
+      "line": 2306,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -551,7 +551,7 @@
       "path": "/options/v1/mark",
       "handler": "mark_handler",
       "source": "order_system/src/options_api.rs",
-      "line": 963,
+      "line": 1069,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -561,7 +561,7 @@
       "path": "/options/v1/orders",
       "handler": "orders_handler",
       "source": "order_system/src/options_api.rs",
-      "line": 974,
+      "line": 1080,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -571,7 +571,7 @@
       "path": "/options/v1/orders",
       "handler": "place_handler",
       "source": "order_system/src/options_api.rs",
-      "line": 1066,
+      "line": 1172,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -581,7 +581,7 @@
       "path": "/options/v1/orders/batch",
       "handler": "place_batch_handler",
       "source": "order_system/src/options_api.rs",
-      "line": 1274,
+      "line": 1380,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -591,7 +591,7 @@
       "path": "/options/v1/orders/cancel-all",
       "handler": "cancel_all_handler",
       "source": "order_system/src/options_api.rs",
-      "line": 3053,
+      "line": 3159,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -601,7 +601,7 @@
       "path": "/options/v1/orders/cancel/batch",
       "handler": "cancel_batch_handler",
       "source": "order_system/src/options_api.rs",
-      "line": 2998,
+      "line": 3104,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -611,7 +611,7 @@
       "path": "/options/v1/orders/{order_id}",
       "handler": "order_handler",
       "source": "order_system/src/options_api.rs",
-      "line": 1699,
+      "line": 1805,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -621,7 +621,7 @@
       "path": "/options/v1/orders/{order_id}/amend",
       "handler": "amend_handler",
       "source": "order_system/src/options_api.rs",
-      "line": 1901,
+      "line": 2007,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -631,7 +631,7 @@
       "path": "/options/v1/overview",
       "handler": "overview_handler",
       "source": "order_system/src/options_api.rs",
-      "line": 2010,
+      "line": 2116,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -641,7 +641,7 @@
       "path": "/options/v1/positions",
       "handler": "positions_handler",
       "source": "order_system/src/options_api.rs",
-      "line": 2167,
+      "line": 2273,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -651,7 +651,7 @@
       "path": "/options/v1/settlement",
       "handler": "settlement_handler",
       "source": "order_system/src/options_api.rs",
-      "line": 2237,
+      "line": 2343,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -661,7 +661,7 @@
       "path": "/options/v1/state",
       "handler": "state_handler",
       "source": "order_system/src/options_api.rs",
-      "line": 1970,
+      "line": 2076,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
