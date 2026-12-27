@@ -764,20 +764,20 @@
               </div>
               <img src="assets/terminal-spot.webp" width="1440" height="785" alt="Matchengine Raft trading terminal in Spot mode with live order book, candlestick chart, open orders and wallet">
             </div>
-            <div class="float-chip chip-bottom"><b>1.1 ms</b> p50 state read · lab</div>
+            <div class="float-chip chip-bottom"><b>1.19 ms</b> p50 perp state read · lab</div>
           </div>
         </div>
 
         <div class="hero-metrics reveal">
           <div class="hero-metric">
-            <div class="num">1.1<em>ms</em></div>
+            <div class="num">1.19<em>ms</em></div>
             <div class="lbl">Perp state read p50</div>
-            <div class="sub">Best observed · OrbStack lab</div>
+            <div class="sub">Canonical 2026-12-27 · OrbStack lab</div>
           </div>
           <div class="hero-metric">
-            <div class="num">11.66<em>M fills/s</em></div>
+            <div class="num">8.94<em>M fills/s</em></div>
             <div class="lbl">Order-book deep sweep</div>
-            <div class="sub">Release book benchmark</div>
+            <div class="sub">Release book re-pin 2026-12-27</div>
           </div>
           <div class="hero-metric">
             <div class="num">18<em>decimals</em></div>
@@ -790,7 +790,7 @@
             <div class="sub">Release build, market data, no terminal</div>
           </div>
         </div>
-        <div class="hero-footnote">Best observed lab medians and release benchmarks — methodology in <a href="https://github.com/raymondshe/matchengine-raft/blob/master/docs/PERFORMANCE.md" target="_blank" rel="noopener">docs/PERFORMANCE.md</a>.</div>
+        <div class="hero-footnote">Canonical 2026-12-27 live-API baseline and current-HEAD release benchmarks — provenance, gates and method in <a href="https://github.com/raymondshe/matchengine-raft/blob/master/docs/PERFORMANCE.md#canonical-hft-gates-and-live-order-api-baseline-2026-12-27" target="_blank" rel="noopener">docs/PERFORMANCE.md</a>.</div>
       </div>
     </section>
 
@@ -910,39 +910,39 @@
         <div class="section-head reveal">
           <div class="eyebrow">Performance</div>
           <h2>Microseconds matter. <span class="grad">We measure everything.</span></h2>
-          <p class="lead">Best observed medians from the live OrbStack lab HFT pass and batch follow-up (Apple M4, <code>trade_sim</code> paused, 2026-12-26) and release-mode engine/ledger benchmarks. Real numbers from the repository — not capacity guarantees.</p>
+          <p class="lead">Canonical 2026-12-27 baseline from the live OrbStack lab (Apple M4, <code>trade_sim</code> paused; BFF/engine <code>0.0.41-67i1</code>, ledgers <code>0.0.41-wait1/wait2</code>; source <code>f1e2ade</code> plus the 2026-12-27 working tree), measured with persistent HTTP and persistent private-WebSocket clients in separate processes, plus current-HEAD book re-pins and dated release benchmarks. Gates and caveats are published in <code>PERFORMANCE.md</code> — not capacity guarantees.</p>
         </div>
 
         <div class="stat-grid reveal">
           <div class="stat-card">
             <div class="stat-kicker">Live order API</div>
-            <div class="stat-value">1.1<span>ms p50</span></div>
+            <div class="stat-value">1.19<span>ms p50</span></div>
             <div class="stat-label">Perp <code>/api/v1/state</code> read</div>
-            <div class="stat-note">Spot <code>fresh=1</code> state: 1.7 ms</div>
+            <div class="stat-note">Spot state 0.85 ms · spot <code>fresh=1</code> 1.44 ms · perp p99 12.15 ms</div>
           </div>
           <div class="stat-card">
             <div class="stat-kicker">Read path</div>
-            <div class="stat-value">0.90<span>ms p50</span></div>
+            <div class="stat-value">0.97<span>ms p50</span></div>
             <div class="stat-label">Spot book read</div>
-            <div class="stat-note">Backends 1.41 ms · options mark 0.67 ms</div>
+            <div class="stat-note">Events spot 1.12 ms · backends 1.05 ms · option mark 0.69 ms</div>
           </div>
           <div class="stat-card">
             <div class="stat-kicker">Options mutations</div>
-            <div class="stat-value">1.5<span>ms p50</span></div>
-            <div class="stat-label">Amend or cancel an option order</div>
-            <div class="stat-note">Options place 6.6 ms · single amend/cancel across spot, perp &amp; delivery ~7–10 ms</div>
+            <div class="stat-value">1.43<span>ms p50</span></div>
+            <div class="stat-label">Cancel an option order &middot; amend 1.49 ms</div>
+            <div class="stat-note">Options place (<code>wait_ms=500</code>) 5.17 ms · spot/perp/delivery amend 5.41–6.50 ms</div>
           </div>
           <div class="stat-card">
             <div class="stat-kicker">Batches</div>
-            <div class="stat-value">10.8<span>ms p50</span></div>
-            <div class="stat-label">10-order batch, all intents bound (server wait)</div>
-            <div class="stat-note">Spot 10.8 ms · Perp 10.2 ms · Delivery 9.5 ms · Options 10.8 ms</div>
+            <div class="stat-value">7.30<span>ms p50</span></div>
+            <div class="stat-label">10-order delivery batch, server-wait bound</div>
+            <div class="stat-note">Options 9.75 ms · options batch cancel 9.30 ms · spot/perp HTTP accept 1.88 ms</div>
           </div>
           <div class="stat-card">
             <div class="stat-kicker">Concurrent polling</div>
-            <div class="stat-value">1,957<span>rps</span></div>
+            <div class="stat-value">1,706<span>rps</span></div>
             <div class="stat-label">16-worker spot state polling</div>
-            <div class="stat-note">p50 5.3 ms · perp: 1,729 rps at 5.95 ms p50</div>
+            <div class="stat-note">p50 5.76 / p90 11.91 ms · perp 996 rps at 7.62 ms p50 · events 1,498 rps</div>
           </div>
           <div class="stat-card">
             <div class="stat-kicker">Footprint</div>
@@ -960,31 +960,31 @@
             </div>
             <div class="ladder">
               <div class="ladder-row">
-                <div class="lr-top"><span class="lr-name">Perp state read</span><span class="lr-val">1.1 ms</span></div>
-                <div class="bar-track"><div class="bar-fill" style="--w: 10%"></div></div>
+                <div class="lr-top"><span class="lr-name">Perp state read</span><span class="lr-val">1.19 ms</span></div>
+                <div class="bar-track"><div class="bar-fill" style="--w: 11%"></div></div>
               </div>
               <div class="ladder-row">
-                <div class="lr-top"><span class="lr-name">Options amend / cancel</span><span class="lr-val">1.5 ms</span></div>
-                <div class="bar-track"><div class="bar-fill" style="--w: 14%"></div></div>
+                <div class="lr-top"><span class="lr-name">Options cancel / amend</span><span class="lr-val">1.43 / 1.49 ms</span></div>
+                <div class="bar-track"><div class="bar-fill" style="--w: 13%"></div></div>
               </div>
               <div class="ladder-row">
-                <div class="lr-top"><span class="lr-name">Spot fresh state</span><span class="lr-val">1.7 ms</span></div>
-                <div class="bar-track"><div class="bar-fill" style="--w: 16%"></div></div>
+                <div class="lr-top"><span class="lr-name">Spot fresh state</span><span class="lr-val">1.44 ms</span></div>
+                <div class="bar-track"><div class="bar-fill" style="--w: 13%"></div></div>
               </div>
               <div class="ladder-row">
-                <div class="lr-top"><span class="lr-name">Options single place</span><span class="lr-val">6.6 ms</span></div>
-                <div class="bar-track"><div class="bar-fill" style="--w: 61%"></div></div>
+                <div class="lr-top"><span class="lr-name">Options single place (wait_ms=500)</span><span class="lr-val">5.17 ms</span></div>
+                <div class="bar-track"><div class="bar-fill" style="--w: 47%"></div></div>
               </div>
               <div class="ladder-row">
-                <div class="lr-top"><span class="lr-name">Delivery effective bind</span><span class="lr-val">9.2 ms</span></div>
-                <div class="bar-track"><div class="bar-fill" style="--w: 85%"></div></div>
+                <div class="lr-top"><span class="lr-name">Delivery waited place</span><span class="lr-val">5.49 ms</span></div>
+                <div class="bar-track"><div class="bar-fill" style="--w: 50%"></div></div>
               </div>
               <div class="ladder-row">
-                <div class="lr-top"><span class="lr-name">10-order batch, all intents bound — spot</span><span class="lr-val">10.8 ms</span></div>
-                <div class="bar-track"><div class="bar-fill" style="--w: 100%"></div></div>
+                <div class="lr-top"><span class="lr-name">Spot waited single place bound (REST poll)</span><span class="lr-val">10.52 ms</span></div>
+                <div class="bar-track"><div class="bar-fill" style="--w: 96%"></div></div>
               </div>
             </div>
-            <p class="ladder-note">Bars are scaled to 11 ms. Spot, perp and delivery single effective binds: <strong>7.6 / 5.7 / 9.2 ms p50</strong>; BFF <code>bff_outbox_wait</code>: <strong>6.8 ms p50</strong>. Server-wait 10-order batch bounds: <strong>10.8 / 10.2 / 9.5 / 10.8 ms p50</strong> (spot / perp / delivery / options). The async spot/perp client-poll benchmark adds its own fresh-<code>httpx</code> polling overhead (~18.7 ms on already-bound orders). OrbStack lab, best observed medians.</p>
+            <p class="ladder-note">Bars are scaled to 11 ms. Spot / perp / delivery / options place p50: <strong>10.52 / 9.75 / 5.49 / 5.17 ms</strong> (spot/perp include REST polling; delivery/options include ticket waits). BFF <code>bff_outbox_wait</code>: <strong>4.72 ms p50</strong>. Delivery/options 10-order server-wait batch bounds: <strong>7.30 / 9.75 ms p50</strong>; options native batch cancel <strong>9.30 ms p50</strong>. Spot/perp async all-bound client-poll rows (19.48 / 18.02 ms) include a fresh <code>httpx</code> client per intent plus 5 ms polling and are not server-wait measurements. Canonical 2026-12-27 run; published gates remain mostly unmet.</p>
           </div>
 
           <div class="panel">
@@ -994,27 +994,27 @@
             </div>
             <div class="ceilings">
               <div class="ceiling-row">
-                <div class="cr-name">Order-book deep sweep<small>100 levels · best-case book</small></div>
-                <div class="cr-val">11.66M <em>fills/s</em></div>
+                <div class="cr-name">Order-book deep sweep<small>100 levels · current-HEAD re-pin 2026-12-27</small></div>
+                <div class="cr-val">8.94M <em>fills/s</em></div>
               </div>
               <div class="ceiling-row">
-                <div class="cr-name">Deep cancels</div>
-                <div class="cr-val">19.63M <em>cancels/s</em></div>
+                <div class="cr-name">Deep cancels<small>current-HEAD re-pin 2026-12-27</small></div>
+                <div class="cr-val">14.87M <em>cancels/s</em></div>
               </div>
               <div class="ceiling-row">
-                <div class="cr-name">Realistic mixed replay<small>add / cancel / amend / stop / iceberg / taker</small></div>
-                <div class="cr-val">3.09M <em>ops/s</em></div>
+                <div class="cr-name">Realistic mixed replay<small>current-HEAD re-pin 2026-12-27 · 100k-op mix</small></div>
+                <div class="cr-val">3.08M <em>ops/s</em></div>
               </div>
               <div class="ceiling-row">
-                <div class="cr-name">Replicated writes · 512 in flight<small>3-of-4 loopback quorum · p99 5.76 ms</small></div>
+                <div class="cr-name">Replicated writes · 512 in flight<small>2026-11-07 cluster · p99 5.76 ms</small></div>
                 <div class="cr-val">114,484 <em>writes/s</em></div>
               </div>
               <div class="ceiling-row">
-                <div class="cr-name">Local-lease linearizable reads<small>64 readers · p50 53.5 µs</small></div>
+                <div class="cr-name">Local-lease linearizable reads<small>2026-11-07 cluster · 64 readers · p50 53.5 µs</small></div>
                 <div class="cr-val">56,924 <em>reads/s</em></div>
               </div>
               <div class="ceiling-row">
-                <div class="cr-name">Market-data feed · null sink<small>8,192-frame queue · zero drops</small></div>
+                <div class="cr-name">Market-data feed · null sink<small>historical release · 8,192-frame queue · zero drops</small></div>
                 <div class="cr-val">495k <em>fills/s</em></div>
               </div>
             </div>
@@ -1033,7 +1033,7 @@
             <div class="os-metric"><div class="v">3.9 µs</div><div class="k">apply p99</div></div>
           </div>
         </div>
-        <p class="perf-foot">Also measured: perp 100k-direction ADL drill completes in ~0.24–0.29 s with decision p99 12–18 µs (published SLO ≤50 µs, drain ≤2 s); fill apply p50 ~0.75 µs / p99 ~1.6 µs. Sources: <a href="https://github.com/raymondshe/matchengine-raft/blob/master/docs/PERFORMANCE.md" target="_blank" rel="noopener">PERFORMANCE.md</a> · <a href="https://github.com/raymondshe/matchengine-raft/blob/master/docs/ORDER_SYSTEM_BENCH.md" target="_blank" rel="noopener">ORDER_SYSTEM_BENCH.md</a> · <a href="https://github.com/raymondshe/matchengine-raft/blob/master/docs/options/OPTIONS_LEDGER_ACCEPTANCE.md" target="_blank" rel="noopener">OPTIONS_LEDGER_ACCEPTANCE.md</a>.</p>
+        <p class="perf-foot">Live-API measurements are the canonical 2026-12-27 run (source <code>f1e2ade</code> plus 2026-12-27 working tree; BFF/engine <code>0.0.41-67i1</code>, ledgers <code>0.0.41-wait1/wait2</code>); book/replay rows are current-HEAD re-pins and replicated rows are dated 2026-11-07 release benchmarks. Perp 100k-direction ADL drill: ~0.24–0.29 s, decision p99 12–18 µs (published SLO ≤50 µs, drain ≤2 s); fill apply p50 ~0.75 µs / p99 ~1.6 µs. Full gates, provenance and private-WS tables: <a href="https://github.com/raymondshe/matchengine-raft/blob/master/docs/PERFORMANCE.md#canonical-hft-gates-and-live-order-api-baseline-2026-12-27" target="_blank" rel="noopener">PERFORMANCE.md</a> · <a href="https://github.com/raymondshe/matchengine-raft/blob/master/docs/ORDER_SYSTEM_BENCH.md" target="_blank" rel="noopener">ORDER_SYSTEM_BENCH.md</a> · <a href="https://github.com/raymondshe/matchengine-raft/blob/master/docs/options/OPTIONS_LEDGER_ACCEPTANCE.md" target="_blank" rel="noopener">OPTIONS_LEDGER_ACCEPTANCE.md</a>.</p>
       </div>
     </section>
 
