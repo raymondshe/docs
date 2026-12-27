@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Private WebSocket API — user data, listen keys and reconnect — Matchengine Raft API</title>
+  <meta name="description" content="Matchengine Raft REST JSON, public WebSocket, private WebSocket and Binance-compatible API documentation.">
+  <meta name="theme-color" content="#05080f">
+  <style>
+:root {
+  --bg: #05080f;
+  --bg-2: #070d19;
+  --panel: rgba(13, 22, 38, .72);
+  --panel-strong: #0b1424;
+  --line: rgba(148, 163, 184, .16);
+  --line-strong: rgba(148, 163, 184, .3);
+  --text: #eef4fb;
+  --muted: #97a8c1;
+  --faint: #65758d;
+  --cyan: #22d3ee;
+  --teal: #2dd4bf;
+  --green: #34d399;
+  --green-soft: #86efac;
+  --amber: #fbbf24;
+  --orange: #fb923c;
+  --violet: #a78bfa;
+  --rose: #fb7185;
+  --grad: linear-gradient(120deg, #22d3ee 0%, #2dd4bf 42%, #86efac 100%);
+  --mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --shadow: 0 24px 80px rgba(0, 0, 0, .45);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(1000px 620px at 82% -8%, rgba(34, 211, 238, .11), transparent 62%),
+    radial-gradient(820px 560px at 2% 12%, rgba(52, 211, 153, .07), transparent 62%),
+    var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15.5px;
+  line-height: 1.68;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--cyan); text-decoration: none; }
+a:hover { text-decoration: underline; }
+img { max-width: 100%; height: auto; }
+code {
+  font-family: var(--mono);
+  font-size: .86em;
+  background: rgba(148, 163, 184, .1);
+  border: 1px solid rgba(148, 163, 184, .14);
+  padding: .1em .38em;
+  border-radius: 6px;
+  color: #cde9f5;
+}
+pre {
+  margin: 1.1rem 0;
+  padding: 16px 18px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #07101d;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025);
+}
+pre code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+  color: #d7e7f7;
+  font-size: .82rem;
+  line-height: 1.58;
+  white-space: pre;
+}
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(5, 8, 15, .84);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border-bottom: 1px solid var(--line);
+}
+.container { width: min(1180px, calc(100% - 48px)); margin: 0 auto; }
+.nav { display: flex; align-items: center; gap: 18px; min-height: 64px; padding: 10px 0; flex-wrap: wrap; }
+.brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 750; color: var(--text); white-space: nowrap; letter-spacing: -.02em; }
+.brand:hover { text-decoration: none; }
+.brand-mark {
+  width: 29px; height: 29px; border-radius: 9px; display: grid; place-items: center;
+  background: linear-gradient(135deg, rgba(34,211,238,.22), rgba(52,211,153,.14));
+  border: 1px solid rgba(34, 211, 238, .38); color: var(--cyan);
+}
+.brand-mark svg { width: 16px; height: 16px; }
+.site-nav { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.site-nav a { padding: 7px 10px; border-radius: 8px; color: var(--muted); font-size: .84rem; white-space: nowrap; }
+.site-nav a:hover, .site-nav a.active { color: var(--text); background: rgba(148, 163, 184, .09); text-decoration: none; }
+.nav-spacer { margin-left: auto; }
+.hero { padding: 58px 0 30px; }
+.eyebrow { display: inline-flex; align-items: center; gap: 9px; font-family: var(--mono); font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; color: var(--cyan); margin-bottom: 12px; }
+.eyebrow::before { content: ""; width: 22px; height: 1px; background: var(--cyan); opacity: .7; }
+h1, h2, h3, h4 { line-height: 1.16; letter-spacing: -.03em; }
+.hero h1 { font-size: clamp(2.2rem, 4.4vw, 3.4rem); margin: 0 0 14px; font-weight: 760; }
+.hero h1 .grad, .section-head h2 .grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lead { color: #b3c2d7; max-width: 820px; font-size: 1.02rem; line-height: 1.72; margin: 0; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.btn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line-strong); background: rgba(255,255,255,.03); color: var(--text); font-weight: 620; font-size: .86rem; }
+.btn:hover { border-color: rgba(34, 211, 238, .45); background: rgba(34, 211, 238, .07); text-decoration: none; }
+.btn-primary { border-color: transparent; color: #031016; background: var(--grad); }
+.btn-primary:hover { background: var(--grad); filter: brightness(1.05); }
+.section { padding: 28px 0 44px; }
+.section-head { margin-bottom: 20px; max-width: 780px; }
+.section-head h2 { margin: 0 0 8px; font-size: clamp(1.5rem, 2.6vw, 2.05rem); }
+.section-head p { margin: 0; color: var(--muted); }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
+.card { display: block; border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; background: linear-gradient(150deg, rgba(255,255,255,.035), rgba(255,255,255,.01)); color: var(--text); transition: border-color .2s ease, transform .2s ease; }
+.card:hover { border-color: rgba(34, 211, 238, .34); transform: translateY(-2px); text-decoration: none; }
+.card h3 { margin: 8px 0 7px; font-size: 1.08rem; letter-spacing: -.02em; }
+.card p { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.62; }
+.card .card-kicker { font-family: var(--mono); font-size: .64rem; letter-spacing: .13em; text-transform: uppercase; color: var(--cyan); }
+.card .card-links { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 14px; font-size: .8rem; }
+.card .card-links a { color: var(--teal); }
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.025); color: #b6c5d9; font-family: var(--mono); font-size: .66rem; white-space: nowrap; }
+.badge.info { border-color: rgba(34, 211, 238, .24); background: rgba(34, 211, 238, .06); color: #b6effa; }
+.badge.good { border-color: rgba(52, 211, 153, .25); background: rgba(52, 211, 153, .07); color: #b3f4d6; }
+.badge.warn { border-color: rgba(251, 191, 36, .24); background: rgba(251, 191, 36, .07); color: #fde7ad; }
+.badge.violet { border-color: rgba(167, 139, 250, .26); background: rgba(167, 139, 250, .08); color: #ddd0ff; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-top: 30px; }
+.stat { background: rgba(7, 13, 25, .88); padding: 16px 18px; }
+.stat .v { font-family: var(--mono); font-size: 1.45rem; letter-spacing: -.04em; color: #f4f9ff; }
+.stat .k { color: var(--muted); font-size: .76rem; margin-top: 2px; }
+.callout { border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; background: linear-gradient(135deg, rgba(34,211,238,.055), rgba(255,255,255,.015)); margin-top: 18px; }
+.callout h3 { margin: 0 0 8px; font-size: 1rem; }
+.callout p { margin: 0; color: var(--muted); font-size: .88rem; }
+.callout p + p { margin-top: 8px; }
+.doc-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 34px; padding-top: 30px; padding-bottom: 72px; }
+.doc-sidebar { position: sticky; top: 82px; align-self: start; max-height: calc(100vh - 102px); overflow: auto; padding-right: 4px; }
+.sidebar-block { margin-bottom: 22px; }
+.sidebar-title { margin: 0 0 8px; font-family: var(--mono); font-size: .64rem; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+.sidebar-list { list-style: none; margin: 0; padding: 0; }
+.sidebar-list li { margin: 2px 0; }
+.sidebar-list a { display: block; padding: 4px 8px; border-radius: 7px; color: var(--muted); font-size: .8rem; line-height: 1.4; }
+.sidebar-list a:hover { color: var(--text); background: rgba(148, 163, 184, .08); text-decoration: none; }
+.sidebar-list a.active { color: var(--text); background: rgba(34, 211, 238, .1); }
+.sidebar-list .toc-h3 a { padding-left: 18px; font-size: .76rem; color: #8293aa; }
+.doc-main { min-width: 0; }
+.markdown-body { min-width: 0; }
+.markdown-body h1 { font-size: clamp(1.85rem, 3.2vw, 2.5rem); margin: 0 0 18px; letter-spacing: -.04em; font-weight: 760; }
+.markdown-body h2 { font-size: clamp(1.35rem, 2.3vw, 1.75rem); margin: 2.2rem 0 .8rem; padding-bottom: .35rem; border-bottom: 1px solid var(--line); letter-spacing: -.03em; }
+.markdown-body h3 { font-size: 1.2rem; margin: 1.7rem 0 .55rem; }
+.markdown-body h4, .markdown-body h5, .markdown-body h6 { font-size: 1.02rem; margin: 1.3rem 0 .45rem; }
+.markdown-body p { margin: .75rem 0; color: #cbd7e8; }
+.markdown-body strong { color: #f2f8ff; font-weight: 650; }
+.markdown-body ul, .markdown-body ol { padding-left: 1.45rem; margin: .7rem 0; }
+.markdown-body li { margin: .28rem 0; color: #cbd7e8; }
+.markdown-body li > p { margin: .3rem 0; }
+.markdown-body hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
+.markdown-body blockquote { margin: 1rem 0; padding: 10px 16px; border-left: 3px solid rgba(34, 211, 238, .48); background: rgba(34, 211, 238, .045); color: var(--muted); border-radius: 0 10px 10px 0; }
+.markdown-body blockquote p { margin: .35rem 0; color: inherit; }
+.table-wrap { width: 100%; overflow-x: auto; margin: 1rem 0 1.3rem; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.markdown-body table, .route-table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+.markdown-body table th, .markdown-body table td, .route-table th, .route-table td { padding: 9px 11px; border-bottom: 1px solid rgba(148, 163, 184, .11); text-align: left; vertical-align: top; }
+.markdown-body table th, .route-table th { color: #e6f0fc; background: rgba(148, 163, 184, .07); font-weight: 650; white-space: nowrap; }
+.markdown-body table tr:last-child td, .route-table tr:last-child td { border-bottom: 0; }
+.markdown-body table tr:nth-child(even) td, .route-table tbody tr:nth-child(even) td { background: rgba(255, 255, 255, .014); }
+.markdown-body table code, .route-table code { white-space: nowrap; }
+.route-table code.path { white-space: normal; word-break: break-word; color: #d9ecfa; }
+.route-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 18px 0; }
+.route-controls input { min-width: 240px; flex: 1; max-width: 420px; padding: 9px 12px; border-radius: 9px; border: 1px solid var(--line-strong); background: rgba(255,255,255,.03); color: var(--text); font-family: var(--mono); font-size: .8rem; }
+.route-controls input:focus { outline: 2px solid rgba(34, 211, 238, .48); outline-offset: 1px; }
+.filter-pill { padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.025); color: var(--muted); font-size: .76rem; cursor: pointer; }
+.filter-pill:hover, .filter-pill.active { color: var(--text); border-color: rgba(34, 211, 238, .36); background: rgba(34, 211, 238, .08); }
+.method { display: inline-block; min-width: 54px; text-align: center; padding: 2px 7px; border-radius: 6px; font-family: var(--mono); font-size: .68rem; font-weight: 700; letter-spacing: .02em; }
+.method-GET { color: #8ff3c7; background: rgba(52, 211, 153, .12); border: 1px solid rgba(52, 211, 153, .25); }
+.method-POST { color: #b7e5ff; background: rgba(34, 211, 238, .12); border: 1px solid rgba(34, 211, 238, .25); }
+.method-DELETE { color: #ffc0c7; background: rgba(251, 113, 133, .12); border: 1px solid rgba(251, 113, 133, .25); }
+.method-PUT, .method-PATCH { color: #fde7ad; background: rgba(251, 191, 36, .12); border: 1px solid rgba(251, 191, 36, .25); }
+.method-HEAD, .method-ROUTE { color: #ddd0ff; background: rgba(167, 139, 250, .12); border: 1px solid rgba(167, 139, 250, .25); }
+.footer { border-top: 1px solid var(--line); padding: 24px 0 34px; color: var(--faint); font-size: .8rem; }
+.footer .container { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: space-between; }
+.footer a { color: var(--muted); }
+.notice { border: 1px solid rgba(251, 191, 36, .24); background: rgba(251, 191, 36, .06); color: #f6e8bd; border-radius: var(--radius-sm); padding: 12px 15px; font-size: .84rem; margin: 14px 0; }
+@media (max-width: 900px) {
+  .container { width: min(100% - 30px, 1180px); }
+  .doc-layout { grid-template-columns: 1fr; gap: 16px; padding-top: 18px; }
+  .doc-sidebar { position: static; max-height: none; }
+  .sidebar-block:first-child { margin-bottom: 14px; }
+  .site-nav a { font-size: .78rem; padding: 6px 8px; }
+  pre { font-size: .78rem; }
+}
+</style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="../index.html"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 2 5 13h5l-1 9 9-12h-5z"/></svg></span>Matchengine Raft</a>
+      <nav class="site-nav" aria-label="API documentation"><a class="" href="index.html">API docs</a>
+<a class="" href="rest-api.html">REST API</a>
+<a class="" href="public-websocket.html">Public WS</a>
+<a class="active" href="private-websocket.html">Private WS</a>
+<a class="" href="binance-compatibility.html">Binance</a>
+<a class="" href="api-reference.html">Full reference</a>
+<a class="" href="routes.html">Routes</a>
+<a class="" href="../rust/index.html">Rust docs</a></nav>
+    </div>
+  </header>
+  
+  <div class="container doc-layout">
+    <aside class="doc-sidebar"><div class="sidebar-block"><p class="sidebar-title">API documents</p><ul class="sidebar-list"><li><a class="" href="rest-api.html">REST API</a></li>
+<li><a class="" href="public-websocket.html">Public WebSocket API</a></li>
+<li><a class="active" href="private-websocket.html">Private WebSocket API</a></li>
+<li><a class="" href="binance-compatibility.html">Binance compatibility</a></li>
+<li><a class="" href="api-reference.html">Full product API reference</a></li></ul></div><div class="sidebar-block"><p class="sidebar-title">On this page</p><ul class="sidebar-list"><li class="toc-h2"><a href="#7-private-user-data-websocket-options-and-assets">7. Private user-data WebSocket (options and assets)</a></li>
+<li class="toc-h3"><a href="#71-listen-key">7.1 Listen key</a></li>
+<li class="toc-h3"><a href="#72-connection-and-events">7.2 Connection and events</a></li>
+<li class="toc-h3"><a href="#73-spot-and-perpetual-private-data">7.3 Spot and perpetual private data</a></li>
+<li class="toc-h2"><a href="#8-user-data-stream">8. User data stream</a></li>
+<li class="toc-h3"><a href="#81-events">8.1 Events</a></li>
+<li class="toc-h3"><a href="#82-listen-key-lifecycle">8.2 Listen-key lifecycle</a></li>
+<li class="toc-h3"><a href="#83-marginleverage-events">8.3 Margin/leverage events</a></li></ul></div></aside>
+    <main class="doc-main">
+      <article class="markdown-body">
+        <h1 id="private-websocket-api">Private WebSocket API</h1>
+<blockquote><p>Client-facing private user-data WebSocket API: listen-key lifecycle, the unified desk/options sockets, account/order/position frames, reconnect cursors and resync behavior.</p>
+<p>See also: <a href="rest-api.html">REST API</a> · <a href="public-websocket.html">Public WebSocket API</a> · <a href="binance-compatibility.html">Binance compatibility</a> · <a href="api-reference.html">Full product API reference</a></p></blockquote>
+<p>Composed from <a href="https://github.com/raymondshe/matchengine-raft/blob/master/docs/API_REFERENCE.md" target="_blank" rel="noopener"><code>docs/API_REFERENCE.md</code></a> §7 and <a href="https://github.com/raymondshe/matchengine-raft/blob/master/docs/options/OPTIONS_BINANCE_API.md" target="_blank" rel="noopener"><code>docs/options/OPTIONS_BINANCE_API.md</code></a> §8.</p>
+<h2 id="7-private-user-data-websocket-options-and-assets">7. Private user-data WebSocket (options and assets)</h2>
+<h3 id="71-listen-key">7.1 Listen key</h3>
+<p>All product listen-key routes share one <code>ListenKeyStore</code> (and one set of local revocation hooks):</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Product routes</th><th style="text-align:left">Notes</th></tr></thead><tbody><tr><td style="text-align:left"><code>POST/PUT/DELETE /api/v3/userDataStream</code></td><td style="text-align:left">Spot; <code>userId</code> or <code>listenKey</code> query/form/JSON parameter.</td></tr><tr><td style="text-align:left"><code>POST/PUT/DELETE /fapi/v1/listenKey</code></td><td style="text-align:left">Perpetual; same parameters and shared key.</td></tr><tr><td style="text-align:left"><code>POST/PUT/DELETE /eapi/v1/listenKey</code></td><td style="text-align:left">Options; signed <code>/eapi/v1</code> private auth or the configured allow-user-id fallback.</td></tr><tr><td style="text-align:left"><code>POST/PUT/DELETE /options/v1/private/listen-key</code></td><td style="text-align:left">Native options route; <code>{&quot;userId&quot;:7}</code> / <code>?userId=7</code> / <code>?listenKey=…</code>.</td></tr></tbody></table></div>
+<div class="code-block"><span class="code-lang">sh</span><pre><code class="language-sh"># native demo route (trusts userId; protect it at the gateway)
+curl -s -X POST http://127.0.0.1:24300/options/v1/private/listen-key \
+  -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;userId&quot;:1}&#x27;
+# {&quot;listenKey&quot;:&quot;…&quot;}
+
+# spot/perp demo routes (same store, unsigned userId form)
+curl -s -X POST &#x27;http://127.0.0.1:24300/api/v3/userDataStream?userId=1&#x27;
+curl -s -X POST &#x27;http://127.0.0.1:24300/fapi/v1/listenKey?userId=1&#x27;
+
+# Binance-compatible options route (same store; uses the usual signed /eapi/v1 private auth)
+# POST /eapi/v1/listenKey?timestamp=&lt;ms&gt;&amp;signature=&lt;hmac&gt;</code></pre></div>
+<p>Repeated <code>POST</code> for the same user returns the live key; <code>PUT</code> resets the 60-minute age; <code>DELETE</code> revokes the key and closes every local desk/options socket carrying it with <code>listenKeyExpired</code>. With <code>--nats-url</code>, keys live in the shared NATS JetStream KV bucket and a cross-replica delete publishes the revocation notification; without it, the process-local fallback is single-replica only.</p>
+<h3 id="72-connection-and-events">7.2 Connection and events</h3>
+<div class="code-block"><pre><code>ws://&lt;bff&gt;/private/stream?listenKey=&lt;key&gt;
+ws://&lt;bff&gt;/ws/&lt;listenKey&gt;
+ws://&lt;bff&gt;/private/stream?target=&lt;target&gt;&amp;listenKey=&lt;key&gt;   # resolves spot/perp vs options
+ws://&lt;bff&gt;/api/v1/private/stream?target=&lt;option&gt;&amp;listenKey=&lt;key&gt;</code></pre></div>
+<p>The alias selects the options protocol when <code>target</code>/<code>product</code> resolves to an options target (or is literally <code>options</code>); <code>/private/stream</code> without an explicit product defaults to options when an options target is configured, while <code>/api/v1/private/stream</code> defaults to the desk protocol. On the options protocol, pass <code>?afterSeq=&lt;seq&gt;</code> (alias <code>cursor</code>) to replay retained per-user frames strictly after that ledger sequence before the connect <code>SNAPSHOT</code>; frames carry <code>seq</code> and a connection-unique <code>fid</code>, duplicates are dropped on the socket, and an out-of-range cursor emits <code>RESYNC</code> and falls back to <code>SNAPSHOT</code> (REST remains the full resync source).</p>
+<div class="code-block"><span class="code-lang">sh</span><pre><code class="language-sh">key=$(curl -s -X POST http://127.0.0.1:24300/options/v1/private/listen-key \
+  -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;userId&quot;:1}&#x27; | jq -r .listenKey)
+websocat &quot;ws://127.0.0.1:24300/private/stream?listenKey=$key&quot;</code></pre></div>
+<p>The stream is push-after-commit with a bounded per-user reconnect replay ring (512 frames, strictly <code>seq &gt; cursor</code>, values below the retained floor resync). A reconnect gets any replay frames first, then a fresh <code>SNAPSHOT</code>; afterwards only changed sections arrive as <code>OVERVIEW_PATCH</code>. The <code>SNAPSHOT</code> carries a bounded <strong>50-order</strong> recent window (older history is loaded on demand from <code>GET /options/v1/orders</code>), and a unit test pins a single-order/account patch under the documented <strong>4,096-byte</strong> ceiling (lab measurements 1,346–1,383 bytes). Normal ledger dispatch reads one contract&#x27;s <code>GetUserState</code> and the changed order rows in a batched <code>GetOrders</code> call and merges them locally; the full overview is re-read only on a gap/reconnect. <code>/options/v1/overview</code>, <code>/eapi/v1/marginAccount</code>, <code>/eapi/v1/position</code> and open orders remain the fallback when the socket is unavailable.</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Event</th><th style="text-align:left">Meaning</th></tr></thead><tbody><tr><td style="text-align:left"><code>SNAPSHOT</code></td><td style="text-align:left">Full <code>UserOverviewView</code> on connect/resync: account, positions, orders, transfers, settlements, risk.</td></tr><tr><td style="text-align:left"><code>OVERVIEW_PATCH</code></td><td style="text-align:left">Changed sections only (<code>account</code>, <code>risk</code>, position/order/transfer/settlement upserts and removed ids) against the previous frame; <code>seq</code> advances the cursor. This is the terminal&#x27;s per-event source of truth.</td></tr><tr><td style="text-align:left"><code>ORDER_TRADE_UPDATE</code></td><td style="text-align:left">Order state/fill update (<code>o</code> with <code>x</code>/<code>X</code>/<code>l</code>/<code>L</code>/<code>z</code>/<code>n</code>/<code>N</code>)</td></tr><tr><td style="text-align:left"><code>ACCOUNT_UPDATE</code></td><td style="text-align:left">Balance and changed-position update (<code>a.B</code>, <code>a.P</code>; <code>P</code> carries only contracts touched by the batch)</td></tr><tr><td style="text-align:left"><code>GREEK_UPDATE</code></td><td style="text-align:left">Aggregate Greeks for held contracts</td></tr><tr><td style="text-align:left"><code>RISK_LEVEL_CHANGE</code></td><td style="text-align:left">Transition-only close-only/liquidation risk change</td></tr><tr><td style="text-align:left"><code>listenKeyExpired</code></td><td style="text-align:left">Key revoked/expired (<code>u</code> user, <code>reason</code>); reconnect with a fresh key and resync REST</td></tr></tbody></table></div>
+<p>Example order event:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{
+  &quot;e&quot;: &quot;ORDER_TRADE_UPDATE&quot;,
+  &quot;E&quot;: 1797136000000,
+  &quot;T&quot;: 1797136000000,
+  &quot;o&quot;: {
+    &quot;s&quot;: &quot;QQQ-261225-600-C&quot;,
+    &quot;c&quot;: &quot;opt-demo-1&quot;,
+    &quot;S&quot;: &quot;BUY&quot;,
+    &quot;o&quot;: &quot;LIMIT&quot;,
+    &quot;q&quot;: &quot;1&quot;,
+    &quot;p&quot;: &quot;40&quot;,
+    &quot;x&quot;: &quot;TRADE&quot;,
+    &quot;X&quot;: &quot;FILLED&quot;,
+    &quot;l&quot;: &quot;1&quot;,
+    &quot;L&quot;: &quot;40&quot;,
+    &quot;z&quot;: &quot;1&quot;,
+    &quot;n&quot;: &quot;0&quot;,
+    &quot;N&quot;: &quot;USD&quot;,
+    &quot;t&quot;: 123
+  }
+}</code></pre></div>
+<p>The exact schemas, listen-key semantics and Binance deviations are in <a href="https://github.com/raymondshe/matchengine-raft/blob/master/docs/options/OPTIONS_WEBSOCKETS.md" target="_blank" rel="noopener"><code>options/OPTIONS_WEBSOCKETS.md</code></a> and <a href="https://github.com/raymondshe/matchengine-raft/blob/master/docs/options/OPTIONS_BINANCE_API.md" target="_blank" rel="noopener"><code>options/OPTIONS_BINANCE_API.md</code></a> §7–§8.</p>
+<h3 id="73-spot-and-perpetual-private-data">7.3 Spot and perpetual private data</h3>
+<p>Spot and perp publish the account balance snapshot over a same-origin WebSocket:</p>
+<div class="code-block"><span class="code-lang">text</span><pre><code class="language-text">ws://&lt;bff&gt;/api/v1/private/assets?target=btcusdt-perp&amp;user_id=1</code></pre></div>
+<p>The first frame is sent on connect and the socket then sends only when the balance changes:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;type&quot;:&quot;assets&quot;,&quot;data&quot;:{&quot;schema_version&quot;:3,&quot;target&quot;:&quot;btcusdt-perp&quot;,&quot;user_id&quot;:1,
+ &quot;enforced&quot;:true,&quot;ledger&quot;:true,&quot;source_target&quot;:&quot;btcusdt-perp&quot;,
+ &quot;balances&quot;:[{&quot;asset&quot;:&quot;USDT&quot;,&quot;free&quot;:&quot;93853.846758&quot;,&quot;locked&quot;:&quot;6146.153242&quot;}]}}</code></pre></div>
+<p>An invalid/unknown target sends <code>{&quot;type&quot;:&quot;error&quot;,&quot;error&quot;:{&quot;kind&quot;:…,&quot;message&quot;:…}}</code>. The socket is same-origin guarded; the demo BFF takes <code>user_id</code> from the query, so a production gateway must supply authentication. A client that cannot open the socket falls back to <code>GET /api/v1/assets?target=…&amp;user_id=…</code> with backoff. All private desk/options sockets share a per-replica limiter (defaults: 8,192 total, 16 per user); a per-user cap returns <code>429</code> with <code>Retry-After: 1</code>, the global cap returns <code>503</code>, and a slow consumer whose bounded queue fills is closed with code <code>1013</code>. Idle asset polling backs off from 1 s to 5 s and wakes immediately on a match event; <code>/metrics</code> on the BFF exposes shared-poll/s, changed-frame-ratio, watcher/subscriber and rejection gauges, plus <code>order_latency_nanoseconds{hop,quantile}</code>, <code>order_latency_max_nanoseconds{hop}</code> and <code>order_latency_count_total{hop}</code> for the BFF/engine-write/ ledger/outbox hops. <code>GET /latency/status</code> returns the full per-hop fixed-bucket snapshot for interval diffs.</p>
+<p>Match events use a separate same-origin socket:</p>
+<div class="code-block"><span class="code-lang">text</span><pre><code class="language-text">ws://&lt;bff&gt;/api/v1/private/events?target=btcusdt-perp&amp;limit=500</code></pre></div>
+<p>A fresh connection starts at the retained <strong>tail</strong> and sends a resync frame instead of replaying the whole window:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;type&quot;:&quot;resync&quot;,&quot;data&quot;:{&quot;reason&quot;:&quot;tail&quot;,&quot;last_event_id&quot;:{&quot;log_index&quot;:13875,&quot;ordinal&quot;:0},
+ &quot;oldest_event_id&quot;:{&quot;log_index&quot;:11000,&quot;ordinal&quot;:3}}}</code></pre></div>
+<p>Live pages then arrive only when events exist:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;type&quot;:&quot;events&quot;,&quot;data&quot;:{&quot;events&quot;:[{&quot;event_id&quot;:{&quot;log_index&quot;:13900,&quot;ordinal&quot;:0},
+ &quot;kind&quot;:&quot;rested&quot;,&quot;order_sequence&quot;:51282,…}],&quot;next_after&quot;:{…},&quot;has_more&quot;:false}}</code></pre></div>
+<p>A reconnect with <code>after_log_index</code>/<code>after_ordinal</code> catches up from that cursor; if it has fallen out of retention, the server sends <code>{&quot;type&quot;:&quot;resync&quot;,&quot;data&quot;:{&quot;reason&quot;:&quot;trimmed&quot;,…}}</code> and resumes at the tail. Burst pages advance by <code>next_after</code> so a page larger than one response is drained without gaps, and one shared watcher per target serves every socket.</p>
+<p>For a <code>user_id</code>, the same sockets emit Binance-shaped order/account frames <strong>before</strong> the raw event page:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;e&quot;:&quot;executionReport&quot;,&quot;E&quot;:1797136000000,&quot;s&quot;:&quot;GBPUSD&quot;,&quot;S&quot;:&quot;BUY&quot;,&quot;o&quot;:&quot;LIMIT&quot;,
+ &quot;q&quot;:&quot;0.01&quot;,&quot;p&quot;:&quot;1.25&quot;,&quot;x&quot;:&quot;TRADE&quot;,&quot;X&quot;:&quot;FILLED&quot;,&quot;i&quot;:51282,&quot;l&quot;:&quot;0.01&quot;,&quot;L&quot;:&quot;1.24&quot;,
+ &quot;z&quot;:&quot;0.01&quot;,&quot;n&quot;:&quot;0.0001&quot;,&quot;N&quot;:&quot;GBP&quot;,&quot;prev&quot;:null,&quot;remaining&quot;:&quot;0&quot;}</code></pre></div>
+<p>Spot uses flat <code>executionReport</code>; perp uses <code>{&quot;e&quot;:&quot;ORDER_TRADE_UPDATE&quot;,&quot;o&quot;:{…}}</code> plus a fresh <code>{&quot;e&quot;:&quot;ACCOUNT_UPDATE&quot;,&quot;a&quot;:{&quot;B&quot;:[…],&quot;P&quot;:[…]},&quot;mark&quot;:…,&quot;instrument_risk&quot;:…,&quot;account_risk&quot;:…}</code> after the ledger ingestor commits (contracts without a position are omitted from <code>P</code>). The terminal patches open orders, account, positions, mark and risk in place from these frames; the desk only reads <code>/api/v1/state</code> for the initial snapshot, after a write, or on a socket reconnect (no periodic pull and no per-event refresh). The old 700 ms REST cursor poll is no longer needed; <code>GET /api/v1/events</code> remains for snapshots and non-browser clients, and accepts <code>wait_ms</code> up to 1000.</p>
+<p>The terminal uses one multiplexed desk socket for both feeds:</p>
+<div class="code-block"><span class="code-lang">text</span><pre><code class="language-text">ws://&lt;bff&gt;/api/v1/private/stream?target=btcusdt-perp&amp;user_id=1
+ws://&lt;bff&gt;/private/stream?target=btcusdt-perp&amp;listenKey=&lt;key&gt;</code></pre></div>
+<p>It carries the same <code>assets</code>/<code>events</code>/<code>resync</code> frame types, a connect <code>{&quot;e&quot;:&quot;SNAPSHOT&quot;,&quot;target&quot;:…,&quot;user_id&quot;:…,&quot;assets&quot;:…}</code> frame, and normalized <code>executionReport</code>/<code>ORDER_TRADE_UPDATE</code>/<code>ACCOUNT_UPDATE</code> frames with both the flat Binance fields and explicit <code>clientOrderId</code>/<code>intentId</code>/<code>eventId</code> (plus <code>logIndex</code>/<code>ordinal</code>) identifiers. A listen key validates through the same shared store as options and revocation sends <code>listenKeyExpired</code> before closing; legacy <code>user_id</code> remains accepted for the demo trust model. A reconnect with <code>after_log_index</code>/<code>after_ordinal</code> backfills raw events strictly after the cursor from the bounded event ring without gaps or duplicates (and emits <code>resync</code> when the cursor fell out of retention). <code>/api/v1/private/assets</code> and <code>/api/v1/private/events</code> remain available as single-purpose endpoints. The options protocol is chosen by the same product aliases and is opened only while the options view is active, so the terminal has one public <code>/md/ws</code> (or the optional <code>/mdopt/ws</code> options-cell fallback) plus one private socket at a time.</p>
+<p>The terminal enforces that singleton across browser tabs: one visible/interacted tab holds a 2 s localStorage lease (<code>{id, at}</code> read back after write, 6 s stale takeover) and keeps <code>/md/ws</code> plus its private socket, while background tabs release both and show no live data (the options page renders an inert placeholder). Switching products swaps subscriptions on the existing sockets instead of opening new ones, a superseded socket&#x27;s close/reconnect events are ignored, and a socket still CONNECTING is closed only after it opens, so a rapid tab/product switch cannot accumulate connections. The page also enforces one private socket globally: opening the desk, wallet-assets or options listen-key socket closes the previous one, a superseded socket does not reconnect, and the open state is readable as <code>document.documentElement.dataset.privateSockets</code> (<code>&quot;1&quot;</code>/<code>&quot;0&quot;</code>).</p>
+<p>Orders and positions are not part of the assets frame; use:</p>
+<ul>
+<li><code>GET /api/v1/state?target=…&amp;user_id=…</code> — own orders/stops, freeze and perp positions;</li>
+<li><code>GET /api/v1/perp/positions</code>, <code>/api/v1/perp/conditionals</code> — perp-only reads;</li>
+<li><code>GET /api/v1/wallet/transfers</code> — collateral history.</li>
+</ul>
+<p>There is no Binance-style spot/perp order/fill user-data stream in this build; the assets and match events are product push sockets, not Binance&#x27;s <code>executionReport</code>/<code>ORDER_TRADE_UPDATE</code> shapes.</p>
+<hr>
+<h2 id="8-user-data-stream">8. User data stream</h2>
+<h3 id="81-events">8.1 Events</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Event <code>e</code></th><th style="text-align:left">Payload</th><th style="text-align:left">Our source</th></tr></thead><tbody><tr><td style="text-align:left"><code>ORDER_TRADE_UPDATE</code></td><td style="text-align:left"><code>{E,T,o:{s,c,S,o,f,q,p,ap,x,X,i,l,z,L,N,n,T,t,b,a,m,R,ot,rp,V}}</code></td><td style="text-align:left">ledger order/fill projection</td></tr><tr><td style="text-align:left"><code>ACCOUNT_UPDATE</code></td><td style="text-align:left"><code>{E,T,eq,aeq,b,m,u,i,M}</code></td><td style="text-align:left">ledger account/margin</td></tr><tr><td style="text-align:left"><code>OVERVIEW_PATCH</code></td><td style="text-align:left"><code>{E,seq,account?,risk?,positions?,removedPositions?,orders?,removedOrders?,transfers?,settlements?}</code></td><td style="text-align:left">native diff after the connect <code>SNAPSHOT</code>; unknown to Binance clients and safely ignored</td></tr><tr><td style="text-align:left"><code>GREEK_UPDATE</code></td><td style="text-align:left"><code>{E,T,G:[{u,d,g,t,v}]}</code></td><td style="text-align:left">pricer Greeks</td></tr><tr><td style="text-align:left"><code>RISK_LEVEL_CHANGE</code></td><td style="text-align:left"><code>{E,s,mb,mm}</code></td><td style="text-align:left">risk worker (<code>REDUCE_ONLY</code>, etc.)</td></tr><tr><td style="text-align:left"><code>listenKeyExpired</code></td><td style="text-align:left"><code>{E,listen_key}</code></td><td style="text-align:left">BFF session</td></tr></tbody></table></div>
+<p><code>ORDER_TRADE_UPDATE.o</code> fields:</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Field</th><th style="text-align:left">Meaning</th></tr></thead><tbody><tr><td style="text-align:left"><code>s</code></td><td style="text-align:left">option symbol</td></tr><tr><td style="text-align:left"><code>c</code></td><td style="text-align:left">client order id</td></tr><tr><td style="text-align:left"><code>S</code></td><td style="text-align:left">order side (<code>BUY</code>/<code>SELL</code>)</td></tr><tr><td style="text-align:left"><code>o</code></td><td style="text-align:left">order type</td></tr><tr><td style="text-align:left"><code>f</code></td><td style="text-align:left">time in force</td></tr><tr><td style="text-align:left"><code>q</code></td><td style="text-align:left">original quantity</td></tr><tr><td style="text-align:left"><code>p</code></td><td style="text-align:left">original price</td></tr><tr><td style="text-align:left"><code>ap</code></td><td style="text-align:left">average price</td></tr><tr><td style="text-align:left"><code>x</code></td><td style="text-align:left">execution type (<code>NEW</code>, <code>TRADE</code>, <code>CANCELED</code>, <code>EXPIRED</code>, <code>REJECTED</code>, <code>AMENDMENT</code>)</td></tr><tr><td style="text-align:left"><code>X</code></td><td style="text-align:left">order status</td></tr><tr><td style="text-align:left"><code>i</code></td><td style="text-align:left">order id</td></tr><tr><td style="text-align:left"><code>l</code></td><td style="text-align:left">last filled quantity</td></tr><tr><td style="text-align:left"><code>z</code></td><td style="text-align:left">cumulative filled quantity</td></tr><tr><td style="text-align:left"><code>L</code></td><td style="text-align:left">last filled price</td></tr><tr><td style="text-align:left"><code>N</code></td><td style="text-align:left">commission asset</td></tr><tr><td style="text-align:left"><code>n</code></td><td style="text-align:left">commission (negative = charge)</td></tr><tr><td style="text-align:left"><code>T</code></td><td style="text-align:left">trade time</td></tr><tr><td style="text-align:left"><code>t</code></td><td style="text-align:left">trade id</td></tr><tr><td style="text-align:left"><code>b</code>/<code>a</code></td><td style="text-align:left">bid/ask quantity at fill</td></tr><tr><td style="text-align:left"><code>m</code></td><td style="text-align:left">maker side</td></tr><tr><td style="text-align:left"><code>R</code></td><td style="text-align:left">reduce only</td></tr><tr><td style="text-align:left"><code>ot</code></td><td style="text-align:left">original order type</td></tr><tr><td style="text-align:left"><code>rp</code></td><td style="text-align:left">realized profit</td></tr><tr><td style="text-align:left"><code>V</code></td><td style="text-align:left">STP mode</td></tr></tbody></table></div>
+<p><code>ACCOUNT_UPDATE</code> is the aggregate account snapshot (equity, adjusted equity, wallet balance, position value, unrealized PnL, initial margin, maintenance margin). The BFF no longer emits the duplicate <code>BALANCE_POSITION_UPDATE</code>; the native <code>OVERVIEW_PATCH</code> is the precise delta, and <code>ACCOUNT_UPDATE.P</code> carries only the contracts touched by the applied batch.</p>
+<h3 id="82-listen-key-lifecycle">8.2 Listen-key lifecycle</h3>
+<ol>
+<li><code>POST /eapi/v1/listenKey</code> (or the spot/perp/native routes, one shared store) creates a key for the authenticated user; one active key per user.</li>
+<li>Connect to <code>/private/stream?listenKey=...</code> (or <code>/ws/&lt;listenKey&gt;</code>, or the unified <code>/demo/api/private/stream</code> alias; pass <code>afterSeq=</code>/<code>cursor=</code> to replay a retained options cursor).</li>
+<li><code>PUT /eapi/v1/listenKey</code> every ≤60 min; the key expiry resets.</li>
+<li><code>DELETE</code> closes; local options and desk sockets carrying the key receive <code>listenKeyExpired</code> and a normal close, and the next handshake fails. An expired key also receives <code>listenKeyExpired</code> and closes.</li>
+<li>The BFF maps ledger events to Binance events once per key with <code>seq</code>/<code>fid</code> dedupe. Options reconnects replay a bounded per-user ring strictly after the cursor (512 frames, then <code>SNAPSHOT</code>; a cursor outside the ring gets <code>RESYNC</code> + <code>SNAPSHOT</code>); desk reconnects backfill raw events from <code>after_log_index</code>/<code>after_ordinal</code> with exact-once semantics. The REST reads remain the authoritative full resync path when a cursor is stale.</li>
+</ol>
+<h3 id="83-marginleverage-events">8.3 Margin/leverage events</h3>
+<p>The ledger emits a <code>RISK_LEVEL_CHANGE</code> when an account crosses close-only or liquidation thresholds, and a <code>GREEK_UPDATE</code> when the pricer publishes a new Greek view. <code>ACCOUNT_UPDATE</code> includes <code>i</code>/<code>M</code> (initial/maintenance margin). The BFF may add <code>leverage</code>/<code>marginMode</code> inside <code>ACCOUNT_UPDATE</code> as additive fields; clients must ignore unknown fields.</p>
+<hr>
+      </article>
+    </main>
+  </div>
+
+  <footer class="footer">
+    <div class="container">
+      <span>Generated from source by <code>scripts/generate-rust-docs.py</code>.</span>
+      <span><a href="index.html">API docs</a> · <a href="../rust/index.html">Rust docs</a> · <a href="https://github.com/raymondshe/matchengine-raft" target="_blank" rel="noopener">GitHub</a></span>
+    </div>
+  </footer>
+</body>
+</html>

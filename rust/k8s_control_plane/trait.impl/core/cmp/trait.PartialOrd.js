@@ -1,0 +1,9 @@
+(function() {
+    const implementors = Object.fromEntries([["matchengine_k8s_control_plane",[["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.100.1/core/cmp/trait.PartialOrd.html\" title=\"trait core::cmp::PartialOrd\">PartialOrd</a> for <a class=\"enum\" href=\"matchengine_k8s_control_plane/crd/enum.CrdKind.html\" title=\"enum matchengine_k8s_control_plane::crd::CrdKind\">CrdKind</a>",0],["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.100.1/core/cmp/trait.PartialOrd.html\" title=\"trait core::cmp::PartialOrd\">PartialOrd</a> for <a class=\"struct\" href=\"matchengine_k8s_control_plane/crd/struct.ObjectKey.html\" title=\"struct matchengine_k8s_control_plane::crd::ObjectKey\">ObjectKey</a>",0],["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.100.1/core/cmp/trait.PartialOrd.html\" title=\"trait core::cmp::PartialOrd\">PartialOrd</a> for <a class=\"struct\" href=\"matchengine_k8s_control_plane/images/struct.ParsedImage.html\" title=\"struct matchengine_k8s_control_plane::images::ParsedImage\">ParsedImage</a>",0],["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.100.1/core/cmp/trait.PartialOrd.html\" title=\"trait core::cmp::PartialOrd\">PartialOrd</a> for <a class=\"struct\" href=\"matchengine_k8s_control_plane/operator/struct.WorkloadKey.html\" title=\"struct matchengine_k8s_control_plane::operator::WorkloadKey\">WorkloadKey</a>",0],["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.100.1/core/cmp/trait.PartialOrd.html\" title=\"trait core::cmp::PartialOrd\">PartialOrd</a> for <a class=\"enum\" href=\"matchengine_k8s_control_plane/operator/enum.WorkloadKind.html\" title=\"enum matchengine_k8s_control_plane::operator::WorkloadKind\">WorkloadKind</a>",0]]]]);
+    if (window.register_implementors) {
+        window.register_implementors(implementors);
+    } else {
+        window.pending_implementors = implementors;
+    }
+})()
+//{"start":59,"fragment_lengths":[1679]}

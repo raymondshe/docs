@@ -1,0 +1,1791 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `src/options_flow.rs`."><title>options_flow.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="matchengine_raft_demo" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">matchengine_raft_demo/</div>options_flow.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-4"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Options-ledger and pricer integration for the BFF.
+<a href=#2 id=2 data-nosnippet>2</a>//!
+<a href=#3 id=3 data-nosnippet>3</a>//! An options target keeps the same ledger-only contract as spot and perp: the
+<a href=#4 id=4 data-nosnippet>4</a>//! BFF writes a durable `PlaceOptionIntent` (premium for a buy, stress initial
+<a href=#5 id=5 data-nosnippet>5</a>//! margin for a sell) and returns the intent. `options-dispatcher` is the sole
+<a href=#6 id=6 data-nosnippet>6</a>//! engine writer; `options-ingestor` applies fills to the signed position.
+<a href=#7 id=7 data-nosnippet>7</a>//! Pricing, IV and stress values stay off-ledger in `options-pricer`; the BFF
+<a href=#8 id=8 data-nosnippet>8</a>//! only reads its chain/mark view for display and the Binance-compatible API.
+<a href=#9 id=9 data-nosnippet>9</a>
+<a href=#10 id=10 data-nosnippet>10</a></span><span class="kw">use </span>std::sync::Arc;
+<a href=#11 id=11 data-nosnippet>11</a><span class="kw">use </span>std::sync::atomic::AtomicU64;
+<a href=#12 id=12 data-nosnippet>12</a><span class="kw">use </span>std::sync::atomic::Ordering;
+<a href=#13 id=13 data-nosnippet>13</a><span class="kw">use </span>std::time::Duration;
+<a href=#14 id=14 data-nosnippet>14</a><span class="kw">use </span>std::time::Instant;
+<a href=#15 id=15 data-nosnippet>15</a><span class="kw">use </span>std::time::SystemTime;
+<a href=#16 id=16 data-nosnippet>16</a><span class="kw">use </span>std::time::UNIX_EPOCH;
+<a href=#17 id=17 data-nosnippet>17</a>
+<a href=#18 id=18 data-nosnippet>18</a><span class="kw">use </span>actix_web::http::StatusCode;
+<a href=#19 id=19 data-nosnippet>19</a><span class="kw">use </span>matchengine_options_ledger::client::OptionLedgerClient;
+<a href=#20 id=20 data-nosnippet>20</a><span class="kw">use </span>matchengine_options_ledger::risk::ChainPage;
+<a href=#21 id=21 data-nosnippet>21</a><span class="kw">use </span>matchengine_options_ledger::types::BRIDGE_REF_NAMESPACE;
+<a href=#22 id=22 data-nosnippet>22</a><span class="kw">use </span>matchengine_options_ledger::types::BridgeDirection;
+<a href=#23 id=23 data-nosnippet>23</a><span class="kw">use </span>matchengine_options_ledger::types::BridgeState;
+<a href=#24 id=24 data-nosnippet>24</a><span class="kw">use </span>matchengine_options_ledger::types::ContractStatus;
+<a href=#25 id=25 data-nosnippet>25</a><span class="kw">use </span>matchengine_options_ledger::types::MarginMode;
+<a href=#26 id=26 data-nosnippet>26</a><span class="kw">use </span>matchengine_options_ledger::types::OptionAccountRisk;
+<a href=#27 id=27 data-nosnippet>27</a><span class="kw">use </span>matchengine_options_ledger::types::OptionCommand;
+<a href=#28 id=28 data-nosnippet>28</a><span class="kw">use </span>matchengine_options_ledger::types::OptionContractSpec;
+<a href=#29 id=29 data-nosnippet>29</a><span class="kw">use </span>matchengine_options_ledger::types::OptionErrorCode;
+<a href=#30 id=30 data-nosnippet>30</a><span class="kw">use </span>matchengine_options_ledger::types::OptionMarginQuote;
+<a href=#31 id=31 data-nosnippet>31</a><span class="kw">use </span>matchengine_options_ledger::types::OptionOutcome;
+<a href=#32 id=32 data-nosnippet>32</a><span class="kw">use </span>matchengine_options_ledger::types::OptionPositionView;
+<a href=#33 id=33 data-nosnippet>33</a><span class="kw">use </span>matchengine_options_ledger::types::OptionResponse;
+<a href=#34 id=34 data-nosnippet>34</a><span class="kw">use </span>matchengine_options_ledger::types::OptionRight;
+<a href=#35 id=35 data-nosnippet>35</a><span class="kw">use </span>matchengine_options_ledger::types::OptionRiskCheckpoint;
+<a href=#36 id=36 data-nosnippet>36</a><span class="kw">use </span>matchengine_options_ledger::types::OrderSide <span class="kw">as </span>OptionSide;
+<a href=#37 id=37 data-nosnippet>37</a><span class="kw">use </span>matchengine_options_ledger::types::OrderState;
+<a href=#38 id=38 data-nosnippet>38</a><span class="kw">use </span>matchengine_options_ledger::types::OrderView;
+<a href=#39 id=39 data-nosnippet>39</a><span class="kw">use </span>matchengine_options_ledger::types::OutboxState;
+<a href=#40 id=40 data-nosnippet>40</a><span class="kw">use </span>matchengine_options_ledger::types::UserOverviewView;
+<a href=#41 id=41 data-nosnippet>41</a><span class="kw">use </span>matchengine_options_ledger::types::UserStateView;
+<a href=#42 id=42 data-nosnippet>42</a><span class="kw">use </span>matchengine_raft::order_book::Fixed;
+<a href=#43 id=43 data-nosnippet>43</a><span class="kw">use </span>matchengine_raft::order_book::Order;
+<a href=#44 id=44 data-nosnippet>44</a><span class="kw">use </span>matchengine_raft::order_book::OrderSide;
+<a href=#45 id=45 data-nosnippet>45</a><span class="kw">use </span>matchengine_raft::order_book::OrderType;
+<a href=#46 id=46 data-nosnippet>46</a><span class="kw">use </span>matchengine_raft::order_book::TimeInForce;
+<a href=#47 id=47 data-nosnippet>47</a><span class="kw">use </span>matchengine_raft::order_book::VolumeUnit;
+<a href=#48 id=48 data-nosnippet>48</a><span class="kw">use </span>serde::Deserialize;
+<a href=#49 id=49 data-nosnippet>49</a><span class="kw">use </span>serde::Serialize;
+<a href=#50 id=50 data-nosnippet>50</a>
+<a href=#51 id=51 data-nosnippet>51</a><span class="kw">use </span><span class="kw">crate</span>::state::ApiError;
+<a href=#52 id=52 data-nosnippet>52</a>
+<a href=#53 id=53 data-nosnippet>53</a><span class="kw">const </span>CONTRACT_CACHE_TTL: Duration = Duration::from_secs(<span class="number">1</span>);
+<a href=#54 id=54 data-nosnippet>54</a><span class="doccomment">/// Entry-path contract cache window. A cached record is used for placement
+<a href=#55 id=55 data-nosnippet>55</a>/// only while it is non-trading-safe; non-trading cached statuses are refreshed
+<a href=#56 id=56 data-nosnippet>56</a>/// immediately so a reopened contract is not rejected from stale state. The
+<a href=#57 id=57 data-nosnippet>57</a>/// ledger repeats contract/status/terms and target-close gates authoritatively
+<a href=#58 id=58 data-nosnippet>58</a>/// on reserve, so placement does not add a synchronous target-status read.
+<a href=#59 id=59 data-nosnippet>59</a></span><span class="kw">const </span>ENTRY_CONTRACT_CACHE_TTL: Duration = Duration::from_millis(<span class="number">250</span>);
+<a href=#60 id=60 data-nosnippet>60</a><span class="doccomment">/// Bound the catalog/backends contract snapshot so a slow or unreachable
+<a href=#61 id=61 data-nosnippet>61</a>/// options ledger never stalls `/api/v1/backends` or exchangeInfo (#64b).
+<a href=#62 id=62 data-nosnippet>62</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">const </span>CATALOG_CONTRACT_READ_TIMEOUT: Duration = Duration::from_millis(<span class="number">100</span>);
+<a href=#63 id=63 data-nosnippet>63</a><span class="doccomment">/// One pricer publication is 1 s; coalesce concurrent mark reads for less than
+<a href=#64 id=64 data-nosnippet>64</a>/// one publication so a burst of fallback/BFF clients does not fan out.
+<a href=#65 id=65 data-nosnippet>65</a></span><span class="kw">const </span>PRICER_MARK_TTL: Duration = Duration::from_millis(<span class="number">750</span>);
+<a href=#66 id=66 data-nosnippet>66</a><span class="doccomment">/// Collision-resistant but Binance `orderId`-sized (i64 range).
+<a href=#67 id=67 data-nosnippet>67</a></span><span class="kw">const </span>ORDER_ID_MASK: u128 = (<span class="number">1 </span>&lt;&lt; <span class="number">62</span>) - <span class="number">1</span>;
+<a href=#68 id=68 data-nosnippet>68</a>
+<a href=#69 id=69 data-nosnippet>69</a><span class="doccomment">/// One durable options intent returned to the API layer.
+<a href=#70 id=70 data-nosnippet>70</a></span><span class="attr">#[derive(Debug, Clone, Copy)]
+<a href=#71 id=71 data-nosnippet>71</a></span><span class="kw">pub struct </span>OptionsIntent {
+<a href=#72 id=72 data-nosnippet>72</a>    <span class="kw">pub </span>order_id: u128,
+<a href=#73 id=73 data-nosnippet>73</a>    <span class="kw">pub </span>state: OrderState,
+<a href=#74 id=74 data-nosnippet>74</a>    <span class="kw">pub </span>available: Fixed,
+<a href=#75 id=75 data-nosnippet>75</a>    <span class="kw">pub </span>held: Fixed,
+<a href=#76 id=76 data-nosnippet>76</a>}
+<a href=#77 id=77 data-nosnippet>77</a>
+<a href=#78 id=78 data-nosnippet>78</a><span class="doccomment">/// One per-order outcome from a scoped options mass-cancel.
+<a href=#79 id=79 data-nosnippet>79</a></span><span class="attr">#[derive(Debug, Clone)]
+<a href=#80 id=80 data-nosnippet>80</a></span><span class="kw">pub struct </span>OptionsCancelOutcome {
+<a href=#81 id=81 data-nosnippet>81</a>    <span class="kw">pub </span>order_id: u128,
+<a href=#82 id=82 data-nosnippet>82</a>    <span class="kw">pub </span>client_order_id: <span class="prelude-ty">Option</span>&lt;String&gt;,
+<a href=#83 id=83 data-nosnippet>83</a>    <span class="kw">pub </span>engine_sequence: <span class="prelude-ty">Option</span>&lt;u64&gt;,
+<a href=#84 id=84 data-nosnippet>84</a>    <span class="kw">pub </span>state: OrderState,
+<a href=#85 id=85 data-nosnippet>85</a>    <span class="kw">pub </span>cancel_pending: bool,
+<a href=#86 id=86 data-nosnippet>86</a>    <span class="doccomment">/// Binance-style numeric code: `0` for accepted requests.
+<a href=#87 id=87 data-nosnippet>87</a>    </span><span class="kw">pub </span>code: i64,
+<a href=#88 id=88 data-nosnippet>88</a>    <span class="kw">pub </span>msg: String,
+<a href=#89 id=89 data-nosnippet>89</a>}
+<a href=#90 id=90 data-nosnippet>90</a>
+<a href=#91 id=91 data-nosnippet>91</a><span class="doccomment">/// Result of a scoped options mass-cancel. `cancelled` records accepted cancel
+<a href=#92 id=92 data-nosnippet>92</a>/// requests/terminal orders, `pending` records orders that were already
+<a href=#93 id=93 data-nosnippet>93</a>/// cancel-pending, and `errors` records per-order ledger rejections.
+<a href=#94 id=94 data-nosnippet>94</a></span><span class="attr">#[derive(Debug, Clone, Default)]
+<a href=#95 id=95 data-nosnippet>95</a></span><span class="kw">pub struct </span>OptionsCancelReport {
+<a href=#96 id=96 data-nosnippet>96</a>    <span class="kw">pub </span>cancelled: Vec&lt;OptionsCancelOutcome&gt;,
+<a href=#97 id=97 data-nosnippet>97</a>    <span class="kw">pub </span>pending: Vec&lt;OptionsCancelOutcome&gt;,
+<a href=#98 id=98 data-nosnippet>98</a>    <span class="kw">pub </span>errors: Vec&lt;OptionsCancelOutcome&gt;,
+<a href=#99 id=99 data-nosnippet>99</a>}
+<a href=#100 id=100 data-nosnippet>100</a>
+<a href=#101 id=101 data-nosnippet>101</a><span class="kw">impl </span>OptionsCancelReport {
+<a href=#102 id=102 data-nosnippet>102</a>    <span class="kw">pub fn </span>merge(<span class="kw-2">&amp;mut </span><span class="self">self</span>, other: OptionsCancelReport) {
+<a href=#103 id=103 data-nosnippet>103</a>        <span class="self">self</span>.cancelled.extend(other.cancelled);
+<a href=#104 id=104 data-nosnippet>104</a>        <span class="self">self</span>.pending.extend(other.pending);
+<a href=#105 id=105 data-nosnippet>105</a>        <span class="self">self</span>.errors.extend(other.errors);
+<a href=#106 id=106 data-nosnippet>106</a>    }
+<a href=#107 id=107 data-nosnippet>107</a>}
+<a href=#108 id=108 data-nosnippet>108</a>
+<a href=#109 id=109 data-nosnippet>109</a><span class="doccomment">/// Map a replicated options rejection to a stable numeric API code.
+<a href=#110 id=110 data-nosnippet>110</a></span><span class="kw">pub fn </span>option_error_numeric(code: OptionErrorCode) -&gt; i64 {
+<a href=#111 id=111 data-nosnippet>111</a>    <span class="kw">match </span>code {
+<a href=#112 id=112 data-nosnippet>112</a>        OptionErrorCode::UnknownOrder =&gt; -<span class="number">2013</span>,
+<a href=#113 id=113 data-nosnippet>113</a>        OptionErrorCode::UnknownContract
+<a href=#114 id=114 data-nosnippet>114</a>        | OptionErrorCode::UnknownTarget
+<a href=#115 id=115 data-nosnippet>115</a>        | OptionErrorCode::UnknownSequence
+<a href=#116 id=116 data-nosnippet>116</a>        | OptionErrorCode::UnknownBridgeTransfer
+<a href=#117 id=117 data-nosnippet>117</a>        | OptionErrorCode::UnknownInsurancePool
+<a href=#118 id=118 data-nosnippet>118</a>        | OptionErrorCode::UnknownPosition =&gt; -<span class="number">1121</span>,
+<a href=#119 id=119 data-nosnippet>119</a>        OptionErrorCode::InsufficientCollateral =&gt; -<span class="number">2018</span>,
+<a href=#120 id=120 data-nosnippet>120</a>        OptionErrorCode::InvalidContract
+<a href=#121 id=121 data-nosnippet>121</a>        | OptionErrorCode::ContractExists
+<a href=#122 id=122 data-nosnippet>122</a>        | OptionErrorCode::InvalidOrder
+<a href=#123 id=123 data-nosnippet>123</a>        | OptionErrorCode::InvalidBatch
+<a href=#124 id=124 data-nosnippet>124</a>        | OptionErrorCode::InvalidSettlementPrice
+<a href=#125 id=125 data-nosnippet>125</a>        | OptionErrorCode::InvalidBridgeTransfer
+<a href=#126 id=126 data-nosnippet>126</a>        | OptionErrorCode::InvalidBridgeTransition
+<a href=#127 id=127 data-nosnippet>127</a>        | OptionErrorCode::InvalidRiskPolicy
+<a href=#128 id=128 data-nosnippet>128</a>        | OptionErrorCode::InvalidRiskCheckpoint =&gt; -<span class="number">1013</span>,
+<a href=#129 id=129 data-nosnippet>129</a>        OptionErrorCode::ContractNotTrading
+<a href=#130 id=130 data-nosnippet>130</a>        | OptionErrorCode::ContractClosed
+<a href=#131 id=131 data-nosnippet>131</a>        | OptionErrorCode::TargetClosed
+<a href=#132 id=132 data-nosnippet>132</a>        | OptionErrorCode::AccountCloseOnly
+<a href=#133 id=133 data-nosnippet>133</a>        | OptionErrorCode::PositionLimit
+<a href=#134 id=134 data-nosnippet>134</a>        | OptionErrorCode::QuoteExceeded
+<a href=#135 id=135 data-nosnippet>135</a>        | OptionErrorCode::LeverageAboveCap
+<a href=#136 id=136 data-nosnippet>136</a>        | OptionErrorCode::MarginTopUpRequired
+<a href=#137 id=137 data-nosnippet>137</a>        | OptionErrorCode::StaleRisk
+<a href=#138 id=138 data-nosnippet>138</a>        | OptionErrorCode::RiskCheckpointMissing
+<a href=#139 id=139 data-nosnippet>139</a>        | OptionErrorCode::BridgeNotBacked
+<a href=#140 id=140 data-nosnippet>140</a>        | OptionErrorCode::AmendPending
+<a href=#141 id=141 data-nosnippet>141</a>        | OptionErrorCode::NoPendingAmend
+<a href=#142 id=142 data-nosnippet>142</a>        | OptionErrorCode::DuplicateClientKey
+<a href=#143 id=143 data-nosnippet>143</a>        | OptionErrorCode::TransferConflict
+<a href=#144 id=144 data-nosnippet>144</a>        | OptionErrorCode::DecisionConflict
+<a href=#145 id=145 data-nosnippet>145</a>        | OptionErrorCode::ContractNotExpired
+<a href=#146 id=146 data-nosnippet>146</a>        | OptionErrorCode::ExpiryAlreadySettled
+<a href=#147 id=147 data-nosnippet>147</a>        | OptionErrorCode::OpenOrdersRemain
+<a href=#148 id=148 data-nosnippet>148</a>        | OptionErrorCode::AccountHealthy =&gt; -<span class="number">2010</span>,
+<a href=#149 id=149 data-nosnippet>149</a>    }
+<a href=#150 id=150 data-nosnippet>150</a>}
+<a href=#151 id=151 data-nosnippet>151</a>
+<a href=#152 id=152 data-nosnippet>152</a><span class="doccomment">/// Ledger + pricer handles for one options target.
+<a href=#153 id=153 data-nosnippet>153</a></span><span class="kw">pub struct </span>OptionsEnforcement {
+<a href=#154 id=154 data-nosnippet>154</a>    client: OptionLedgerClient,
+<a href=#155 id=155 data-nosnippet>155</a>    ledger_addr: String,
+<a href=#156 id=156 data-nosnippet>156</a>    pricer: <span class="prelude-ty">Option</span>&lt;PricerClient&gt;,
+<a href=#157 id=157 data-nosnippet>157</a>    target: u64,
+<a href=#158 id=158 data-nosnippet>158</a>    contract_id: u32,
+<a href=#159 id=159 data-nosnippet>159</a>    <span class="doccomment">/// LiveContract phase from the reloadable target file. Empty means
+<a href=#160 id=160 data-nosnippet>160</a>    /// unprojected; the ledger remains authoritative in that case.
+<a href=#161 id=161 data-nosnippet>161</a>    </span>phase: String,
+<a href=#162 id=162 data-nosnippet>162</a>    next_id: AtomicU64,
+<a href=#163 id=163 data-nosnippet>163</a>    contract_cache: tokio::sync::Mutex&lt;<span class="prelude-ty">Option</span>&lt;(Instant, OptionContractSpec)&gt;&gt;,
+<a href=#164 id=164 data-nosnippet>164</a>    <span class="doccomment">/// Fresh contract reads coalesced by arrival time (no stale reuse after a
+<a href=#165 id=165 data-nosnippet>165</a>    /// completed read).
+<a href=#166 id=166 data-nosnippet>166</a>    </span>contract_fresh_last: tokio::sync::Mutex&lt;<span class="prelude-ty">Option</span>&lt;(Instant, OptionContractSpec)&gt;&gt;,
+<a href=#167 id=167 data-nosnippet>167</a>    <span class="doccomment">/// Fresh target-status reads coalesced by arrival time.
+<a href=#168 id=168 data-nosnippet>168</a>    </span>target_status_last: tokio::sync::Mutex&lt;<span class="prelude-ty">Option</span>&lt;(Instant, <span class="prelude-ty">Option</span>&lt;bool&gt;)&gt;&gt;,
+<a href=#169 id=169 data-nosnippet>169</a>    <span class="doccomment">/// Latest replicated contract status observed for `contract_id`. `info()`
+<a href=#170 id=170 data-nosnippet>170</a>    /// is synchronous, so it reads this cache to keep `/api/v1/backends` and
+<a href=#171 id=171 data-nosnippet>171</a>    /// the other catalog surfaces aligned with the ledger contract status
+<a href=#172 id=172 data-nosnippet>172</a>    /// (#64b).
+<a href=#173 id=173 data-nosnippet>173</a>    </span>cached_status: std::sync::Mutex&lt;<span class="prelude-ty">Option</span>&lt;ContractStatus&gt;&gt;,
+<a href=#174 id=174 data-nosnippet>174</a>}
+<a href=#175 id=175 data-nosnippet>175</a>
+<a href=#176 id=176 data-nosnippet>176</a><span class="doccomment">/// One options placement command prepared for a shared ledger
+<a href=#177 id=177 data-nosnippet>177</a>/// `SubmitBatch`. `ledger_addr` groups contracts that live on the same
+<a href=#178 id=178 data-nosnippet>178</a>/// replicated ledger even when the batch crosses several contract targets.
+<a href=#179 id=179 data-nosnippet>179</a></span><span class="kw">pub struct </span>OptionsBatchPlaceCommand {
+<a href=#180 id=180 data-nosnippet>180</a>    <span class="kw">pub </span>ledger_addr: String,
+<a href=#181 id=181 data-nosnippet>181</a>    <span class="kw">pub </span>client: OptionLedgerClient,
+<a href=#182 id=182 data-nosnippet>182</a>    <span class="kw">pub </span>command: OptionCommand,
+<a href=#183 id=183 data-nosnippet>183</a>}
+<a href=#184 id=184 data-nosnippet>184</a>
+<a href=#185 id=185 data-nosnippet>185</a><span class="doccomment">/// Reserve every prepared placement in one ledger `SubmitBatch` per ledger,
+<a href=#186 id=186 data-nosnippet>186</a>/// preserving request order in the per-item outcomes. A transport or decode
+<a href=#187 id=187 data-nosnippet>187</a>/// failure marks the affected ledger group's items as errors while other
+<a href=#188 id=188 data-nosnippet>188</a>/// ledgers in the same caller batch keep their results.
+<a href=#189 id=189 data-nosnippet>189</a></span><span class="kw">pub async fn </span>submit_place_batch(
+<a href=#190 id=190 data-nosnippet>190</a>    commands: Vec&lt;OptionsBatchPlaceCommand&gt;,
+<a href=#191 id=191 data-nosnippet>191</a>) -&gt; Vec&lt;<span class="prelude-ty">Result</span>&lt;OptionsIntent, ApiError&gt;&gt; {
+<a href=#192 id=192 data-nosnippet>192</a>    <span class="kw">let </span>expected = commands.len();
+<a href=#193 id=193 data-nosnippet>193</a>    <span class="kw">let </span><span class="kw-2">mut </span>slots: Vec&lt;<span class="prelude-ty">Option</span>&lt;<span class="prelude-ty">Result</span>&lt;OptionsIntent, ApiError&gt;&gt;&gt; =
+<a href=#194 id=194 data-nosnippet>194</a>        (<span class="number">0</span>..expected).map(|<span class="kw">_</span>| <span class="prelude-val">None</span>).collect();
+<a href=#195 id=195 data-nosnippet>195</a>    <span class="kw">let </span><span class="kw-2">mut </span>groups: std::collections::BTreeMap&lt;
+<a href=#196 id=196 data-nosnippet>196</a>        String,
+<a href=#197 id=197 data-nosnippet>197</a>        (OptionLedgerClient, Vec&lt;(usize, OptionCommand)&gt;),
+<a href=#198 id=198 data-nosnippet>198</a>    &gt; = std::collections::BTreeMap::new();
+<a href=#199 id=199 data-nosnippet>199</a>    <span class="kw">for </span>(index, item) <span class="kw">in </span>commands.into_iter().enumerate() {
+<a href=#200 id=200 data-nosnippet>200</a>        <span class="kw">let </span>entry = groups
+<a href=#201 id=201 data-nosnippet>201</a>            .entry(item.ledger_addr)
+<a href=#202 id=202 data-nosnippet>202</a>            .or_insert_with(|| (item.client.clone(), Vec::new()));
+<a href=#203 id=203 data-nosnippet>203</a>        entry.<span class="number">1</span>.push((index, item.command));
+<a href=#204 id=204 data-nosnippet>204</a>    }
+<a href=#205 id=205 data-nosnippet>205</a>    <span class="kw">for </span>(<span class="kw">_</span>, (client, group)) <span class="kw">in </span>groups {
+<a href=#206 id=206 data-nosnippet>206</a>        <span class="kw">let </span>(positions, commands): (Vec&lt;usize&gt;, Vec&lt;OptionCommand&gt;) = group.into_iter().unzip();
+<a href=#207 id=207 data-nosnippet>207</a>        <span class="kw">let </span>count = commands.len();
+<a href=#208 id=208 data-nosnippet>208</a>        <span class="kw">match </span>client.submit_batch(<span class="kw-2">&amp;</span>commands).<span class="kw">await </span>{
+<a href=#209 id=209 data-nosnippet>209</a>            <span class="prelude-val">Ok</span>(responses) <span class="kw">if </span>responses.len() == count =&gt; {
+<a href=#210 id=210 data-nosnippet>210</a>                <span class="kw">for </span>(position, response) <span class="kw">in </span>positions.into_iter().zip(responses) {
+<a href=#211 id=211 data-nosnippet>211</a>                    slots[position] = <span class="prelude-val">Some</span>(OptionsEnforcement::intent_from_response(response));
+<a href=#212 id=212 data-nosnippet>212</a>                }
+<a href=#213 id=213 data-nosnippet>213</a>            }
+<a href=#214 id=214 data-nosnippet>214</a>            <span class="prelude-val">Ok</span>(responses) =&gt; {
+<a href=#215 id=215 data-nosnippet>215</a>                <span class="kw">let </span>message = <span class="macro">format!</span>(
+<a href=#216 id=216 data-nosnippet>216</a>                    <span class="string">"options ledger batch returned {} responses for {} commands"</span>,
+<a href=#217 id=217 data-nosnippet>217</a>                    responses.len(),
+<a href=#218 id=218 data-nosnippet>218</a>                    count
+<a href=#219 id=219 data-nosnippet>219</a>                );
+<a href=#220 id=220 data-nosnippet>220</a>                <span class="kw">for </span>position <span class="kw">in </span>positions {
+<a href=#221 id=221 data-nosnippet>221</a>                    slots[position] = <span class="prelude-val">Some</span>(<span class="prelude-val">Err</span>(ApiError::decode(message.clone())));
+<a href=#222 id=222 data-nosnippet>222</a>                }
+<a href=#223 id=223 data-nosnippet>223</a>            }
+<a href=#224 id=224 data-nosnippet>224</a>            <span class="prelude-val">Err</span>(error) =&gt; {
+<a href=#225 id=225 data-nosnippet>225</a>                <span class="kw">let </span>error = ledger_error(error);
+<a href=#226 id=226 data-nosnippet>226</a>                <span class="kw">let </span>message = error.message;
+<a href=#227 id=227 data-nosnippet>227</a>                <span class="kw">for </span>position <span class="kw">in </span>positions {
+<a href=#228 id=228 data-nosnippet>228</a>                    slots[position] = <span class="prelude-val">Some</span>(<span class="prelude-val">Err</span>(ApiError::new(
+<a href=#229 id=229 data-nosnippet>229</a>                        error.status,
+<a href=#230 id=230 data-nosnippet>230</a>                        error.kind,
+<a href=#231 id=231 data-nosnippet>231</a>                        message.clone(),
+<a href=#232 id=232 data-nosnippet>232</a>                    )));
+<a href=#233 id=233 data-nosnippet>233</a>                }
+<a href=#234 id=234 data-nosnippet>234</a>            }
+<a href=#235 id=235 data-nosnippet>235</a>        }
+<a href=#236 id=236 data-nosnippet>236</a>    }
+<a href=#237 id=237 data-nosnippet>237</a>    slots
+<a href=#238 id=238 data-nosnippet>238</a>        .into_iter()
+<a href=#239 id=239 data-nosnippet>239</a>        .map(|slot| slot.unwrap_or_else(|| <span class="prelude-val">Err</span>(ApiError::decode(<span class="string">"missing batch response"</span>))))
+<a href=#240 id=240 data-nosnippet>240</a>        .collect()
+<a href=#241 id=241 data-nosnippet>241</a>}
+<a href=#242 id=242 data-nosnippet>242</a>
+<a href=#243 id=243 data-nosnippet>243</a><span class="kw">impl </span>OptionsEnforcement {
+<a href=#244 id=244 data-nosnippet>244</a>    <span class="attr">#[cfg(test)]
+<a href=#245 id=245 data-nosnippet>245</a>    #[allow(clippy::too_many_arguments)]
+<a href=#246 id=246 data-nosnippet>246</a>    </span><span class="kw">pub fn </span>new(
+<a href=#247 id=247 data-nosnippet>247</a>        addr: <span class="kw-2">&amp;</span>str,
+<a href=#248 id=248 data-nosnippet>248</a>        pricer_addr: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>str&gt;,
+<a href=#249 id=249 data-nosnippet>249</a>        target: u64,
+<a href=#250 id=250 data-nosnippet>250</a>        contract: u32,
+<a href=#251 id=251 data-nosnippet>251</a>        phase: String,
+<a href=#252 id=252 data-nosnippet>252</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="self">Self</span>, ApiError&gt; {
+<a href=#253 id=253 data-nosnippet>253</a>        <span class="kw">let </span>client = <span class="kw">crate</span>::grpc_runtime::enter(|| OptionLedgerClient::connect_lazy_uri(addr))
+<a href=#254 id=254 data-nosnippet>254</a>            .map_err(|error| ApiError::decode(<span class="macro">format!</span>(<span class="string">"options ledger client: {error}"</span>)))<span class="question-mark">?</span>;
+<a href=#255 id=255 data-nosnippet>255</a>        <span class="self">Self</span>::new_with_client(addr, client, pricer_addr, target, contract, phase)
+<a href=#256 id=256 data-nosnippet>256</a>    }
+<a href=#257 id=257 data-nosnippet>257</a>
+<a href=#258 id=258 data-nosnippet>258</a>    <span class="doccomment">/// Builds an options target around a client shared with the other
+<a href=#259 id=259 data-nosnippet>259</a>    /// contracts on the same options ledger. One shared gRPC channel replaces
+<a href=#260 id=260 data-nosnippet>260</a>    /// one channel per contract on a 146-contract chain.
+<a href=#261 id=261 data-nosnippet>261</a>    </span><span class="attr">#[allow(clippy::too_many_arguments)]
+<a href=#262 id=262 data-nosnippet>262</a>    </span><span class="kw">pub fn </span>new_with_client(
+<a href=#263 id=263 data-nosnippet>263</a>        addr: <span class="kw-2">&amp;</span>str,
+<a href=#264 id=264 data-nosnippet>264</a>        client: OptionLedgerClient,
+<a href=#265 id=265 data-nosnippet>265</a>        pricer_addr: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>str&gt;,
+<a href=#266 id=266 data-nosnippet>266</a>        target: u64,
+<a href=#267 id=267 data-nosnippet>267</a>        contract: u32,
+<a href=#268 id=268 data-nosnippet>268</a>        phase: String,
+<a href=#269 id=269 data-nosnippet>269</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="self">Self</span>, ApiError&gt; {
+<a href=#270 id=270 data-nosnippet>270</a>        <span class="kw">if </span>contract == <span class="number">0 </span>{
+<a href=#271 id=271 data-nosnippet>271</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(ApiError::not_configured(
+<a href=#272 id=272 data-nosnippet>272</a>                <span class="string">"an options target needs a positive optionsContract id"</span>,
+<a href=#273 id=273 data-nosnippet>273</a>            ));
+<a href=#274 id=274 data-nosnippet>274</a>        }
+<a href=#275 id=275 data-nosnippet>275</a>        <span class="kw">let </span>pricer = pricer_addr.map(PricerClient::new).transpose()<span class="question-mark">?</span>;
+<a href=#276 id=276 data-nosnippet>276</a>        <span class="prelude-val">Ok</span>(<span class="self">Self </span>{
+<a href=#277 id=277 data-nosnippet>277</a>            client,
+<a href=#278 id=278 data-nosnippet>278</a>            ledger_addr: addr.to_string(),
+<a href=#279 id=279 data-nosnippet>279</a>            pricer,
+<a href=#280 id=280 data-nosnippet>280</a>            target,
+<a href=#281 id=281 data-nosnippet>281</a>            contract_id: contract,
+<a href=#282 id=282 data-nosnippet>282</a>            phase,
+<a href=#283 id=283 data-nosnippet>283</a>            next_id: AtomicU64::new(<span class="number">1</span>),
+<a href=#284 id=284 data-nosnippet>284</a>            contract_cache: tokio::sync::Mutex::new(<span class="prelude-val">None</span>),
+<a href=#285 id=285 data-nosnippet>285</a>            contract_fresh_last: tokio::sync::Mutex::new(<span class="prelude-val">None</span>),
+<a href=#286 id=286 data-nosnippet>286</a>            target_status_last: tokio::sync::Mutex::new(<span class="prelude-val">None</span>),
+<a href=#287 id=287 data-nosnippet>287</a>            cached_status: std::sync::Mutex::new(<span class="prelude-val">None</span>),
+<a href=#288 id=288 data-nosnippet>288</a>        })
+<a href=#289 id=289 data-nosnippet>289</a>    }
+<a href=#290 id=290 data-nosnippet>290</a>
+<a href=#291 id=291 data-nosnippet>291</a>    <span class="kw">pub fn </span>target(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; u64 {
+<a href=#292 id=292 data-nosnippet>292</a>        <span class="self">self</span>.target
+<a href=#293 id=293 data-nosnippet>293</a>    }
+<a href=#294 id=294 data-nosnippet>294</a>
+<a href=#295 id=295 data-nosnippet>295</a>    <span class="doccomment">/// Replicated options target close-only gate for the BFF phase overlay
+<a href=#296 id=296 data-nosnippet>296</a>    /// (#63h). Concurrent callers arriving while a read is in flight share its
+<a href=#297 id=297 data-nosnippet>297</a>    /// result; a caller arriving after the read completed starts a new read so
+<a href=#298 id=298 data-nosnippet>298</a>    /// nothing stale is returned across sequential status changes.
+<a href=#299 id=299 data-nosnippet>299</a>    </span><span class="kw">pub async fn </span>target_close_only(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;bool&gt;, tonic::Code&gt; {
+<a href=#300 id=300 data-nosnippet>300</a>        <span class="kw">let </span>arrived = Instant::now();
+<a href=#301 id=301 data-nosnippet>301</a>        <span class="kw">let </span><span class="kw-2">mut </span>last = <span class="self">self</span>.target_status_last.lock().<span class="kw">await</span>;
+<a href=#302 id=302 data-nosnippet>302</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>((fetched_at, value)) = <span class="kw-2">*</span>last
+<a href=#303 id=303 data-nosnippet>303</a>            &amp;&amp; fetched_at &gt; arrived
+<a href=#304 id=304 data-nosnippet>304</a>        {
+<a href=#305 id=305 data-nosnippet>305</a>            <span class="kw">return </span><span class="prelude-val">Ok</span>(value);
+<a href=#306 id=306 data-nosnippet>306</a>        }
+<a href=#307 id=307 data-nosnippet>307</a>        <span class="kw">let </span>value = <span class="self">self</span>.fetch_target_close_only().<span class="kw">await</span><span class="question-mark">?</span>;
+<a href=#308 id=308 data-nosnippet>308</a>        <span class="kw-2">*</span>last = <span class="prelude-val">Some</span>((Instant::now(), value));
+<a href=#309 id=309 data-nosnippet>309</a>        <span class="prelude-val">Ok</span>(value)
+<a href=#310 id=310 data-nosnippet>310</a>    }
+<a href=#311 id=311 data-nosnippet>311</a>
+<a href=#312 id=312 data-nosnippet>312</a>    <span class="kw">async fn </span>fetch_target_close_only(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;bool&gt;, tonic::Code&gt; {
+<a href=#313 id=313 data-nosnippet>313</a>        <span class="kw">match </span><span class="self">self</span>.client.target_status(<span class="self">self</span>.target).<span class="kw">await </span>{
+<a href=#314 id=314 data-nosnippet>314</a>            <span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>(status)) =&gt; <span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>(status.close_only)),
+<a href=#315 id=315 data-nosnippet>315</a>            <span class="prelude-val">Ok</span>(<span class="prelude-val">None</span>) =&gt; <span class="prelude-val">Ok</span>(<span class="prelude-val">None</span>),
+<a href=#316 id=316 data-nosnippet>316</a>            <span class="prelude-val">Err</span>(matchengine_options_ledger::client::ClientError::Status(status)) =&gt; {
+<a href=#317 id=317 data-nosnippet>317</a>                <span class="prelude-val">Err</span>(status.code())
+<a href=#318 id=318 data-nosnippet>318</a>            }
+<a href=#319 id=319 data-nosnippet>319</a>            <span class="prelude-val">Err</span>(<span class="kw">_</span>) =&gt; <span class="prelude-val">Err</span>(tonic::Code::Unavailable),
+<a href=#320 id=320 data-nosnippet>320</a>        }
+<a href=#321 id=321 data-nosnippet>321</a>    }
+<a href=#322 id=322 data-nosnippet>322</a>
+<a href=#323 id=323 data-nosnippet>323</a>    <span class="kw">pub fn </span>contract_id(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; u32 {
+<a href=#324 id=324 data-nosnippet>324</a>        <span class="self">self</span>.contract_id
+<a href=#325 id=325 data-nosnippet>325</a>    }
+<a href=#326 id=326 data-nosnippet>326</a>
+<a href=#327 id=327 data-nosnippet>327</a>    <span class="kw">pub fn </span>client(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="kw-2">&amp;</span>OptionLedgerClient {
+<a href=#328 id=328 data-nosnippet>328</a>        <span class="kw-2">&amp;</span><span class="self">self</span>.client
+<a href=#329 id=329 data-nosnippet>329</a>    }
+<a href=#330 id=330 data-nosnippet>330</a>
+<a href=#331 id=331 data-nosnippet>331</a>    <span class="kw">pub fn </span>ledger_addr(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="kw-2">&amp;</span>str {
+<a href=#332 id=332 data-nosnippet>332</a>        <span class="kw-2">&amp;</span><span class="self">self</span>.ledger_addr
+<a href=#333 id=333 data-nosnippet>333</a>    }
+<a href=#334 id=334 data-nosnippet>334</a>
+<a href=#335 id=335 data-nosnippet>335</a>    <span class="kw">pub fn </span>pricer(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>PricerClient&gt; {
+<a href=#336 id=336 data-nosnippet>336</a>        <span class="self">self</span>.pricer.as_ref()
+<a href=#337 id=337 data-nosnippet>337</a>    }
+<a href=#338 id=338 data-nosnippet>338</a>
+<a href=#339 id=339 data-nosnippet>339</a>    <span class="kw">pub fn </span>pricer_client(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;PricerClient&gt; {
+<a href=#340 id=340 data-nosnippet>340</a>        <span class="self">self</span>.pricer.clone()
+<a href=#341 id=341 data-nosnippet>341</a>    }
+<a href=#342 id=342 data-nosnippet>342</a>
+<a href=#343 id=343 data-nosnippet>343</a>    <span class="kw">pub fn </span>cached_status(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;ContractStatus&gt; {
+<a href=#344 id=344 data-nosnippet>344</a>        <span class="kw-2">*</span><span class="self">self
+<a href=#345 id=345 data-nosnippet>345</a>            </span>.cached_status
+<a href=#346 id=346 data-nosnippet>346</a>            .lock()
+<a href=#347 id=347 data-nosnippet>347</a>            .unwrap_or_else(|poisoned| poisoned.into_inner())
+<a href=#348 id=348 data-nosnippet>348</a>    }
+<a href=#349 id=349 data-nosnippet>349</a>
+<a href=#350 id=350 data-nosnippet>350</a>    <span class="kw">fn </span>remember_status(<span class="kw-2">&amp;</span><span class="self">self</span>, status: ContractStatus) {
+<a href=#351 id=351 data-nosnippet>351</a>        <span class="kw-2">*</span><span class="self">self
+<a href=#352 id=352 data-nosnippet>352</a>            </span>.cached_status
+<a href=#353 id=353 data-nosnippet>353</a>            .lock()
+<a href=#354 id=354 data-nosnippet>354</a>            .unwrap_or_else(|poisoned| poisoned.into_inner()) = <span class="prelude-val">Some</span>(status);
+<a href=#355 id=355 data-nosnippet>355</a>    }
+<a href=#356 id=356 data-nosnippet>356</a>
+<a href=#357 id=357 data-nosnippet>357</a>    <span class="doccomment">/// Seeds the per-target metadata cache from a ledger-wide `contracts()`
+<a href=#358 id=358 data-nosnippet>358</a>    /// snapshot (used by `/api/v1/backends` and exchangeInfo so the catalog
+<a href=#359 id=359 data-nosnippet>359</a>    /// resolves status from one read per ledger instead of one per contract).
+<a href=#360 id=360 data-nosnippet>360</a>    </span><span class="kw">pub async fn </span>remember_contract(<span class="kw-2">&amp;</span><span class="self">self</span>, spec: <span class="kw-2">&amp;</span>OptionContractSpec) {
+<a href=#361 id=361 data-nosnippet>361</a>        <span class="kw">if </span>spec.contract_id == <span class="self">self</span>.contract_id &amp;&amp; spec.target == <span class="self">self</span>.target {
+<a href=#362 id=362 data-nosnippet>362</a>            <span class="self">self</span>.remember_status(spec.status);
+<a href=#363 id=363 data-nosnippet>363</a>            <span class="kw-2">*</span><span class="self">self</span>.contract_cache.lock().<span class="kw">await </span>= <span class="prelude-val">Some</span>((Instant::now(), spec.clone()));
+<a href=#364 id=364 data-nosnippet>364</a>        }
+<a href=#365 id=365 data-nosnippet>365</a>    }
+<a href=#366 id=366 data-nosnippet>366</a>
+<a href=#367 id=367 data-nosnippet>367</a>    <span class="kw">fn </span>target_accepts_new_risk(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; bool {
+<a href=#368 id=368 data-nosnippet>368</a>        <span class="kw">let </span>phase = <span class="self">self</span>.phase.trim().to_ascii_lowercase();
+<a href=#369 id=369 data-nosnippet>369</a>        <span class="comment">// `feed_pending` is a market-data readiness phase, not a risk phase:
+<a href=#370 id=370 data-nosnippet>370</a>        // the ledger's close-only/last-trade gate remains authoritative, and
+<a href=#371 id=371 data-nosnippet>371</a>        // a missing feed must not silently turn the whole option chain
+<a href=#372 id=372 data-nosnippet>372</a>        // close-only. The ledger still rejects a short without a fresh mark.
+<a href=#373 id=373 data-nosnippet>373</a>        </span>phase.is_empty()
+<a href=#374 id=374 data-nosnippet>374</a>            || <span class="macro">matches!</span>(
+<a href=#375 id=375 data-nosnippet>375</a>                phase.as_str(),
+<a href=#376 id=376 data-nosnippet>376</a>                <span class="string">"trading" </span>| <span class="string">"listed" </span>| <span class="string">"ready" </span>| <span class="string">"feed_pending"
+<a href=#377 id=377 data-nosnippet>377</a>            </span>)
+<a href=#378 id=378 data-nosnippet>378</a>    }
+<a href=#379 id=379 data-nosnippet>379</a>
+<a href=#380 id=380 data-nosnippet>380</a>    <span class="doccomment">/// All contracts configured on this ledger (one read) for chain metadata
+<a href=#381 id=381 data-nosnippet>381</a>    /// (#63h).
+<a href=#382 id=382 data-nosnippet>382</a>    </span><span class="kw">pub async fn </span>contracts(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;OptionContractSpec&gt;, ApiError&gt; {
+<a href=#383 id=383 data-nosnippet>383</a>        <span class="kw">let </span>specs = <span class="self">self</span>.client.contracts().<span class="kw">await</span>.map_err(ledger_error)<span class="question-mark">?</span>;
+<a href=#384 id=384 data-nosnippet>384</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(spec) = specs
+<a href=#385 id=385 data-nosnippet>385</a>            .iter()
+<a href=#386 id=386 data-nosnippet>386</a>            .find(|spec| spec.contract_id == <span class="self">self</span>.contract_id)
+<a href=#387 id=387 data-nosnippet>387</a>        {
+<a href=#388 id=388 data-nosnippet>388</a>            <span class="self">self</span>.remember_status(spec.status);
+<a href=#389 id=389 data-nosnippet>389</a>        }
+<a href=#390 id=390 data-nosnippet>390</a>        <span class="prelude-val">Ok</span>(specs)
+<a href=#391 id=391 data-nosnippet>391</a>    }
+<a href=#392 id=392 data-nosnippet>392</a>
+<a href=#393 id=393 data-nosnippet>393</a>    <span class="kw">pub async fn </span>contract(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;OptionContractSpec, ApiError&gt; {
+<a href=#394 id=394 data-nosnippet>394</a>        {
+<a href=#395 id=395 data-nosnippet>395</a>            <span class="kw">let </span>cache = <span class="self">self</span>.contract_cache.lock().<span class="kw">await</span>;
+<a href=#396 id=396 data-nosnippet>396</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>((fetched_at, spec)) = cache.as_ref()
+<a href=#397 id=397 data-nosnippet>397</a>                &amp;&amp; fetched_at.elapsed() &lt; CONTRACT_CACHE_TTL
+<a href=#398 id=398 data-nosnippet>398</a>            {
+<a href=#399 id=399 data-nosnippet>399</a>                <span class="kw">return </span><span class="prelude-val">Ok</span>(spec.clone());
+<a href=#400 id=400 data-nosnippet>400</a>            }
+<a href=#401 id=401 data-nosnippet>401</a>        }
+<a href=#402 id=402 data-nosnippet>402</a>        <span class="self">self</span>.contract_fresh().<span class="kw">await
+<a href=#403 id=403 data-nosnippet>403</a>    </span>}
+<a href=#404 id=404 data-nosnippet>404</a>
+<a href=#405 id=405 data-nosnippet>405</a>    <span class="doccomment">/// Fresh contract read that bypasses the 1 s metadata cache and refreshes
+<a href=#406 id=406 data-nosnippet>406</a>    /// it; used by the contract read so status/terms changes are visible
+<a href=#407 id=407 data-nosnippet>407</a>    /// immediately (#63h). Concurrent callers arriving while a read is in
+<a href=#408 id=408 data-nosnippet>408</a>    /// flight share that result; a caller arriving after it completed starts a
+<a href=#409 id=409 data-nosnippet>409</a>    /// new read, so sequential status changes are never served stale.
+<a href=#410 id=410 data-nosnippet>410</a>    </span><span class="kw">pub async fn </span>contract_fresh(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;OptionContractSpec, ApiError&gt; {
+<a href=#411 id=411 data-nosnippet>411</a>        <span class="kw">let </span>arrived = Instant::now();
+<a href=#412 id=412 data-nosnippet>412</a>        <span class="kw">let </span><span class="kw-2">mut </span>last = <span class="self">self</span>.contract_fresh_last.lock().<span class="kw">await</span>;
+<a href=#413 id=413 data-nosnippet>413</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>((fetched_at, spec)) = last.as_ref()
+<a href=#414 id=414 data-nosnippet>414</a>            &amp;&amp; <span class="kw-2">*</span>fetched_at &gt; arrived
+<a href=#415 id=415 data-nosnippet>415</a>        {
+<a href=#416 id=416 data-nosnippet>416</a>            <span class="kw">return </span><span class="prelude-val">Ok</span>(spec.clone());
+<a href=#417 id=417 data-nosnippet>417</a>        }
+<a href=#418 id=418 data-nosnippet>418</a>        <span class="kw">let </span>spec = <span class="self">self
+<a href=#419 id=419 data-nosnippet>419</a>            </span>.client
+<a href=#420 id=420 data-nosnippet>420</a>            .contract(<span class="self">self</span>.contract_id)
+<a href=#421 id=421 data-nosnippet>421</a>            .<span class="kw">await
+<a href=#422 id=422 data-nosnippet>422</a>            </span>.map_err(ledger_error)<span class="question-mark">?
+<a href=#423 id=423 data-nosnippet>423</a>            </span>.ok_or_else(|| {
+<a href=#424 id=424 data-nosnippet>424</a>                ApiError::new(
+<a href=#425 id=425 data-nosnippet>425</a>                    StatusCode::NOT_FOUND,
+<a href=#426 id=426 data-nosnippet>426</a>                    <span class="string">"options_contract_missing"</span>,
+<a href=#427 id=427 data-nosnippet>427</a>                    <span class="macro">format!</span>(<span class="string">"option contract {} is not configured"</span>, <span class="self">self</span>.contract_id),
+<a href=#428 id=428 data-nosnippet>428</a>                )
+<a href=#429 id=429 data-nosnippet>429</a>            })<span class="question-mark">?</span>;
+<a href=#430 id=430 data-nosnippet>430</a>        <span class="kw">if </span>spec.target != <span class="self">self</span>.target {
+<a href=#431 id=431 data-nosnippet>431</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(ApiError::new(
+<a href=#432 id=432 data-nosnippet>432</a>                StatusCode::CONFLICT,
+<a href=#433 id=433 data-nosnippet>433</a>                <span class="string">"options_target_mismatch"</span>,
+<a href=#434 id=434 data-nosnippet>434</a>                <span class="macro">format!</span>(
+<a href=#435 id=435 data-nosnippet>435</a>                    <span class="string">"contract {} belongs to target {}, not configured target {}"</span>,
+<a href=#436 id=436 data-nosnippet>436</a>                    <span class="self">self</span>.contract_id, spec.target, <span class="self">self</span>.target
+<a href=#437 id=437 data-nosnippet>437</a>                ),
+<a href=#438 id=438 data-nosnippet>438</a>            ));
+<a href=#439 id=439 data-nosnippet>439</a>        }
+<a href=#440 id=440 data-nosnippet>440</a>        <span class="self">self</span>.remember_status(spec.status);
+<a href=#441 id=441 data-nosnippet>441</a>        <span class="kw">let </span>now = Instant::now();
+<a href=#442 id=442 data-nosnippet>442</a>        <span class="kw-2">*</span><span class="self">self</span>.contract_cache.lock().<span class="kw">await </span>= <span class="prelude-val">Some</span>((now, spec.clone()));
+<a href=#443 id=443 data-nosnippet>443</a>        <span class="kw-2">*</span>last = <span class="prelude-val">Some</span>((now, spec.clone()));
+<a href=#444 id=444 data-nosnippet>444</a>        <span class="prelude-val">Ok</span>(spec)
+<a href=#445 id=445 data-nosnippet>445</a>    }
+<a href=#446 id=446 data-nosnippet>446</a>
+<a href=#447 id=447 data-nosnippet>447</a>    <span class="doccomment">/// Contract read for an order-entry attempt. Trading terms are cached for
+<a href=#448 id=448 data-nosnippet>448</a>    /// a short window; non-trading cached states are refreshed immediately so a
+<a href=#449 id=449 data-nosnippet>449</a>    /// reopened contract is usable without waiting for TTL expiry. The ledger
+<a href=#450 id=450 data-nosnippet>450</a>    /// repeats the contract gates and computes the authoritative hold/terms.
+<a href=#451 id=451 data-nosnippet>451</a>    </span><span class="kw">async fn </span>contract_for_entry(<span class="kw-2">&amp;</span><span class="self">self</span>, reduce_only: bool) -&gt; <span class="prelude-ty">Result</span>&lt;OptionContractSpec, ApiError&gt; {
+<a href=#452 id=452 data-nosnippet>452</a>        {
+<a href=#453 id=453 data-nosnippet>453</a>            <span class="kw">let </span>cache = <span class="self">self</span>.contract_cache.lock().<span class="kw">await</span>;
+<a href=#454 id=454 data-nosnippet>454</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>((fetched_at, spec)) = cache.as_ref()
+<a href=#455 id=455 data-nosnippet>455</a>                &amp;&amp; fetched_at.elapsed() &lt; ENTRY_CONTRACT_CACHE_TTL
+<a href=#456 id=456 data-nosnippet>456</a>                &amp;&amp; (spec.status.accepts_new_risk()
+<a href=#457 id=457 data-nosnippet>457</a>                    || (reduce_only &amp;&amp; spec.status.accepts_reduction()))
+<a href=#458 id=458 data-nosnippet>458</a>            {
+<a href=#459 id=459 data-nosnippet>459</a>                <span class="kw">return </span><span class="prelude-val">Ok</span>(spec.clone());
+<a href=#460 id=460 data-nosnippet>460</a>            }
+<a href=#461 id=461 data-nosnippet>461</a>        }
+<a href=#462 id=462 data-nosnippet>462</a>        <span class="self">self</span>.contract_fresh().<span class="kw">await
+<a href=#463 id=463 data-nosnippet>463</a>    </span>}
+<a href=#464 id=464 data-nosnippet>464</a>
+<a href=#465 id=465 data-nosnippet>465</a>    <span class="doccomment">/// Mirrors the ledger's entry gate before a quote or durable intent is
+<a href=#466 id=466 data-nosnippet>466</a>    /// created (#64b). The ledger remains authoritative; this rejects a
+<a href=#467 id=467 data-nosnippet>467</a>    /// pending/halted/settling contract (and a passed last-trade cutoff)
+<a href=#468 id=468 data-nosnippet>468</a>    /// before any intent or margin quote is produced.
+<a href=#469 id=469 data-nosnippet>469</a>    </span><span class="kw">async fn </span>ensure_contract_tradable(
+<a href=#470 id=470 data-nosnippet>470</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#471 id=471 data-nosnippet>471</a>        spec: <span class="kw-2">&amp;</span>OptionContractSpec,
+<a href=#472 id=472 data-nosnippet>472</a>        reduce_only: bool,
+<a href=#473 id=473 data-nosnippet>473</a>        now_ms: u64,
+<a href=#474 id=474 data-nosnippet>474</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;(), ApiError&gt; {
+<a href=#475 id=475 data-nosnippet>475</a>        <span class="self">self</span>.ensure_contract_entry_gates(spec, reduce_only, now_ms)<span class="question-mark">?</span>;
+<a href=#476 id=476 data-nosnippet>476</a>        <span class="comment">// The replicated target close-only gate is overlaid onto the catalog
+<a href=#477 id=477 data-nosnippet>477</a>        // phase/tradingStatus (#63h). Quote reads check it before producing a
+<a href=#478 id=478 data-nosnippet>478</a>        // quote (#64b); placement lets the ledger reserve enforce it
+<a href=#479 id=479 data-nosnippet>479</a>        // authoritatively so the hot order path avoids an extra read.
+<a href=#480 id=480 data-nosnippet>480</a>        </span><span class="kw">if </span>!reduce_only {
+<a href=#481 id=481 data-nosnippet>481</a>            <span class="kw">match </span><span class="self">self</span>.target_close_only().<span class="kw">await </span>{
+<a href=#482 id=482 data-nosnippet>482</a>                <span class="prelude-val">Ok</span>(<span class="prelude-val">Some</span>(<span class="bool-val">true</span>)) =&gt; {
+<a href=#483 id=483 data-nosnippet>483</a>                    <span class="kw">return </span><span class="prelude-val">Err</span>(option_error(OptionErrorCode::ContractNotTrading));
+<a href=#484 id=484 data-nosnippet>484</a>                }
+<a href=#485 id=485 data-nosnippet>485</a>                <span class="prelude-val">Ok</span>(<span class="kw">_</span>) | <span class="prelude-val">Err</span>(tonic::Code::Unimplemented) =&gt; {}
+<a href=#486 id=486 data-nosnippet>486</a>                <span class="prelude-val">Err</span>(<span class="kw">_</span>) =&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(option_error(OptionErrorCode::ContractNotTrading)),
+<a href=#487 id=487 data-nosnippet>487</a>            }
+<a href=#488 id=488 data-nosnippet>488</a>        }
+<a href=#489 id=489 data-nosnippet>489</a>        <span class="prelude-val">Ok</span>(())
+<a href=#490 id=490 data-nosnippet>490</a>    }
+<a href=#491 id=491 data-nosnippet>491</a>
+<a href=#492 id=492 data-nosnippet>492</a>    <span class="kw">fn </span>ensure_contract_entry_gates(
+<a href=#493 id=493 data-nosnippet>493</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#494 id=494 data-nosnippet>494</a>        spec: <span class="kw-2">&amp;</span>OptionContractSpec,
+<a href=#495 id=495 data-nosnippet>495</a>        reduce_only: bool,
+<a href=#496 id=496 data-nosnippet>496</a>        now_ms: u64,
+<a href=#497 id=497 data-nosnippet>497</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;(), ApiError&gt; {
+<a href=#498 id=498 data-nosnippet>498</a>        <span class="kw">if </span>!(spec.status.accepts_new_risk() || (reduce_only &amp;&amp; spec.status.accepts_reduction())) {
+<a href=#499 id=499 data-nosnippet>499</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(option_error(OptionErrorCode::ContractNotTrading));
+<a href=#500 id=500 data-nosnippet>500</a>        }
+<a href=#501 id=501 data-nosnippet>501</a>        <span class="comment">// Defense in depth: the LiveContract projection may say close-only or
+<a href=#502 id=502 data-nosnippet>502</a>        // settling before the ledger contract cache catches up. The ledger's
+<a href=#503 id=503 data-nosnippet>503</a>        // own `accepts_new_risk` gate remains authoritative; this only blocks a
+<a href=#504 id=504 data-nosnippet>504</a>        // new non-reduce-only order earlier (#53d).
+<a href=#505 id=505 data-nosnippet>505</a>        </span><span class="kw">if </span>!reduce_only &amp;&amp; !<span class="self">self</span>.target_accepts_new_risk() {
+<a href=#506 id=506 data-nosnippet>506</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(option_error(OptionErrorCode::ContractNotTrading));
+<a href=#507 id=507 data-nosnippet>507</a>        }
+<a href=#508 id=508 data-nosnippet>508</a>        <span class="kw">if </span>!reduce_only &amp;&amp; now_ms &gt;= spec.last_trade_ts {
+<a href=#509 id=509 data-nosnippet>509</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(option_error(OptionErrorCode::ContractNotTrading));
+<a href=#510 id=510 data-nosnippet>510</a>        }
+<a href=#511 id=511 data-nosnippet>511</a>        <span class="prelude-val">Ok</span>(())
+<a href=#512 id=512 data-nosnippet>512</a>    }
+<a href=#513 id=513 data-nosnippet>513</a>
+<a href=#514 id=514 data-nosnippet>514</a>    <span class="doccomment">/// Validate the contract/terms and build one durable options placement
+<a href=#515 id=515 data-nosnippet>515</a>    /// command without submitting it. Callers can collect commands for
+<a href=#516 id=516 data-nosnippet>516</a>    /// several contracts on the same ledger and send one `submit_batch`.
+<a href=#517 id=517 data-nosnippet>517</a>    </span><span class="attr">#[allow(clippy::too_many_arguments)]
+<a href=#518 id=518 data-nosnippet>518</a>    </span><span class="kw">pub async fn </span>build_place_intent_command(
+<a href=#519 id=519 data-nosnippet>519</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#520 id=520 data-nosnippet>520</a>        user: u64,
+<a href=#521 id=521 data-nosnippet>521</a>        client_order_id: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>str&gt;,
+<a href=#522 id=522 data-nosnippet>522</a>        side: OptionSide,
+<a href=#523 id=523 data-nosnippet>523</a>        price: Fixed,
+<a href=#524 id=524 data-nosnippet>524</a>        volume: Fixed,
+<a href=#525 id=525 data-nosnippet>525</a>        margin_mode: MarginMode,
+<a href=#526 id=526 data-nosnippet>526</a>        requested_leverage: u32,
+<a href=#527 id=527 data-nosnippet>527</a>        reduce_only: bool,
+<a href=#528 id=528 data-nosnippet>528</a>        expected_risk_epoch: u64,
+<a href=#529 id=529 data-nosnippet>529</a>        max_initial_margin: Fixed,
+<a href=#530 id=530 data-nosnippet>530</a>        tif: TimeInForce,
+<a href=#531 id=531 data-nosnippet>531</a>        post_only: bool,
+<a href=#532 id=532 data-nosnippet>532</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;(u128, OptionCommand), ApiError&gt; {
+<a href=#533 id=533 data-nosnippet>533</a>        <span class="kw">let </span>spec = <span class="self">self</span>.contract_for_entry(reduce_only).<span class="kw">await</span><span class="question-mark">?</span>;
+<a href=#534 id=534 data-nosnippet>534</a>        <span class="kw">let </span>now = now_ms();
+<a href=#535 id=535 data-nosnippet>535</a>        <span class="self">self</span>.ensure_contract_entry_gates(<span class="kw-2">&amp;</span>spec, reduce_only, now)<span class="question-mark">?</span>;
+<a href=#536 id=536 data-nosnippet>536</a>        <span class="kw">if </span>price &lt;= Fixed::ZERO || volume &lt;= Fixed::ZERO {
+<a href=#537 id=537 data-nosnippet>537</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(ApiError::bad_request(
+<a href=#538 id=538 data-nosnippet>538</a>                <span class="string">"option price and quantity must be positive"</span>,
+<a href=#539 id=539 data-nosnippet>539</a>            ));
+<a href=#540 id=540 data-nosnippet>540</a>        }
+<a href=#541 id=541 data-nosnippet>541</a>        <span class="kw">let </span>order_id = <span class="self">self</span>.new_order_id(user, client_order_id);
+<a href=#542 id=542 data-nosnippet>542</a>        <span class="kw">let </span>client_key = client_order_id.map_or(order_id, |key| {
+<a href=#543 id=543 data-nosnippet>543</a>            matchengine_options_ledger::client::client_key(user, <span class="self">self</span>.target, key)
+<a href=#544 id=544 data-nosnippet>544</a>        });
+<a href=#545 id=545 data-nosnippet>545</a>        <span class="kw">let </span>engine_side = <span class="kw">match </span>side {
+<a href=#546 id=546 data-nosnippet>546</a>            OptionSide::Buy =&gt; OrderSide::Buy,
+<a href=#547 id=547 data-nosnippet>547</a>            OptionSide::Sell =&gt; OrderSide::Sell,
+<a href=#548 id=548 data-nosnippet>548</a>        };
+<a href=#549 id=549 data-nosnippet>549</a>        <span class="kw">let </span><span class="kw-2">mut </span>engine_order = Order::new(engine_side, price, volume, <span class="number">0</span>);
+<a href=#550 id=550 data-nosnippet>550</a>        engine_order.symbol_id = spec.symbol_id;
+<a href=#551 id=551 data-nosnippet>551</a>        engine_order.owner_id = <span class="prelude-val">Some</span>(user);
+<a href=#552 id=552 data-nosnippet>552</a>        engine_order.live = OrderType::Limit;
+<a href=#553 id=553 data-nosnippet>553</a>        engine_order.tif = tif;
+<a href=#554 id=554 data-nosnippet>554</a>        engine_order.post_only = post_only;
+<a href=#555 id=555 data-nosnippet>555</a>        engine_order.volume_unit = VolumeUnit::Base;
+<a href=#556 id=556 data-nosnippet>556</a>        engine_order.maker_fee_rate = spec.maker_fee_rate;
+<a href=#557 id=557 data-nosnippet>557</a>        engine_order.taker_fee_rate = spec.taker_fee_rate;
+<a href=#558 id=558 data-nosnippet>558</a>        engine_order.timestamp = now;
+<a href=#559 id=559 data-nosnippet>559</a>        <span class="kw">let </span>command = <span class="kw">if let </span><span class="prelude-val">Some</span>(raw) = client_order_id.filter(|raw| !raw.is_empty()) {
+<a href=#560 id=560 data-nosnippet>560</a>            OptionCommand::PlaceOptionIntentWithClientOrderId {
+<a href=#561 id=561 data-nosnippet>561</a>                order_id,
+<a href=#562 id=562 data-nosnippet>562</a>                client_key,
+<a href=#563 id=563 data-nosnippet>563</a>                user,
+<a href=#564 id=564 data-nosnippet>564</a>                contract: <span class="self">self</span>.contract_id,
+<a href=#565 id=565 data-nosnippet>565</a>                side,
+<a href=#566 id=566 data-nosnippet>566</a>                price,
+<a href=#567 id=567 data-nosnippet>567</a>                volume,
+<a href=#568 id=568 data-nosnippet>568</a>                margin_mode,
+<a href=#569 id=569 data-nosnippet>569</a>                requested_leverage,
+<a href=#570 id=570 data-nosnippet>570</a>                expected_risk_epoch,
+<a href=#571 id=571 data-nosnippet>571</a>                max_initial_margin,
+<a href=#572 id=572 data-nosnippet>572</a>                reduce_only,
+<a href=#573 id=573 data-nosnippet>573</a>                hold_id: order_id,
+<a href=#574 id=574 data-nosnippet>574</a>                now_ms: now,
+<a href=#575 id=575 data-nosnippet>575</a>                client_order_id: raw.to_string(),
+<a href=#576 id=576 data-nosnippet>576</a>                engine_order,
+<a href=#577 id=577 data-nosnippet>577</a>            }
+<a href=#578 id=578 data-nosnippet>578</a>        } <span class="kw">else </span>{
+<a href=#579 id=579 data-nosnippet>579</a>            OptionCommand::PlaceOptionIntent {
+<a href=#580 id=580 data-nosnippet>580</a>                order_id,
+<a href=#581 id=581 data-nosnippet>581</a>                client_key,
+<a href=#582 id=582 data-nosnippet>582</a>                user,
+<a href=#583 id=583 data-nosnippet>583</a>                contract: <span class="self">self</span>.contract_id,
+<a href=#584 id=584 data-nosnippet>584</a>                side,
+<a href=#585 id=585 data-nosnippet>585</a>                price,
+<a href=#586 id=586 data-nosnippet>586</a>                volume,
+<a href=#587 id=587 data-nosnippet>587</a>                margin_mode,
+<a href=#588 id=588 data-nosnippet>588</a>                requested_leverage,
+<a href=#589 id=589 data-nosnippet>589</a>                expected_risk_epoch,
+<a href=#590 id=590 data-nosnippet>590</a>                max_initial_margin,
+<a href=#591 id=591 data-nosnippet>591</a>                reduce_only,
+<a href=#592 id=592 data-nosnippet>592</a>                hold_id: order_id,
+<a href=#593 id=593 data-nosnippet>593</a>                now_ms: now,
+<a href=#594 id=594 data-nosnippet>594</a>                engine_order,
+<a href=#595 id=595 data-nosnippet>595</a>            }
+<a href=#596 id=596 data-nosnippet>596</a>        };
+<a href=#597 id=597 data-nosnippet>597</a>        <span class="prelude-val">Ok</span>((order_id, command))
+<a href=#598 id=598 data-nosnippet>598</a>    }
+<a href=#599 id=599 data-nosnippet>599</a>
+<a href=#600 id=600 data-nosnippet>600</a>    <span class="kw">pub fn </span>intent_from_response(response: OptionResponse) -&gt; <span class="prelude-ty">Result</span>&lt;OptionsIntent, ApiError&gt; {
+<a href=#601 id=601 data-nosnippet>601</a>        <span class="kw">match </span>response.outcome {
+<a href=#602 id=602 data-nosnippet>602</a>            OptionOutcome::Intent {
+<a href=#603 id=603 data-nosnippet>603</a>                order_id,
+<a href=#604 id=604 data-nosnippet>604</a>                state,
+<a href=#605 id=605 data-nosnippet>605</a>                available,
+<a href=#606 id=606 data-nosnippet>606</a>                held,
+<a href=#607 id=607 data-nosnippet>607</a>                ..
+<a href=#608 id=608 data-nosnippet>608</a>            } =&gt; <span class="prelude-val">Ok</span>(OptionsIntent {
+<a href=#609 id=609 data-nosnippet>609</a>                order_id,
+<a href=#610 id=610 data-nosnippet>610</a>                state,
+<a href=#611 id=611 data-nosnippet>611</a>                available,
+<a href=#612 id=612 data-nosnippet>612</a>                held,
+<a href=#613 id=613 data-nosnippet>613</a>            }),
+<a href=#614 id=614 data-nosnippet>614</a>            OptionOutcome::Rejected { code } =&gt; <span class="prelude-val">Err</span>(option_error(code)),
+<a href=#615 id=615 data-nosnippet>615</a>            other =&gt; <span class="prelude-val">Err</span>(ApiError::decode(<span class="macro">format!</span>(
+<a href=#616 id=616 data-nosnippet>616</a>                <span class="string">"unexpected PlaceOptionIntent response: {other:?}"
+<a href=#617 id=617 data-nosnippet>617</a>            </span>))),
+<a href=#618 id=618 data-nosnippet>618</a>        }
+<a href=#619 id=619 data-nosnippet>619</a>    }
+<a href=#620 id=620 data-nosnippet>620</a>
+<a href=#621 id=621 data-nosnippet>621</a>    <span class="doccomment">/// Reserve premium/margin and create the durable intent. Idempotent by
+<a href=#622 id=622 data-nosnippet>622</a>    /// `(user, target, clientOrderId)`.
+<a href=#623 id=623 data-nosnippet>623</a>    </span><span class="attr">#[allow(clippy::too_many_arguments)]
+<a href=#624 id=624 data-nosnippet>624</a>    </span><span class="kw">pub async fn </span>place_intent(
+<a href=#625 id=625 data-nosnippet>625</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#626 id=626 data-nosnippet>626</a>        user: u64,
+<a href=#627 id=627 data-nosnippet>627</a>        client_order_id: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>str&gt;,
+<a href=#628 id=628 data-nosnippet>628</a>        side: OptionSide,
+<a href=#629 id=629 data-nosnippet>629</a>        price: Fixed,
+<a href=#630 id=630 data-nosnippet>630</a>        volume: Fixed,
+<a href=#631 id=631 data-nosnippet>631</a>        margin_mode: MarginMode,
+<a href=#632 id=632 data-nosnippet>632</a>        requested_leverage: u32,
+<a href=#633 id=633 data-nosnippet>633</a>        reduce_only: bool,
+<a href=#634 id=634 data-nosnippet>634</a>        expected_risk_epoch: u64,
+<a href=#635 id=635 data-nosnippet>635</a>        max_initial_margin: Fixed,
+<a href=#636 id=636 data-nosnippet>636</a>        tif: TimeInForce,
+<a href=#637 id=637 data-nosnippet>637</a>        post_only: bool,
+<a href=#638 id=638 data-nosnippet>638</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;OptionsIntent, ApiError&gt; {
+<a href=#639 id=639 data-nosnippet>639</a>        <span class="kw">let </span>(<span class="kw">_</span>, command) = <span class="self">self
+<a href=#640 id=640 data-nosnippet>640</a>            </span>.build_place_intent_command(
+<a href=#641 id=641 data-nosnippet>641</a>                user,
+<a href=#642 id=642 data-nosnippet>642</a>                client_order_id,
+<a href=#643 id=643 data-nosnippet>643</a>                side,
+<a href=#644 id=644 data-nosnippet>644</a>                price,
+<a href=#645 id=645 data-nosnippet>645</a>                volume,
+<a href=#646 id=646 data-nosnippet>646</a>                margin_mode,
+<a href=#647 id=647 data-nosnippet>647</a>                requested_leverage,
+<a href=#648 id=648 data-nosnippet>648</a>                reduce_only,
+<a href=#649 id=649 data-nosnippet>649</a>                expected_risk_epoch,
+<a href=#650 id=650 data-nosnippet>650</a>                max_initial_margin,
+<a href=#651 id=651 data-nosnippet>651</a>                tif,
+<a href=#652 id=652 data-nosnippet>652</a>                post_only,
+<a href=#653 id=653 data-nosnippet>653</a>            )
+<a href=#654 id=654 data-nosnippet>654</a>            .<span class="kw">await</span><span class="question-mark">?</span>;
+<a href=#655 id=655 data-nosnippet>655</a>        <span class="kw">let </span>response = <span class="self">self</span>.client.submit(<span class="kw-2">&amp;</span>command).<span class="kw">await</span>.map_err(ledger_error)<span class="question-mark">?</span>;
+<a href=#656 id=656 data-nosnippet>656</a>        <span class="self">Self</span>::intent_from_response(response)
+<a href=#657 id=657 data-nosnippet>657</a>    }
+<a href=#658 id=658 data-nosnippet>658</a>
+<a href=#659 id=659 data-nosnippet>659</a>    <span class="doccomment">/// Create one durable collateral-bridge transfer. The standalone bridge
+<a href=#660 id=660 data-nosnippet>660</a>    /// worker owns the spot/option legs; the BFF only records the request.
+<a href=#661 id=661 data-nosnippet>661</a>    </span><span class="kw">pub async fn </span>begin_collateral_transfer(
+<a href=#662 id=662 data-nosnippet>662</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#663 id=663 data-nosnippet>663</a>        user: u64,
+<a href=#664 id=664 data-nosnippet>664</a>        amount: Fixed,
+<a href=#665 id=665 data-nosnippet>665</a>        direction: BridgeDirection,
+<a href=#666 id=666 data-nosnippet>666</a>        client_ref: <span class="kw-2">&amp;</span>str,
+<a href=#667 id=667 data-nosnippet>667</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;(u128, BridgeState, u32), ApiError&gt; {
+<a href=#668 id=668 data-nosnippet>668</a>        <span class="kw">if </span>amount &lt;= Fixed::ZERO {
+<a href=#669 id=669 data-nosnippet>669</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(ApiError::bad_request(
+<a href=#670 id=670 data-nosnippet>670</a>                <span class="string">"collateral transfer amount must be positive"</span>,
+<a href=#671 id=671 data-nosnippet>671</a>            ));
+<a href=#672 id=672 data-nosnippet>672</a>        }
+<a href=#673 id=673 data-nosnippet>673</a>        <span class="kw">let </span>spec = <span class="self">self</span>.contract().<span class="kw">await</span><span class="question-mark">?</span>;
+<a href=#674 id=674 data-nosnippet>674</a>        <span class="kw">let </span>transfer_id = <span class="self">self</span>.new_transfer_id(user, client_ref);
+<a href=#675 id=675 data-nosnippet>675</a>        <span class="kw">let </span>response = <span class="self">self
+<a href=#676 id=676 data-nosnippet>676</a>            </span>.client
+<a href=#677 id=677 data-nosnippet>677</a>            .begin_bridge_transfer(
+<a href=#678 id=678 data-nosnippet>678</a>                transfer_id,
+<a href=#679 id=679 data-nosnippet>679</a>                user,
+<a href=#680 id=680 data-nosnippet>680</a>                spec.settlement_asset,
+<a href=#681 id=681 data-nosnippet>681</a>                amount,
+<a href=#682 id=682 data-nosnippet>682</a>                direction,
+<a href=#683 id=683 data-nosnippet>683</a>                now_ms(),
+<a href=#684 id=684 data-nosnippet>684</a>            )
+<a href=#685 id=685 data-nosnippet>685</a>            .<span class="kw">await
+<a href=#686 id=686 data-nosnippet>686</a>            </span>.map_err(ledger_error)<span class="question-mark">?</span>;
+<a href=#687 id=687 data-nosnippet>687</a>        <span class="kw">match </span>response.outcome {
+<a href=#688 id=688 data-nosnippet>688</a>            OptionOutcome::BridgeTransfer {
+<a href=#689 id=689 data-nosnippet>689</a>                transfer_id, state, ..
+<a href=#690 id=690 data-nosnippet>690</a>            } =&gt; <span class="prelude-val">Ok</span>((transfer_id, state, spec.settlement_asset)),
+<a href=#691 id=691 data-nosnippet>691</a>            OptionOutcome::Rejected { code } =&gt; <span class="prelude-val">Err</span>(option_error(code)),
+<a href=#692 id=692 data-nosnippet>692</a>            other =&gt; <span class="prelude-val">Err</span>(ApiError::decode(<span class="macro">format!</span>(
+<a href=#693 id=693 data-nosnippet>693</a>                <span class="string">"unexpected BeginBridgeTransfer response: {other:?}"
+<a href=#694 id=694 data-nosnippet>694</a>            </span>))),
+<a href=#695 id=695 data-nosnippet>695</a>        }
+<a href=#696 id=696 data-nosnippet>696</a>    }
+<a href=#697 id=697 data-nosnippet>697</a>
+<a href=#698 id=698 data-nosnippet>698</a>    <span class="kw">fn </span>new_transfer_id(<span class="kw-2">&amp;</span><span class="self">self</span>, user: u64, client_ref: <span class="kw-2">&amp;</span>str) -&gt; u128 {
+<a href=#699 id=699 data-nosnippet>699</a>        <span class="kw">let </span><span class="kw-2">mut </span>hasher = blake3::Hasher::new();
+<a href=#700 id=700 data-nosnippet>700</a>        hasher.update(<span class="string">b"matchengine-options-collateral-v1"</span>);
+<a href=#701 id=701 data-nosnippet>701</a>        hasher.update(<span class="kw-2">&amp;</span>user.to_le_bytes());
+<a href=#702 id=702 data-nosnippet>702</a>        hasher.update(<span class="kw-2">&amp;</span><span class="self">self</span>.target.to_le_bytes());
+<a href=#703 id=703 data-nosnippet>703</a>        hasher.update(client_ref.as_bytes());
+<a href=#704 id=704 data-nosnippet>704</a>        <span class="kw">let </span>digest = hasher.finalize();
+<a href=#705 id=705 data-nosnippet>705</a>        <span class="kw">let </span><span class="kw-2">mut </span>bytes = [<span class="number">0u8</span>; <span class="number">16</span>];
+<a href=#706 id=706 data-nosnippet>706</a>        bytes.copy_from_slice(<span class="kw-2">&amp;</span>digest.as_bytes()[..<span class="number">16</span>]);
+<a href=#707 id=707 data-nosnippet>707</a>        (u128::from_le_bytes(bytes) &amp; !BRIDGE_REF_NAMESPACE).max(<span class="number">1</span>)
+<a href=#708 id=708 data-nosnippet>708</a>    }
+<a href=#709 id=709 data-nosnippet>709</a>
+<a href=#710 id=710 data-nosnippet>710</a>    <span class="kw">pub async fn </span>risk_checkpoint(
+<a href=#711 id=711 data-nosnippet>711</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#712 id=712 data-nosnippet>712</a>        underlying: u32,
+<a href=#713 id=713 data-nosnippet>713</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;OptionRiskCheckpoint&gt;, ApiError&gt; {
+<a href=#714 id=714 data-nosnippet>714</a>        <span class="self">self</span>.client
+<a href=#715 id=715 data-nosnippet>715</a>            .risk_checkpoint(underlying)
+<a href=#716 id=716 data-nosnippet>716</a>            .<span class="kw">await
+<a href=#717 id=717 data-nosnippet>717</a>            </span>.map_err(ledger_error)
+<a href=#718 id=718 data-nosnippet>718</a>    }
+<a href=#719 id=719 data-nosnippet>719</a>
+<a href=#720 id=720 data-nosnippet>720</a>    <span class="kw">pub async fn </span>cancel_intent(<span class="kw-2">&amp;</span><span class="self">self</span>, order_id: u128) -&gt; <span class="prelude-ty">Result</span>&lt;(), ApiError&gt; {
+<a href=#721 id=721 data-nosnippet>721</a>        <span class="kw">let </span>response = <span class="self">self
+<a href=#722 id=722 data-nosnippet>722</a>            </span>.client
+<a href=#723 id=723 data-nosnippet>723</a>            .cancel_intent(order_id)
+<a href=#724 id=724 data-nosnippet>724</a>            .<span class="kw">await
+<a href=#725 id=725 data-nosnippet>725</a>            </span>.map_err(ledger_error)<span class="question-mark">?</span>;
+<a href=#726 id=726 data-nosnippet>726</a>        <span class="kw">match </span>response.outcome {
+<a href=#727 id=727 data-nosnippet>727</a>            OptionOutcome::Rejected { code } =&gt; <span class="prelude-val">Err</span>(option_error(code)),
+<a href=#728 id=728 data-nosnippet>728</a>            <span class="kw">_ </span>=&gt; <span class="prelude-val">Ok</span>(()),
+<a href=#729 id=729 data-nosnippet>729</a>        }
+<a href=#730 id=730 data-nosnippet>730</a>    }
+<a href=#731 id=731 data-nosnippet>731</a>
+<a href=#732 id=732 data-nosnippet>732</a>    <span class="kw">pub async fn </span>order(<span class="kw-2">&amp;</span><span class="self">self</span>, order_id: u128) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;OrderView&gt;, ApiError&gt; {
+<a href=#733 id=733 data-nosnippet>733</a>        <span class="self">self</span>.client.order(order_id).<span class="kw">await</span>.map_err(ledger_error)
+<a href=#734 id=734 data-nosnippet>734</a>    }
+<a href=#735 id=735 data-nosnippet>735</a>
+<a href=#736 id=736 data-nosnippet>736</a>    <span class="kw">pub async fn </span>find_by_client_key(
+<a href=#737 id=737 data-nosnippet>737</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#738 id=738 data-nosnippet>738</a>        user: u64,
+<a href=#739 id=739 data-nosnippet>739</a>        client_order_id: <span class="kw-2">&amp;</span>str,
+<a href=#740 id=740 data-nosnippet>740</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;OrderView&gt;, ApiError&gt; {
+<a href=#741 id=741 data-nosnippet>741</a>        <span class="kw">let </span>key =
+<a href=#742 id=742 data-nosnippet>742</a>            matchengine_options_ledger::client::client_key(user, <span class="self">self</span>.target, client_order_id);
+<a href=#743 id=743 data-nosnippet>743</a>        <span class="self">self</span>.client
+<a href=#744 id=744 data-nosnippet>744</a>            .order_by_client_key(user, key)
+<a href=#745 id=745 data-nosnippet>745</a>            .<span class="kw">await
+<a href=#746 id=746 data-nosnippet>746</a>            </span>.map_err(ledger_error)
+<a href=#747 id=747 data-nosnippet>747</a>    }
+<a href=#748 id=748 data-nosnippet>748</a>
+<a href=#749 id=749 data-nosnippet>749</a>    <span class="doccomment">/// Scoped newest-first order page for one user across a contract set
+<a href=#750 id=750 data-nosnippet>750</a>    /// (#63d). `before` is the exclusive `created_seq` cursor.
+<a href=#751 id=751 data-nosnippet>751</a>    </span><span class="attr">#[allow(clippy::too_many_arguments)]
+<a href=#752 id=752 data-nosnippet>752</a>    </span><span class="kw">pub async fn </span>orders_filtered(
+<a href=#753 id=753 data-nosnippet>753</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#754 id=754 data-nosnippet>754</a>        user: u64,
+<a href=#755 id=755 data-nosnippet>755</a>        open_only: bool,
+<a href=#756 id=756 data-nosnippet>756</a>        contracts: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>[u32]&gt;,
+<a href=#757 id=757 data-nosnippet>757</a>        side: <span class="prelude-ty">Option</span>&lt;OptionSide&gt;,
+<a href=#758 id=758 data-nosnippet>758</a>        before: u64,
+<a href=#759 id=759 data-nosnippet>759</a>        limit: usize,
+<a href=#760 id=760 data-nosnippet>760</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;OrderView&gt;, ApiError&gt; {
+<a href=#761 id=761 data-nosnippet>761</a>        <span class="self">self</span>.client
+<a href=#762 id=762 data-nosnippet>762</a>            .orders_filtered(user, open_only, contracts, side, before, limit)
+<a href=#763 id=763 data-nosnippet>763</a>            .<span class="kw">await
+<a href=#764 id=764 data-nosnippet>764</a>            </span>.map_err(ledger_error)
+<a href=#765 id=765 data-nosnippet>765</a>    }
+<a href=#766 id=766 data-nosnippet>766</a>
+<a href=#767 id=767 data-nosnippet>767</a>    <span class="doccomment">/// All non-closed positions for one user on this target's ledger, across
+<a href=#768 id=768 data-nosnippet>768</a>    /// every contract configured there (#63d).
+<a href=#769 id=769 data-nosnippet>769</a>    </span><span class="kw">pub async fn </span>all_positions(<span class="kw-2">&amp;</span><span class="self">self</span>, user: u64) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;OptionPositionView&gt;, ApiError&gt; {
+<a href=#770 id=770 data-nosnippet>770</a>        <span class="self">self</span>.client.positions(user).<span class="kw">await</span>.map_err(ledger_error)
+<a href=#771 id=771 data-nosnippet>771</a>    }
+<a href=#772 id=772 data-nosnippet>772</a>
+<a href=#773 id=773 data-nosnippet>773</a>    <span class="doccomment">/// Underlying-wide account, positions and aggregate margin snapshot
+<a href=#774 id=774 data-nosnippet>774</a>    /// (#63d), used without selecting a specific contract target.
+<a href=#775 id=775 data-nosnippet>775</a>    </span><span class="kw">pub async fn </span>underlying_account(
+<a href=#776 id=776 data-nosnippet>776</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#777 id=777 data-nosnippet>777</a>        user: u64,
+<a href=#778 id=778 data-nosnippet>778</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;matchengine_options_ledger::types::OptionUnderlyingAccountView&gt;, ApiError&gt;
+<a href=#779 id=779 data-nosnippet>779</a>    {
+<a href=#780 id=780 data-nosnippet>780</a>        <span class="kw">let </span>spec = <span class="self">self</span>.contract().<span class="kw">await</span><span class="question-mark">?</span>;
+<a href=#781 id=781 data-nosnippet>781</a>        <span class="self">self</span>.client
+<a href=#782 id=782 data-nosnippet>782</a>            .account_underlying(user, spec.underlying_id)
+<a href=#783 id=783 data-nosnippet>783</a>            .<span class="kw">await
+<a href=#784 id=784 data-nosnippet>784</a>            </span>.map_err(ledger_error)
+<a href=#785 id=785 data-nosnippet>785</a>    }
+<a href=#786 id=786 data-nosnippet>786</a>
+<a href=#787 id=787 data-nosnippet>787</a>    <span class="doccomment">/// Replicated user-side fill history for this contract (#63e).
+<a href=#788 id=788 data-nosnippet>788</a>    </span><span class="attr">#[allow(clippy::too_many_arguments)]
+<a href=#789 id=789 data-nosnippet>789</a>    </span><span class="kw">pub async fn </span>fills(
+<a href=#790 id=790 data-nosnippet>790</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#791 id=791 data-nosnippet>791</a>        user: u64,
+<a href=#792 id=792 data-nosnippet>792</a>        order_id: <span class="prelude-ty">Option</span>&lt;u128&gt;,
+<a href=#793 id=793 data-nosnippet>793</a>        from_id: <span class="prelude-ty">Option</span>&lt;u64&gt;,
+<a href=#794 id=794 data-nosnippet>794</a>        start_time: <span class="prelude-ty">Option</span>&lt;u64&gt;,
+<a href=#795 id=795 data-nosnippet>795</a>        end_time: <span class="prelude-ty">Option</span>&lt;u64&gt;,
+<a href=#796 id=796 data-nosnippet>796</a>        limit: usize,
+<a href=#797 id=797 data-nosnippet>797</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;matchengine_options_ledger::types::OptionFillRecord&gt;, ApiError&gt; {
+<a href=#798 id=798 data-nosnippet>798</a>        <span class="self">self</span>.client
+<a href=#799 id=799 data-nosnippet>799</a>            .fills(
+<a href=#800 id=800 data-nosnippet>800</a>                user,
+<a href=#801 id=801 data-nosnippet>801</a>                <span class="self">self</span>.contract_id,
+<a href=#802 id=802 data-nosnippet>802</a>                order_id,
+<a href=#803 id=803 data-nosnippet>803</a>                from_id,
+<a href=#804 id=804 data-nosnippet>804</a>                start_time,
+<a href=#805 id=805 data-nosnippet>805</a>                end_time,
+<a href=#806 id=806 data-nosnippet>806</a>                limit,
+<a href=#807 id=807 data-nosnippet>807</a>            )
+<a href=#808 id=808 data-nosnippet>808</a>            .<span class="kw">await
+<a href=#809 id=809 data-nosnippet>809</a>            </span>.map_err(ledger_error)
+<a href=#810 id=810 data-nosnippet>810</a>    }
+<a href=#811 id=811 data-nosnippet>811</a>
+<a href=#812 id=812 data-nosnippet>812</a>    <span class="doccomment">/// One ledger-wide account snapshot: account, every position, orders,
+<a href=#813 id=813 data-nosnippet>813</a>    /// transfers, settlements and aggregate risk. The options page uses this
+<a href=#814 id=814 data-nosnippet>814</a>    /// instead of polling `/options/v1/state` once per contract target.
+<a href=#815 id=815 data-nosnippet>815</a>    </span><span class="kw">pub async fn </span>user_overview(
+<a href=#816 id=816 data-nosnippet>816</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#817 id=817 data-nosnippet>817</a>        user: u64,
+<a href=#818 id=818 data-nosnippet>818</a>        order_limit: usize,
+<a href=#819 id=819 data-nosnippet>819</a>        transfer_limit: usize,
+<a href=#820 id=820 data-nosnippet>820</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;UserOverviewView, ApiError&gt; {
+<a href=#821 id=821 data-nosnippet>821</a>        <span class="self">self</span>.client
+<a href=#822 id=822 data-nosnippet>822</a>            .user_overview(user, <span class="number">0</span>, order_limit, transfer_limit)
+<a href=#823 id=823 data-nosnippet>823</a>            .<span class="kw">await
+<a href=#824 id=824 data-nosnippet>824</a>            </span>.map_err(ledger_error)
+<a href=#825 id=825 data-nosnippet>825</a>    }
+<a href=#826 id=826 data-nosnippet>826</a>
+<a href=#827 id=827 data-nosnippet>827</a>    <span class="kw">pub async fn </span>user_state(<span class="kw-2">&amp;</span><span class="self">self</span>, user: u64) -&gt; <span class="prelude-ty">Result</span>&lt;UserStateView, ApiError&gt; {
+<a href=#828 id=828 data-nosnippet>828</a>        <span class="kw">let </span>spec = <span class="self">self</span>.contract().<span class="kw">await</span><span class="question-mark">?</span>;
+<a href=#829 id=829 data-nosnippet>829</a>        <span class="kw">let </span><span class="kw-2">mut </span>view = <span class="self">self
+<a href=#830 id=830 data-nosnippet>830</a>            </span>.client
+<a href=#831 id=831 data-nosnippet>831</a>            .user_state(user, spec.settlement_asset, <span class="self">self</span>.contract_id, <span class="number">128</span>)
+<a href=#832 id=832 data-nosnippet>832</a>            .<span class="kw">await
+<a href=#833 id=833 data-nosnippet>833</a>            </span>.map_err(ledger_error)<span class="question-mark">?</span>;
+<a href=#834 id=834 data-nosnippet>834</a>        <span class="comment">// The ledger read is account-wide. The BFF state endpoint is addressed
+<a href=#835 id=835 data-nosnippet>835</a>        // by one contract target, so return only that contract's position;
+<a href=#836 id=836 data-nosnippet>836</a>        // otherwise every target in a family returns the same position list
+<a href=#837 id=837 data-nosnippet>837</a>        // and the terminal's per-target merge shows N duplicates.
+<a href=#838 id=838 data-nosnippet>838</a>        </span>view.positions
+<a href=#839 id=839 data-nosnippet>839</a>            .retain(|row| row.position.contract == <span class="self">self</span>.contract_id);
+<a href=#840 id=840 data-nosnippet>840</a>        <span class="prelude-val">Ok</span>(view)
+<a href=#841 id=841 data-nosnippet>841</a>    }
+<a href=#842 id=842 data-nosnippet>842</a>
+<a href=#843 id=843 data-nosnippet>843</a>    <span class="doccomment">/// One collateral bridge transfer by id, used by the unified wallet to
+<a href=#844 id=844 data-nosnippet>844</a>    /// wait for the source -&gt; spot leg before creating the destination leg.
+<a href=#845 id=845 data-nosnippet>845</a>    </span><span class="kw">pub async fn </span>transfer(
+<a href=#846 id=846 data-nosnippet>846</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#847 id=847 data-nosnippet>847</a>        transfer_id: u128,
+<a href=#848 id=848 data-nosnippet>848</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;matchengine_options_ledger::types::BridgeTransfer&gt;, ApiError&gt; {
+<a href=#849 id=849 data-nosnippet>849</a>        <span class="self">self</span>.client
+<a href=#850 id=850 data-nosnippet>850</a>            .bridge_transfer(transfer_id)
+<a href=#851 id=851 data-nosnippet>851</a>            .<span class="kw">await
+<a href=#852 id=852 data-nosnippet>852</a>            </span>.map_err(ledger_error)
+<a href=#853 id=853 data-nosnippet>853</a>    }
+<a href=#854 id=854 data-nosnippet>854</a>
+<a href=#855 id=855 data-nosnippet>855</a>    <span class="kw">pub async fn </span>positions(<span class="kw-2">&amp;</span><span class="self">self</span>, user: u64) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;OptionPositionView&gt;, ApiError&gt; {
+<a href=#856 id=856 data-nosnippet>856</a>        <span class="kw">let </span><span class="kw-2">mut </span>rows = <span class="self">self</span>.user_state(user).<span class="kw">await</span><span class="question-mark">?</span>.positions;
+<a href=#857 id=857 data-nosnippet>857</a>        rows.retain(|row| row.position.contract == <span class="self">self</span>.contract_id);
+<a href=#858 id=858 data-nosnippet>858</a>        <span class="prelude-val">Ok</span>(rows)
+<a href=#859 id=859 data-nosnippet>859</a>    }
+<a href=#860 id=860 data-nosnippet>860</a>
+<a href=#861 id=861 data-nosnippet>861</a>    <span class="kw">pub async fn </span>margin(<span class="kw-2">&amp;</span><span class="self">self</span>, user: u64) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;OptionAccountRisk&gt;, ApiError&gt; {
+<a href=#862 id=862 data-nosnippet>862</a>        <span class="self">self</span>.client
+<a href=#863 id=863 data-nosnippet>863</a>            .risk(user, <span class="self">self</span>.contract_id)
+<a href=#864 id=864 data-nosnippet>864</a>            .<span class="kw">await
+<a href=#865 id=865 data-nosnippet>865</a>            </span>.map_err(ledger_error)
+<a href=#866 id=866 data-nosnippet>866</a>    }
+<a href=#867 id=867 data-nosnippet>867</a>
+<a href=#868 id=868 data-nosnippet>868</a>    <span class="kw">pub async fn </span>mark(
+<a href=#869 id=869 data-nosnippet>869</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#870 id=870 data-nosnippet>870</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;matchengine_options_ledger::types::OptionMark&gt;, ApiError&gt; {
+<a href=#871 id=871 data-nosnippet>871</a>        <span class="self">self</span>.client
+<a href=#872 id=872 data-nosnippet>872</a>            .mark(<span class="self">self</span>.contract_id)
+<a href=#873 id=873 data-nosnippet>873</a>            .<span class="kw">await
+<a href=#874 id=874 data-nosnippet>874</a>            </span>.map_err(ledger_error)
+<a href=#875 id=875 data-nosnippet>875</a>    }
+<a href=#876 id=876 data-nosnippet>876</a>
+<a href=#877 id=877 data-nosnippet>877</a>    <span class="kw">pub async fn </span>risk_view(
+<a href=#878 id=878 data-nosnippet>878</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#879 id=879 data-nosnippet>879</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;matchengine_options_ledger::types::OptionRiskView&gt;, ApiError&gt; {
+<a href=#880 id=880 data-nosnippet>880</a>        <span class="self">self</span>.client
+<a href=#881 id=881 data-nosnippet>881</a>            .contract_risk(<span class="self">self</span>.contract_id)
+<a href=#882 id=882 data-nosnippet>882</a>            .<span class="kw">await
+<a href=#883 id=883 data-nosnippet>883</a>            </span>.map_err(ledger_error)
+<a href=#884 id=884 data-nosnippet>884</a>    }
+<a href=#885 id=885 data-nosnippet>885</a>
+<a href=#886 id=886 data-nosnippet>886</a>    <span class="kw">pub async fn </span>settlement(
+<a href=#887 id=887 data-nosnippet>887</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#888 id=888 data-nosnippet>888</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;matchengine_options_ledger::types::ExpirySettlement&gt;, ApiError&gt; {
+<a href=#889 id=889 data-nosnippet>889</a>        <span class="self">self</span>.client
+<a href=#890 id=890 data-nosnippet>890</a>            .settlement(<span class="self">self</span>.contract_id)
+<a href=#891 id=891 data-nosnippet>891</a>            .<span class="kw">await
+<a href=#892 id=892 data-nosnippet>892</a>            </span>.map_err(ledger_error)
+<a href=#893 id=893 data-nosnippet>893</a>    }
+<a href=#894 id=894 data-nosnippet>894</a>
+<a href=#895 id=895 data-nosnippet>895</a>    <span class="attr">#[allow(clippy::too_many_arguments)]
+<a href=#896 id=896 data-nosnippet>896</a>    </span><span class="kw">pub async fn </span>margin_quote(
+<a href=#897 id=897 data-nosnippet>897</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#898 id=898 data-nosnippet>898</a>        user: u64,
+<a href=#899 id=899 data-nosnippet>899</a>        side: OptionSide,
+<a href=#900 id=900 data-nosnippet>900</a>        price: Fixed,
+<a href=#901 id=901 data-nosnippet>901</a>        volume: Fixed,
+<a href=#902 id=902 data-nosnippet>902</a>        reduce_only: bool,
+<a href=#903 id=903 data-nosnippet>903</a>        margin_mode: MarginMode,
+<a href=#904 id=904 data-nosnippet>904</a>        leverage: u32,
+<a href=#905 id=905 data-nosnippet>905</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;OptionMarginQuote, ApiError&gt; {
+<a href=#906 id=906 data-nosnippet>906</a>        <span class="kw">let </span>spec = <span class="self">self</span>.contract_fresh().<span class="kw">await</span><span class="question-mark">?</span>;
+<a href=#907 id=907 data-nosnippet>907</a>        <span class="kw">let </span>now = now_ms();
+<a href=#908 id=908 data-nosnippet>908</a>        <span class="self">self</span>.ensure_contract_tradable(<span class="kw-2">&amp;</span>spec, reduce_only, now)
+<a href=#909 id=909 data-nosnippet>909</a>            .<span class="kw">await</span><span class="question-mark">?</span>;
+<a href=#910 id=910 data-nosnippet>910</a>        <span class="kw">let </span>side = <span class="kw">match </span>side {
+<a href=#911 id=911 data-nosnippet>911</a>            OptionSide::Buy =&gt; <span class="string">"buy"</span>,
+<a href=#912 id=912 data-nosnippet>912</a>            OptionSide::Sell =&gt; <span class="string">"sell"</span>,
+<a href=#913 id=913 data-nosnippet>913</a>        };
+<a href=#914 id=914 data-nosnippet>914</a>        <span class="kw">let </span>margin_mode = <span class="kw">match </span>margin_mode {
+<a href=#915 id=915 data-nosnippet>915</a>            MarginMode::Standard =&gt; <span class="string">"standard"</span>,
+<a href=#916 id=916 data-nosnippet>916</a>            MarginMode::MarketMaker =&gt; <span class="string">"market_maker"</span>,
+<a href=#917 id=917 data-nosnippet>917</a>        };
+<a href=#918 id=918 data-nosnippet>918</a>        <span class="kw">let </span>value = <span class="self">self
+<a href=#919 id=919 data-nosnippet>919</a>            </span>.client
+<a href=#920 id=920 data-nosnippet>920</a>            .read_json(<span class="kw-2">&amp;</span><span class="macro">format!</span>(
+<a href=#921 id=921 data-nosnippet>921</a>                <span class="string">"margin_quote:{user}:{}:{side}:{price}:{volume}:{reduce_only}:{margin_mode}:{leverage}:{now}"</span>,
+<a href=#922 id=922 data-nosnippet>922</a>                <span class="self">self</span>.contract_id,
+<a href=#923 id=923 data-nosnippet>923</a>            ))
+<a href=#924 id=924 data-nosnippet>924</a>            .<span class="kw">await
+<a href=#925 id=925 data-nosnippet>925</a>            </span>.map_err(ledger_error)<span class="question-mark">?</span>;
+<a href=#926 id=926 data-nosnippet>926</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(code) = value.get(<span class="string">"error"</span>).and_then(|value| value.as_str())
+<a href=#927 id=927 data-nosnippet>927</a>            &amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(code) = parse_option_error_code(code)
+<a href=#928 id=928 data-nosnippet>928</a>        {
+<a href=#929 id=929 data-nosnippet>929</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(option_error(code));
+<a href=#930 id=930 data-nosnippet>930</a>        }
+<a href=#931 id=931 data-nosnippet>931</a>        serde_json::from_value(value)
+<a href=#932 id=932 data-nosnippet>932</a>            .map_err(|error| ApiError::decode(<span class="macro">format!</span>(<span class="string">"options margin quote: {error}"</span>)))
+<a href=#933 id=933 data-nosnippet>933</a>    }
+<a href=#934 id=934 data-nosnippet>934</a>
+<a href=#935 id=935 data-nosnippet>935</a>    <span class="doccomment">/// Cancel every open order for `user` on this target's contract (optionally
+<a href=#936 id=936 data-nosnippet>936</a>    /// restricted to one side), walking cursor pages until every open order
+<a href=#937 id=937 data-nosnippet>937</a>    /// has an outcome. Each cancel is one durable `CancelOptionIntent`; a
+<a href=#938 id=938 data-nosnippet>938</a>    /// rejection is returned per order instead of aborting the call.
+<a href=#939 id=939 data-nosnippet>939</a>    </span><span class="kw">pub async fn </span>cancel_open_orders(
+<a href=#940 id=940 data-nosnippet>940</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#941 id=941 data-nosnippet>941</a>        user: u64,
+<a href=#942 id=942 data-nosnippet>942</a>        side: <span class="prelude-ty">Option</span>&lt;OptionSide&gt;,
+<a href=#943 id=943 data-nosnippet>943</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;OptionsCancelReport, ApiError&gt; {
+<a href=#944 id=944 data-nosnippet>944</a>        <span class="kw">const </span>PAGE: usize = <span class="number">128</span>;
+<a href=#945 id=945 data-nosnippet>945</a>        <span class="kw">let </span><span class="kw-2">mut </span>report = OptionsCancelReport::default();
+<a href=#946 id=946 data-nosnippet>946</a>        <span class="kw">let </span><span class="kw-2">mut </span>before_seq = u64::MAX;
+<a href=#947 id=947 data-nosnippet>947</a>        <span class="kw">loop </span>{
+<a href=#948 id=948 data-nosnippet>948</a>            <span class="kw">let </span>rows = <span class="self">self
+<a href=#949 id=949 data-nosnippet>949</a>                </span>.client
+<a href=#950 id=950 data-nosnippet>950</a>                .orders_before(user, <span class="bool-val">true</span>, before_seq, PAGE)
+<a href=#951 id=951 data-nosnippet>951</a>                .<span class="kw">await
+<a href=#952 id=952 data-nosnippet>952</a>                </span>.map_err(ledger_error)<span class="question-mark">?</span>;
+<a href=#953 id=953 data-nosnippet>953</a>            <span class="kw">let </span>row_count = rows.len();
+<a href=#954 id=954 data-nosnippet>954</a>            <span class="kw">let </span>last_seq = rows.last().map(|view| view.order.created_seq);
+<a href=#955 id=955 data-nosnippet>955</a>            <span class="kw">let </span><span class="kw-2">mut </span>cancellations = Vec::new();
+<a href=#956 id=956 data-nosnippet>956</a>            <span class="kw">for </span>view <span class="kw">in </span>rows {
+<a href=#957 id=957 data-nosnippet>957</a>                <span class="kw">let </span>order = view.order;
+<a href=#958 id=958 data-nosnippet>958</a>                <span class="kw">if </span>order.user != user
+<a href=#959 id=959 data-nosnippet>959</a>                    || order.contract != <span class="self">self</span>.contract_id
+<a href=#960 id=960 data-nosnippet>960</a>                    || order.state.is_terminal()
+<a href=#961 id=961 data-nosnippet>961</a>                    || side.is_some_and(|wanted| wanted != order.side)
+<a href=#962 id=962 data-nosnippet>962</a>                {
+<a href=#963 id=963 data-nosnippet>963</a>                    <span class="kw">continue</span>;
+<a href=#964 id=964 data-nosnippet>964</a>                }
+<a href=#965 id=965 data-nosnippet>965</a>                <span class="kw">let </span>pending_cancel =
+<a href=#966 id=966 data-nosnippet>966</a>                    order.cancel_pending || <span class="macro">matches!</span>(view.cancel, <span class="prelude-val">Some</span>(OutboxState::Pending));
+<a href=#967 id=967 data-nosnippet>967</a>                <span class="kw">if </span>pending_cancel {
+<a href=#968 id=968 data-nosnippet>968</a>                    report.pending.push(OptionsCancelOutcome {
+<a href=#969 id=969 data-nosnippet>969</a>                        order_id: order.id,
+<a href=#970 id=970 data-nosnippet>970</a>                        client_order_id: view.client_order_id.clone(),
+<a href=#971 id=971 data-nosnippet>971</a>                        engine_sequence: order.engine_sequence,
+<a href=#972 id=972 data-nosnippet>972</a>                        state: order.state,
+<a href=#973 id=973 data-nosnippet>973</a>                        cancel_pending: <span class="bool-val">true</span>,
+<a href=#974 id=974 data-nosnippet>974</a>                        code: <span class="number">0</span>,
+<a href=#975 id=975 data-nosnippet>975</a>                        msg: <span class="string">"cancel already pending"</span>.to_string(),
+<a href=#976 id=976 data-nosnippet>976</a>                    });
+<a href=#977 id=977 data-nosnippet>977</a>                    <span class="kw">continue</span>;
+<a href=#978 id=978 data-nosnippet>978</a>                }
+<a href=#979 id=979 data-nosnippet>979</a>                cancellations.push((
+<a href=#980 id=980 data-nosnippet>980</a>                    order.id,
+<a href=#981 id=981 data-nosnippet>981</a>                    view.client_order_id,
+<a href=#982 id=982 data-nosnippet>982</a>                    order.engine_sequence,
+<a href=#983 id=983 data-nosnippet>983</a>                    order.state,
+<a href=#984 id=984 data-nosnippet>984</a>                    order.cancel_pending,
+<a href=#985 id=985 data-nosnippet>985</a>                ));
+<a href=#986 id=986 data-nosnippet>986</a>            }
+<a href=#987 id=987 data-nosnippet>987</a>            <span class="kw">if </span>!cancellations.is_empty() {
+<a href=#988 id=988 data-nosnippet>988</a>                <span class="kw">let </span>commands: Vec&lt;OptionCommand&gt; = cancellations
+<a href=#989 id=989 data-nosnippet>989</a>                    .iter()
+<a href=#990 id=990 data-nosnippet>990</a>                    .map(|(order_id, ..)| OptionCommand::CancelOptionIntent {
+<a href=#991 id=991 data-nosnippet>991</a>                        order_id: <span class="kw-2">*</span>order_id,
+<a href=#992 id=992 data-nosnippet>992</a>                    })
+<a href=#993 id=993 data-nosnippet>993</a>                    .collect();
+<a href=#994 id=994 data-nosnippet>994</a>                <span class="kw">let </span>responses = <span class="self">self
+<a href=#995 id=995 data-nosnippet>995</a>                    </span>.client
+<a href=#996 id=996 data-nosnippet>996</a>                    .submit_batch(<span class="kw-2">&amp;</span>commands)
+<a href=#997 id=997 data-nosnippet>997</a>                    .<span class="kw">await
+<a href=#998 id=998 data-nosnippet>998</a>                    </span>.map_err(ledger_error)<span class="question-mark">?</span>;
+<a href=#999 id=999 data-nosnippet>999</a>                <span class="kw">if </span>responses.len() != cancellations.len() {
+<a href=#1000 id=1000 data-nosnippet>1000</a>                    <span class="kw">return </span><span class="prelude-val">Err</span>(ApiError::decode(<span class="macro">format!</span>(
+<a href=#1001 id=1001 data-nosnippet>1001</a>                        <span class="string">"options ledger batch returned {} responses for {} cancel commands"</span>,
+<a href=#1002 id=1002 data-nosnippet>1002</a>                        responses.len(),
+<a href=#1003 id=1003 data-nosnippet>1003</a>                        cancellations.len()
+<a href=#1004 id=1004 data-nosnippet>1004</a>                    )));
+<a href=#1005 id=1005 data-nosnippet>1005</a>                }
+<a href=#1006 id=1006 data-nosnippet>1006</a>                <span class="kw">for </span>(
+<a href=#1007 id=1007 data-nosnippet>1007</a>                    (order_id, client_order_id, engine_sequence, state, cancel_pending),
+<a href=#1008 id=1008 data-nosnippet>1008</a>                    response,
+<a href=#1009 id=1009 data-nosnippet>1009</a>                ) <span class="kw">in </span>cancellations.into_iter().zip(responses)
+<a href=#1010 id=1010 data-nosnippet>1010</a>                {
+<a href=#1011 id=1011 data-nosnippet>1011</a>                    <span class="kw">match </span>response.outcome {
+<a href=#1012 id=1012 data-nosnippet>1012</a>                        OptionOutcome::Rejected { code } =&gt; {
+<a href=#1013 id=1013 data-nosnippet>1013</a>                            report.errors.push(OptionsCancelOutcome {
+<a href=#1014 id=1014 data-nosnippet>1014</a>                                order_id,
+<a href=#1015 id=1015 data-nosnippet>1015</a>                                client_order_id,
+<a href=#1016 id=1016 data-nosnippet>1016</a>                                engine_sequence,
+<a href=#1017 id=1017 data-nosnippet>1017</a>                                state,
+<a href=#1018 id=1018 data-nosnippet>1018</a>                                cancel_pending,
+<a href=#1019 id=1019 data-nosnippet>1019</a>                                code: option_error_numeric(code),
+<a href=#1020 id=1020 data-nosnippet>1020</a>                                msg: option_error_message(code),
+<a href=#1021 id=1021 data-nosnippet>1021</a>                            });
+<a href=#1022 id=1022 data-nosnippet>1022</a>                        }
+<a href=#1023 id=1023 data-nosnippet>1023</a>                        OptionOutcome::Intent { state, .. } =&gt; {
+<a href=#1024 id=1024 data-nosnippet>1024</a>                            <span class="comment">// The cancel intent is durable. The dispatcher and
+<a href=#1025 id=1025 data-nosnippet>1025</a>                            // ingestor finish the engine cancel asynchronously;
+<a href=#1026 id=1026 data-nosnippet>1026</a>                            // report the order as accepted in `cancelled`.
+<a href=#1027 id=1027 data-nosnippet>1027</a>                            </span><span class="kw">let </span>terminal = state.is_terminal();
+<a href=#1028 id=1028 data-nosnippet>1028</a>                            report.cancelled.push(OptionsCancelOutcome {
+<a href=#1029 id=1029 data-nosnippet>1029</a>                                order_id,
+<a href=#1030 id=1030 data-nosnippet>1030</a>                                client_order_id,
+<a href=#1031 id=1031 data-nosnippet>1031</a>                                engine_sequence,
+<a href=#1032 id=1032 data-nosnippet>1032</a>                                state,
+<a href=#1033 id=1033 data-nosnippet>1033</a>                                cancel_pending: !terminal,
+<a href=#1034 id=1034 data-nosnippet>1034</a>                                code: <span class="number">0</span>,
+<a href=#1035 id=1035 data-nosnippet>1035</a>                                msg: <span class="string">"cancel accepted"</span>.to_string(),
+<a href=#1036 id=1036 data-nosnippet>1036</a>                            });
+<a href=#1037 id=1037 data-nosnippet>1037</a>                        }
+<a href=#1038 id=1038 data-nosnippet>1038</a>                        <span class="kw">_ </span>=&gt; {
+<a href=#1039 id=1039 data-nosnippet>1039</a>                            report.cancelled.push(OptionsCancelOutcome {
+<a href=#1040 id=1040 data-nosnippet>1040</a>                                order_id,
+<a href=#1041 id=1041 data-nosnippet>1041</a>                                client_order_id,
+<a href=#1042 id=1042 data-nosnippet>1042</a>                                engine_sequence,
+<a href=#1043 id=1043 data-nosnippet>1043</a>                                state,
+<a href=#1044 id=1044 data-nosnippet>1044</a>                                cancel_pending: !state.is_terminal(),
+<a href=#1045 id=1045 data-nosnippet>1045</a>                                code: <span class="number">0</span>,
+<a href=#1046 id=1046 data-nosnippet>1046</a>                                msg: <span class="string">"cancel accepted"</span>.to_string(),
+<a href=#1047 id=1047 data-nosnippet>1047</a>                            });
+<a href=#1048 id=1048 data-nosnippet>1048</a>                        }
+<a href=#1049 id=1049 data-nosnippet>1049</a>                    }
+<a href=#1050 id=1050 data-nosnippet>1050</a>                }
+<a href=#1051 id=1051 data-nosnippet>1051</a>            }
+<a href=#1052 id=1052 data-nosnippet>1052</a>            <span class="kw">if </span>row_count &lt; PAGE {
+<a href=#1053 id=1053 data-nosnippet>1053</a>                <span class="kw">break</span>;
+<a href=#1054 id=1054 data-nosnippet>1054</a>            }
+<a href=#1055 id=1055 data-nosnippet>1055</a>            <span class="kw">match </span>last_seq {
+<a href=#1056 id=1056 data-nosnippet>1056</a>                <span class="prelude-val">Some</span>(seq) <span class="kw">if </span>seq &gt; <span class="number">0 </span>&amp;&amp; seq &lt; before_seq =&gt; before_seq = seq,
+<a href=#1057 id=1057 data-nosnippet>1057</a>                <span class="kw">_ </span>=&gt; <span class="kw">break</span>,
+<a href=#1058 id=1058 data-nosnippet>1058</a>            }
+<a href=#1059 id=1059 data-nosnippet>1059</a>        }
+<a href=#1060 id=1060 data-nosnippet>1060</a>        <span class="prelude-val">Ok</span>(report)
+<a href=#1061 id=1061 data-nosnippet>1061</a>    }
+<a href=#1062 id=1062 data-nosnippet>1062</a>
+<a href=#1063 id=1063 data-nosnippet>1063</a>    <span class="doccomment">/// Underlying id from the replicated contract (the pricer's chain key).
+<a href=#1064 id=1064 data-nosnippet>1064</a>    </span><span class="kw">pub async fn </span>underlying_id(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;u32, ApiError&gt; {
+<a href=#1065 id=1065 data-nosnippet>1065</a>        <span class="prelude-val">Ok</span>(<span class="self">self</span>.contract().<span class="kw">await</span><span class="question-mark">?</span>.underlying_id)
+<a href=#1066 id=1066 data-nosnippet>1066</a>    }
+<a href=#1067 id=1067 data-nosnippet>1067</a>
+<a href=#1068 id=1068 data-nosnippet>1068</a>    <span class="doccomment">/// Off-ledger chain page. The pricer is authoritative for the full chain;
+<a href=#1069 id=1069 data-nosnippet>1069</a>    /// without it the target contract is returned from replicated state.
+<a href=#1070 id=1070 data-nosnippet>1070</a>    </span><span class="kw">pub async fn </span>chain(
+<a href=#1071 id=1071 data-nosnippet>1071</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#1072 id=1072 data-nosnippet>1072</a>        limit: usize,
+<a href=#1073 id=1073 data-nosnippet>1073</a>        offset: usize,
+<a href=#1074 id=1074 data-nosnippet>1074</a>        expiry_ts: <span class="prelude-ty">Option</span>&lt;u64&gt;,
+<a href=#1075 id=1075 data-nosnippet>1075</a>        right: <span class="prelude-ty">Option</span>&lt;OptionRight&gt;,
+<a href=#1076 id=1076 data-nosnippet>1076</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;ChainPage, ApiError&gt; {
+<a href=#1077 id=1077 data-nosnippet>1077</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(pricer) = <span class="kw-2">&amp;</span><span class="self">self</span>.pricer {
+<a href=#1078 id=1078 data-nosnippet>1078</a>            <span class="kw">return </span>pricer.chain(limit, offset, expiry_ts, right).<span class="kw">await</span>;
+<a href=#1079 id=1079 data-nosnippet>1079</a>        }
+<a href=#1080 id=1080 data-nosnippet>1080</a>        <span class="kw">let </span>spec = <span class="self">self</span>.contract().<span class="kw">await</span><span class="question-mark">?</span>;
+<a href=#1081 id=1081 data-nosnippet>1081</a>        <span class="kw">if </span>expiry_ts.is_some_and(|expiry| expiry != spec.expiry_ts)
+<a href=#1082 id=1082 data-nosnippet>1082</a>            || right.is_some_and(|wanted| wanted != spec.right)
+<a href=#1083 id=1083 data-nosnippet>1083</a>        {
+<a href=#1084 id=1084 data-nosnippet>1084</a>            <span class="kw">return </span><span class="prelude-val">Ok</span>(ChainPage {
+<a href=#1085 id=1085 data-nosnippet>1085</a>                total: <span class="number">0</span>,
+<a href=#1086 id=1086 data-nosnippet>1086</a>                offset,
+<a href=#1087 id=1087 data-nosnippet>1087</a>                limit: limit.clamp(<span class="number">1</span>, <span class="number">500</span>),
+<a href=#1088 id=1088 data-nosnippet>1088</a>                contracts: Vec::new(),
+<a href=#1089 id=1089 data-nosnippet>1089</a>            });
+<a href=#1090 id=1090 data-nosnippet>1090</a>        }
+<a href=#1091 id=1091 data-nosnippet>1091</a>        <span class="kw">let </span>mark = <span class="self">self
+<a href=#1092 id=1092 data-nosnippet>1092</a>            </span>.client
+<a href=#1093 id=1093 data-nosnippet>1093</a>            .mark(<span class="self">self</span>.contract_id)
+<a href=#1094 id=1094 data-nosnippet>1094</a>            .<span class="kw">await
+<a href=#1095 id=1095 data-nosnippet>1095</a>            </span>.map_err(ledger_error)<span class="question-mark">?</span>;
+<a href=#1096 id=1096 data-nosnippet>1096</a>        <span class="kw">let </span>checkpoint = <span class="self">self
+<a href=#1097 id=1097 data-nosnippet>1097</a>            </span>.client
+<a href=#1098 id=1098 data-nosnippet>1098</a>            .risk_checkpoint(spec.underlying_id)
+<a href=#1099 id=1099 data-nosnippet>1099</a>            .<span class="kw">await
+<a href=#1100 id=1100 data-nosnippet>1100</a>            </span>.map_err(ledger_error)<span class="question-mark">?</span>;
+<a href=#1101 id=1101 data-nosnippet>1101</a>        <span class="kw">let </span>row = matchengine_options_ledger::risk::ChainRow {
+<a href=#1102 id=1102 data-nosnippet>1102</a>            contract: spec.contract_id,
+<a href=#1103 id=1103 data-nosnippet>1103</a>            expiry_ts: spec.expiry_ts,
+<a href=#1104 id=1104 data-nosnippet>1104</a>            right: spec.right,
+<a href=#1105 id=1105 data-nosnippet>1105</a>            strike: spec.strike,
+<a href=#1106 id=1106 data-nosnippet>1106</a>            bid: Fixed::ZERO,
+<a href=#1107 id=1107 data-nosnippet>1107</a>            ask: Fixed::ZERO,
+<a href=#1108 id=1108 data-nosnippet>1108</a>            last: Fixed::ZERO,
+<a href=#1109 id=1109 data-nosnippet>1109</a>            mark: mark.map_or(Fixed::ZERO, |mark| mark.mark),
+<a href=#1110 id=1110 data-nosnippet>1110</a>            iv: mark.map_or(Fixed::ZERO, |mark| mark.iv),
+<a href=#1111 id=1111 data-nosnippet>1111</a>            bid_iv: <span class="prelude-val">None</span>,
+<a href=#1112 id=1112 data-nosnippet>1112</a>            ask_iv: <span class="prelude-val">None</span>,
+<a href=#1113 id=1113 data-nosnippet>1113</a>            greeks: Default::default(),
+<a href=#1114 id=1114 data-nosnippet>1114</a>            open_interest: Fixed::ZERO,
+<a href=#1115 id=1115 data-nosnippet>1115</a>            volume: Fixed::ZERO,
+<a href=#1116 id=1116 data-nosnippet>1116</a>            stress_im_per_contract: mark.map_or(Fixed::ZERO, |mark| mark.stress_im_per_contract),
+<a href=#1117 id=1117 data-nosnippet>1117</a>            stress_mm_per_contract: mark.map_or(Fixed::ZERO, |mark| mark.stress_mm_per_contract),
+<a href=#1118 id=1118 data-nosnippet>1118</a>            ts_ms: checkpoint.as_ref().map_or(<span class="number">0</span>, |checkpoint| checkpoint.ts_ms),
+<a href=#1119 id=1119 data-nosnippet>1119</a>        };
+<a href=#1120 id=1120 data-nosnippet>1120</a>        <span class="prelude-val">Ok</span>(ChainPage {
+<a href=#1121 id=1121 data-nosnippet>1121</a>            total: <span class="number">1</span>,
+<a href=#1122 id=1122 data-nosnippet>1122</a>            offset: <span class="number">0</span>,
+<a href=#1123 id=1123 data-nosnippet>1123</a>            limit: limit.clamp(<span class="number">1</span>, <span class="number">500</span>),
+<a href=#1124 id=1124 data-nosnippet>1124</a>            contracts: <span class="macro">vec!</span>[row],
+<a href=#1125 id=1125 data-nosnippet>1125</a>        })
+<a href=#1126 id=1126 data-nosnippet>1126</a>    }
+<a href=#1127 id=1127 data-nosnippet>1127</a>
+<a href=#1128 id=1128 data-nosnippet>1128</a>    <span class="kw">fn </span>new_order_id(<span class="kw-2">&amp;</span><span class="self">self</span>, user: u64, client_order_id: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>str&gt;) -&gt; u128 {
+<a href=#1129 id=1129 data-nosnippet>1129</a>        <span class="kw">let </span>counter = <span class="self">self</span>.next_id.fetch_add(<span class="number">1</span>, Ordering::Relaxed);
+<a href=#1130 id=1130 data-nosnippet>1130</a>        <span class="kw">let </span>now = SystemTime::now()
+<a href=#1131 id=1131 data-nosnippet>1131</a>            .duration_since(UNIX_EPOCH)
+<a href=#1132 id=1132 data-nosnippet>1132</a>            .map_or(<span class="number">0</span>, |duration| duration.as_nanos());
+<a href=#1133 id=1133 data-nosnippet>1133</a>        <span class="kw">let </span><span class="kw-2">mut </span>hasher = blake3::Hasher::new();
+<a href=#1134 id=1134 data-nosnippet>1134</a>        hasher.update(<span class="kw-2">&amp;</span>user.to_le_bytes());
+<a href=#1135 id=1135 data-nosnippet>1135</a>        hasher.update(<span class="kw-2">&amp;</span><span class="self">self</span>.target.to_le_bytes());
+<a href=#1136 id=1136 data-nosnippet>1136</a>        hasher.update(<span class="kw-2">&amp;</span>counter.to_le_bytes());
+<a href=#1137 id=1137 data-nosnippet>1137</a>        hasher.update(<span class="kw-2">&amp;</span>now.to_le_bytes());
+<a href=#1138 id=1138 data-nosnippet>1138</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(client_order_id) = client_order_id {
+<a href=#1139 id=1139 data-nosnippet>1139</a>            hasher.update(client_order_id.as_bytes());
+<a href=#1140 id=1140 data-nosnippet>1140</a>        }
+<a href=#1141 id=1141 data-nosnippet>1141</a>        <span class="kw">let </span>hash = hasher.finalize();
+<a href=#1142 id=1142 data-nosnippet>1142</a>        <span class="kw">let </span>id = u128::from_le_bytes(hash.as_bytes()[..<span class="number">16</span>].try_into().expect(<span class="string">"16-byte hash"</span>))
+<a href=#1143 id=1143 data-nosnippet>1143</a>            &amp; ORDER_ID_MASK;
+<a href=#1144 id=1144 data-nosnippet>1144</a>        id.max(<span class="number">1</span>)
+<a href=#1145 id=1145 data-nosnippet>1145</a>    }
+<a href=#1146 id=1146 data-nosnippet>1146</a>}
+<a href=#1147 id=1147 data-nosnippet>1147</a>
+<a href=#1148 id=1148 data-nosnippet>1148</a><span class="doccomment">/// Thin client for the off-ledger `options-pricer` HTTP read model.
+<a href=#1149 id=1149 data-nosnippet>1149</a></span><span class="attr">#[derive(Clone)]
+<a href=#1150 id=1150 data-nosnippet>1150</a></span><span class="kw">pub struct </span>PricerClient {
+<a href=#1151 id=1151 data-nosnippet>1151</a>    base: String,
+<a href=#1152 id=1152 data-nosnippet>1152</a>    http: reqwest::Client,
+<a href=#1153 id=1153 data-nosnippet>1153</a>    mark_cache: Arc&lt;tokio::sync::Mutex&lt;<span class="prelude-ty">Option</span>&lt;(u32, Instant, PricerMark)&gt;&gt;&gt;,
+<a href=#1154 id=1154 data-nosnippet>1154</a>}
+<a href=#1155 id=1155 data-nosnippet>1155</a>
+<a href=#1156 id=1156 data-nosnippet>1156</a><span class="kw">impl </span>PricerClient {
+<a href=#1157 id=1157 data-nosnippet>1157</a>    <span class="kw">pub fn </span>new(addr: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="self">Self</span>, ApiError&gt; {
+<a href=#1158 id=1158 data-nosnippet>1158</a>        <span class="kw">let </span>base = <span class="kw">if </span>addr.starts_with(<span class="string">"http://"</span>) || addr.starts_with(<span class="string">"https://"</span>) {
+<a href=#1159 id=1159 data-nosnippet>1159</a>            addr.trim_end_matches(<span class="string">'/'</span>).to_string()
+<a href=#1160 id=1160 data-nosnippet>1160</a>        } <span class="kw">else </span>{
+<a href=#1161 id=1161 data-nosnippet>1161</a>            <span class="macro">format!</span>(<span class="string">"http://{}"</span>, addr.trim_end_matches(<span class="string">'/'</span>))
+<a href=#1162 id=1162 data-nosnippet>1162</a>        };
+<a href=#1163 id=1163 data-nosnippet>1163</a>        <span class="kw">let </span>http = reqwest::Client::builder()
+<a href=#1164 id=1164 data-nosnippet>1164</a>            .timeout(Duration::from_millis(<span class="number">1_500</span>))
+<a href=#1165 id=1165 data-nosnippet>1165</a>            .build()
+<a href=#1166 id=1166 data-nosnippet>1166</a>            .map_err(|error| ApiError::decode(<span class="macro">format!</span>(<span class="string">"pricer client: {error}"</span>)))<span class="question-mark">?</span>;
+<a href=#1167 id=1167 data-nosnippet>1167</a>        <span class="prelude-val">Ok</span>(<span class="self">Self </span>{
+<a href=#1168 id=1168 data-nosnippet>1168</a>            base,
+<a href=#1169 id=1169 data-nosnippet>1169</a>            http,
+<a href=#1170 id=1170 data-nosnippet>1170</a>            mark_cache: Arc::new(tokio::sync::Mutex::new(<span class="prelude-val">None</span>)),
+<a href=#1171 id=1171 data-nosnippet>1171</a>        })
+<a href=#1172 id=1172 data-nosnippet>1172</a>    }
+<a href=#1173 id=1173 data-nosnippet>1173</a>
+<a href=#1174 id=1174 data-nosnippet>1174</a>    <span class="kw">pub async fn </span>chain(
+<a href=#1175 id=1175 data-nosnippet>1175</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#1176 id=1176 data-nosnippet>1176</a>        limit: usize,
+<a href=#1177 id=1177 data-nosnippet>1177</a>        offset: usize,
+<a href=#1178 id=1178 data-nosnippet>1178</a>        expiry_ts: <span class="prelude-ty">Option</span>&lt;u64&gt;,
+<a href=#1179 id=1179 data-nosnippet>1179</a>        right: <span class="prelude-ty">Option</span>&lt;OptionRight&gt;,
+<a href=#1180 id=1180 data-nosnippet>1180</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;ChainPage, ApiError&gt; {
+<a href=#1181 id=1181 data-nosnippet>1181</a>        <span class="kw">let </span><span class="kw-2">mut </span>query = <span class="macro">vec!</span>[
+<a href=#1182 id=1182 data-nosnippet>1182</a>            (<span class="string">"limit"</span>.to_string(), limit.clamp(<span class="number">1</span>, <span class="number">500</span>).to_string()),
+<a href=#1183 id=1183 data-nosnippet>1183</a>            (<span class="string">"offset"</span>.to_string(), offset.to_string()),
+<a href=#1184 id=1184 data-nosnippet>1184</a>        ];
+<a href=#1185 id=1185 data-nosnippet>1185</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(expiry) = expiry_ts {
+<a href=#1186 id=1186 data-nosnippet>1186</a>            query.push((<span class="string">"expiry_ts"</span>.to_string(), expiry.to_string()));
+<a href=#1187 id=1187 data-nosnippet>1187</a>        }
+<a href=#1188 id=1188 data-nosnippet>1188</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(right) = right {
+<a href=#1189 id=1189 data-nosnippet>1189</a>            query.push((
+<a href=#1190 id=1190 data-nosnippet>1190</a>                <span class="string">"right"</span>.to_string(),
+<a href=#1191 id=1191 data-nosnippet>1191</a>                <span class="kw">match </span>right {
+<a href=#1192 id=1192 data-nosnippet>1192</a>                    OptionRight::Call =&gt; <span class="string">"call"</span>,
+<a href=#1193 id=1193 data-nosnippet>1193</a>                    OptionRight::Put =&gt; <span class="string">"put"</span>,
+<a href=#1194 id=1194 data-nosnippet>1194</a>                }
+<a href=#1195 id=1195 data-nosnippet>1195</a>                .to_string(),
+<a href=#1196 id=1196 data-nosnippet>1196</a>            ));
+<a href=#1197 id=1197 data-nosnippet>1197</a>        }
+<a href=#1198 id=1198 data-nosnippet>1198</a>        <span class="kw">let </span>query = serde_urlencoded::to_string(query)
+<a href=#1199 id=1199 data-nosnippet>1199</a>            .map_err(|error| ApiError::decode(<span class="macro">format!</span>(<span class="string">"pricer query: {error}"</span>)))<span class="question-mark">?</span>;
+<a href=#1200 id=1200 data-nosnippet>1200</a>        <span class="kw">let </span>response = <span class="self">self
+<a href=#1201 id=1201 data-nosnippet>1201</a>            </span>.http
+<a href=#1202 id=1202 data-nosnippet>1202</a>            .get(<span class="macro">format!</span>(<span class="string">"{}/v1/chain?{query}"</span>, <span class="self">self</span>.base))
+<a href=#1203 id=1203 data-nosnippet>1203</a>            .send()
+<a href=#1204 id=1204 data-nosnippet>1204</a>            .<span class="kw">await
+<a href=#1205 id=1205 data-nosnippet>1205</a>            </span>.map_err(|error| {
+<a href=#1206 id=1206 data-nosnippet>1206</a>                ApiError::new(
+<a href=#1207 id=1207 data-nosnippet>1207</a>                    StatusCode::SERVICE_UNAVAILABLE,
+<a href=#1208 id=1208 data-nosnippet>1208</a>                    <span class="string">"options_pricer_unavailable"</span>,
+<a href=#1209 id=1209 data-nosnippet>1209</a>                    <span class="macro">format!</span>(<span class="string">"pricer chain: {error}"</span>),
+<a href=#1210 id=1210 data-nosnippet>1210</a>                )
+<a href=#1211 id=1211 data-nosnippet>1211</a>            })<span class="question-mark">?</span>;
+<a href=#1212 id=1212 data-nosnippet>1212</a>        <span class="kw">if </span>!response.status().is_success() {
+<a href=#1213 id=1213 data-nosnippet>1213</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(ApiError::new(
+<a href=#1214 id=1214 data-nosnippet>1214</a>                StatusCode::SERVICE_UNAVAILABLE,
+<a href=#1215 id=1215 data-nosnippet>1215</a>                <span class="string">"options_pricer_unavailable"</span>,
+<a href=#1216 id=1216 data-nosnippet>1216</a>                <span class="macro">format!</span>(<span class="string">"pricer chain returned {}"</span>, response.status()),
+<a href=#1217 id=1217 data-nosnippet>1217</a>            ));
+<a href=#1218 id=1218 data-nosnippet>1218</a>        }
+<a href=#1219 id=1219 data-nosnippet>1219</a>        <span class="kw">let </span>page = response
+<a href=#1220 id=1220 data-nosnippet>1220</a>            .json::&lt;PricerChainPage&gt;()
+<a href=#1221 id=1221 data-nosnippet>1221</a>            .<span class="kw">await
+<a href=#1222 id=1222 data-nosnippet>1222</a>            </span>.map_err(|error| ApiError::decode(<span class="macro">format!</span>(<span class="string">"decode pricer chain: {error}"</span>)))<span class="question-mark">?</span>;
+<a href=#1223 id=1223 data-nosnippet>1223</a>        <span class="prelude-val">Ok</span>(page.chain)
+<a href=#1224 id=1224 data-nosnippet>1224</a>    }
+<a href=#1225 id=1225 data-nosnippet>1225</a>
+<a href=#1226 id=1226 data-nosnippet>1226</a>    <span class="kw">pub async fn </span>mark(<span class="kw-2">&amp;</span><span class="self">self</span>, underlying: u32) -&gt; <span class="prelude-ty">Result</span>&lt;PricerMark, ApiError&gt; {
+<a href=#1227 id=1227 data-nosnippet>1227</a>        {
+<a href=#1228 id=1228 data-nosnippet>1228</a>            <span class="kw">let </span>cache = <span class="self">self</span>.mark_cache.lock().<span class="kw">await</span>;
+<a href=#1229 id=1229 data-nosnippet>1229</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>((cached, fetched_at, mark)) = cache.as_ref()
+<a href=#1230 id=1230 data-nosnippet>1230</a>                &amp;&amp; <span class="kw-2">*</span>cached == underlying
+<a href=#1231 id=1231 data-nosnippet>1231</a>                &amp;&amp; fetched_at.elapsed() &lt; PRICER_MARK_TTL
+<a href=#1232 id=1232 data-nosnippet>1232</a>            {
+<a href=#1233 id=1233 data-nosnippet>1233</a>                <span class="kw">return </span><span class="prelude-val">Ok</span>(mark.clone());
+<a href=#1234 id=1234 data-nosnippet>1234</a>            }
+<a href=#1235 id=1235 data-nosnippet>1235</a>        }
+<a href=#1236 id=1236 data-nosnippet>1236</a>        <span class="kw">let </span>response = <span class="self">self
+<a href=#1237 id=1237 data-nosnippet>1237</a>            </span>.http
+<a href=#1238 id=1238 data-nosnippet>1238</a>            .get(<span class="macro">format!</span>(<span class="string">"{}/v1/mark/{underlying}"</span>, <span class="self">self</span>.base))
+<a href=#1239 id=1239 data-nosnippet>1239</a>            .send()
+<a href=#1240 id=1240 data-nosnippet>1240</a>            .<span class="kw">await
+<a href=#1241 id=1241 data-nosnippet>1241</a>            </span>.map_err(|error| {
+<a href=#1242 id=1242 data-nosnippet>1242</a>                ApiError::new(
+<a href=#1243 id=1243 data-nosnippet>1243</a>                    StatusCode::SERVICE_UNAVAILABLE,
+<a href=#1244 id=1244 data-nosnippet>1244</a>                    <span class="string">"options_pricer_unavailable"</span>,
+<a href=#1245 id=1245 data-nosnippet>1245</a>                    <span class="macro">format!</span>(<span class="string">"pricer mark: {error}"</span>),
+<a href=#1246 id=1246 data-nosnippet>1246</a>                )
+<a href=#1247 id=1247 data-nosnippet>1247</a>            })<span class="question-mark">?</span>;
+<a href=#1248 id=1248 data-nosnippet>1248</a>        <span class="kw">if </span>!response.status().is_success() {
+<a href=#1249 id=1249 data-nosnippet>1249</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(ApiError::new(
+<a href=#1250 id=1250 data-nosnippet>1250</a>                StatusCode::SERVICE_UNAVAILABLE,
+<a href=#1251 id=1251 data-nosnippet>1251</a>                <span class="string">"options_pricer_unavailable"</span>,
+<a href=#1252 id=1252 data-nosnippet>1252</a>                <span class="macro">format!</span>(<span class="string">"pricer mark returned {}"</span>, response.status()),
+<a href=#1253 id=1253 data-nosnippet>1253</a>            ));
+<a href=#1254 id=1254 data-nosnippet>1254</a>        }
+<a href=#1255 id=1255 data-nosnippet>1255</a>        <span class="kw">let </span>mark = response
+<a href=#1256 id=1256 data-nosnippet>1256</a>            .json::&lt;PricerMark&gt;()
+<a href=#1257 id=1257 data-nosnippet>1257</a>            .<span class="kw">await
+<a href=#1258 id=1258 data-nosnippet>1258</a>            </span>.map_err(|error| ApiError::decode(<span class="macro">format!</span>(<span class="string">"decode pricer mark: {error}"</span>)))<span class="question-mark">?</span>;
+<a href=#1259 id=1259 data-nosnippet>1259</a>        <span class="kw-2">*</span><span class="self">self</span>.mark_cache.lock().<span class="kw">await </span>= <span class="prelude-val">Some</span>((underlying, Instant::now(), mark.clone()));
+<a href=#1260 id=1260 data-nosnippet>1260</a>        <span class="prelude-val">Ok</span>(mark)
+<a href=#1261 id=1261 data-nosnippet>1261</a>    }
+<a href=#1262 id=1262 data-nosnippet>1262</a>}
+<a href=#1263 id=1263 data-nosnippet>1263</a>
+<a href=#1264 id=1264 data-nosnippet>1264</a><span class="attr">#[derive(Clone, Debug, Deserialize)]
+<a href=#1265 id=1265 data-nosnippet>1265</a></span><span class="kw">struct </span>PricerChainPage {
+<a href=#1266 id=1266 data-nosnippet>1266</a>    chain: ChainPage,
+<a href=#1267 id=1267 data-nosnippet>1267</a>}
+<a href=#1268 id=1268 data-nosnippet>1268</a>
+<a href=#1269 id=1269 data-nosnippet>1269</a><span class="attr">#[derive(Clone, Debug, Deserialize)]
+<a href=#1270 id=1270 data-nosnippet>1270</a>#[serde(rename_all = <span class="string">"camelCase"</span>)]
+<a href=#1271 id=1271 data-nosnippet>1271</a></span><span class="kw">pub struct </span>PricerMark {
+<a href=#1272 id=1272 data-nosnippet>1272</a>    <span class="kw">pub </span>underlying_price: Fixed,
+<a href=#1273 id=1273 data-nosnippet>1273</a>    <span class="kw">pub </span>ts_ms: u64,
+<a href=#1274 id=1274 data-nosnippet>1274</a>    <span class="kw">pub </span>healthy: bool,
+<a href=#1275 id=1275 data-nosnippet>1275</a>    <span class="attr">#[serde(default)]
+<a href=#1276 id=1276 data-nosnippet>1276</a>    </span><span class="kw">pub </span>degraded: bool,
+<a href=#1277 id=1277 data-nosnippet>1277</a>    <span class="attr">#[serde(default)]
+<a href=#1278 id=1278 data-nosnippet>1278</a>    </span><span class="kw">pub </span>source_error: <span class="prelude-ty">Option</span>&lt;String&gt;,
+<a href=#1279 id=1279 data-nosnippet>1279</a>    <span class="attr">#[serde(default)]
+<a href=#1280 id=1280 data-nosnippet>1280</a>    </span><span class="kw">pub </span>marks: Vec&lt;PricerMarkEntry&gt;,
+<a href=#1281 id=1281 data-nosnippet>1281</a>}
+<a href=#1282 id=1282 data-nosnippet>1282</a>
+<a href=#1283 id=1283 data-nosnippet>1283</a><span class="attr">#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+<a href=#1284 id=1284 data-nosnippet>1284</a>#[serde(rename_all = <span class="string">"camelCase"</span>)]
+<a href=#1285 id=1285 data-nosnippet>1285</a></span><span class="kw">pub struct </span>PricerMarkEntry {
+<a href=#1286 id=1286 data-nosnippet>1286</a>    <span class="kw">pub </span>contract: u32,
+<a href=#1287 id=1287 data-nosnippet>1287</a>    <span class="kw">pub </span>mark: Fixed,
+<a href=#1288 id=1288 data-nosnippet>1288</a>    <span class="kw">pub </span>iv: Fixed,
+<a href=#1289 id=1289 data-nosnippet>1289</a>    <span class="attr">#[serde(default)]
+<a href=#1290 id=1290 data-nosnippet>1290</a>    </span><span class="kw">pub </span>bid_iv: <span class="prelude-ty">Option</span>&lt;Fixed&gt;,
+<a href=#1291 id=1291 data-nosnippet>1291</a>    <span class="attr">#[serde(default)]
+<a href=#1292 id=1292 data-nosnippet>1292</a>    </span><span class="kw">pub </span>ask_iv: <span class="prelude-ty">Option</span>&lt;Fixed&gt;,
+<a href=#1293 id=1293 data-nosnippet>1293</a>    <span class="kw">pub </span>delta: Fixed,
+<a href=#1294 id=1294 data-nosnippet>1294</a>    <span class="kw">pub </span>gamma: Fixed,
+<a href=#1295 id=1295 data-nosnippet>1295</a>    <span class="kw">pub </span>vega: Fixed,
+<a href=#1296 id=1296 data-nosnippet>1296</a>    <span class="kw">pub </span>theta: Fixed,
+<a href=#1297 id=1297 data-nosnippet>1297</a>    <span class="kw">pub </span>rho: Fixed,
+<a href=#1298 id=1298 data-nosnippet>1298</a>    <span class="kw">pub </span>stress_im_per_contract: Fixed,
+<a href=#1299 id=1299 data-nosnippet>1299</a>    <span class="kw">pub </span>stress_mm_per_contract: Fixed,
+<a href=#1300 id=1300 data-nosnippet>1300</a>}
+<a href=#1301 id=1301 data-nosnippet>1301</a>
+<a href=#1302 id=1302 data-nosnippet>1302</a><span class="doccomment">/// Map a ledger error to the BFF status surface.
+<a href=#1303 id=1303 data-nosnippet>1303</a></span><span class="kw">pub fn </span>ledger_error(error: matchengine_options_ledger::client::ClientError) -&gt; ApiError {
+<a href=#1304 id=1304 data-nosnippet>1304</a>    <span class="kw">match </span>error {
+<a href=#1305 id=1305 data-nosnippet>1305</a>        matchengine_options_ledger::client::ClientError::Status(status) =&gt; {
+<a href=#1306 id=1306 data-nosnippet>1306</a>            <span class="kw">if </span>status.code() == tonic::Code::Unavailable
+<a href=#1307 id=1307 data-nosnippet>1307</a>                || status.code() == tonic::Code::DeadlineExceeded
+<a href=#1308 id=1308 data-nosnippet>1308</a>            {
+<a href=#1309 id=1309 data-nosnippet>1309</a>                ApiError::unavailable(<span class="macro">format!</span>(<span class="string">"options ledger: {status}"</span>))
+<a href=#1310 id=1310 data-nosnippet>1310</a>            } <span class="kw">else </span>{
+<a href=#1311 id=1311 data-nosnippet>1311</a>                ApiError::decode(<span class="macro">format!</span>(<span class="string">"options ledger: {status}"</span>))
+<a href=#1312 id=1312 data-nosnippet>1312</a>            }
+<a href=#1313 id=1313 data-nosnippet>1313</a>        }
+<a href=#1314 id=1314 data-nosnippet>1314</a>        matchengine_options_ledger::client::ClientError::Transport(message) =&gt; {
+<a href=#1315 id=1315 data-nosnippet>1315</a>            ApiError::unavailable(<span class="macro">format!</span>(<span class="string">"options ledger: {message}"</span>))
+<a href=#1316 id=1316 data-nosnippet>1316</a>        }
+<a href=#1317 id=1317 data-nosnippet>1317</a>        other =&gt; ApiError::decode(<span class="macro">format!</span>(<span class="string">"options ledger: {other}"</span>)),
+<a href=#1318 id=1318 data-nosnippet>1318</a>    }
+<a href=#1319 id=1319 data-nosnippet>1319</a>}
+<a href=#1320 id=1320 data-nosnippet>1320</a>
+<a href=#1321 id=1321 data-nosnippet>1321</a><span class="doccomment">/// Parse a ledger option error code. Older ledger images serialize the enum
+<a href=#1322 id=1322 data-nosnippet>1322</a>/// variant name (`StaleRisk`); newer/read-path clients use snake_case
+<a href=#1323 id=1323 data-nosnippet>1323</a>/// (`stale_risk`). Accept both while the ledger train rolls forward.
+<a href=#1324 id=1324 data-nosnippet>1324</a></span><span class="kw">fn </span>parse_option_error_code(value: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Option</span>&lt;OptionErrorCode&gt; {
+<a href=#1325 id=1325 data-nosnippet>1325</a>    value.parse().ok().or_else(|| {
+<a href=#1326 id=1326 data-nosnippet>1326</a>        serde_json::from_value::&lt;OptionErrorCode&gt;(serde_json::Value::String(value.to_string())).ok()
+<a href=#1327 id=1327 data-nosnippet>1327</a>    })
+<a href=#1328 id=1328 data-nosnippet>1328</a>}
+<a href=#1329 id=1329 data-nosnippet>1329</a>
+<a href=#1330 id=1330 data-nosnippet>1330</a><span class="kw">fn </span>option_error_status_and_kind(code: OptionErrorCode) -&gt; (StatusCode, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str) {
+<a href=#1331 id=1331 data-nosnippet>1331</a>    <span class="kw">match </span>code {
+<a href=#1332 id=1332 data-nosnippet>1332</a>        OptionErrorCode::UnknownContract | OptionErrorCode::ContractClosed =&gt; {
+<a href=#1333 id=1333 data-nosnippet>1333</a>            (StatusCode::BAD_REQUEST, <span class="string">"options_unknown_contract"</span>)
+<a href=#1334 id=1334 data-nosnippet>1334</a>        }
+<a href=#1335 id=1335 data-nosnippet>1335</a>        OptionErrorCode::UnknownOrder =&gt; (StatusCode::BAD_REQUEST, <span class="string">"options_unknown_order"</span>),
+<a href=#1336 id=1336 data-nosnippet>1336</a>        OptionErrorCode::UnknownTarget | OptionErrorCode::UnknownSequence =&gt; {
+<a href=#1337 id=1337 data-nosnippet>1337</a>            (StatusCode::BAD_REQUEST, <span class="string">"options_unknown_target"</span>)
+<a href=#1338 id=1338 data-nosnippet>1338</a>        }
+<a href=#1339 id=1339 data-nosnippet>1339</a>        OptionErrorCode::InsufficientCollateral =&gt; {
+<a href=#1340 id=1340 data-nosnippet>1340</a>            (StatusCode::BAD_REQUEST, <span class="string">"options_insufficient_collateral"</span>)
+<a href=#1341 id=1341 data-nosnippet>1341</a>        }
+<a href=#1342 id=1342 data-nosnippet>1342</a>        OptionErrorCode::InvalidOrder =&gt; (StatusCode::BAD_REQUEST, <span class="string">"options_invalid_order"</span>),
+<a href=#1343 id=1343 data-nosnippet>1343</a>        OptionErrorCode::DuplicateClientKey =&gt; {
+<a href=#1344 id=1344 data-nosnippet>1344</a>            (StatusCode::CONFLICT, <span class="string">"options_duplicate_client_key"</span>)
+<a href=#1345 id=1345 data-nosnippet>1345</a>        }
+<a href=#1346 id=1346 data-nosnippet>1346</a>        OptionErrorCode::AmendPending | OptionErrorCode::NoPendingAmend =&gt; {
+<a href=#1347 id=1347 data-nosnippet>1347</a>            (StatusCode::CONFLICT, <span class="string">"options_amend_pending"</span>)
+<a href=#1348 id=1348 data-nosnippet>1348</a>        }
+<a href=#1349 id=1349 data-nosnippet>1349</a>        OptionErrorCode::StaleRisk | OptionErrorCode::RiskCheckpointMissing =&gt; {
+<a href=#1350 id=1350 data-nosnippet>1350</a>            (StatusCode::BAD_REQUEST, <span class="string">"options_stale_risk"</span>)
+<a href=#1351 id=1351 data-nosnippet>1351</a>        }
+<a href=#1352 id=1352 data-nosnippet>1352</a>        OptionErrorCode::InvalidRiskPolicy | OptionErrorCode::InvalidRiskCheckpoint =&gt; {
+<a href=#1353 id=1353 data-nosnippet>1353</a>            (StatusCode::SERVICE_UNAVAILABLE, <span class="string">"options_risk_invalid"</span>)
+<a href=#1354 id=1354 data-nosnippet>1354</a>        }
+<a href=#1355 id=1355 data-nosnippet>1355</a>        OptionErrorCode::ContractNotTrading =&gt; {
+<a href=#1356 id=1356 data-nosnippet>1356</a>            (StatusCode::BAD_REQUEST, <span class="string">"options_contract_not_trading"</span>)
+<a href=#1357 id=1357 data-nosnippet>1357</a>        }
+<a href=#1358 id=1358 data-nosnippet>1358</a>        OptionErrorCode::ContractNotExpired | OptionErrorCode::ExpiryAlreadySettled =&gt; {
+<a href=#1359 id=1359 data-nosnippet>1359</a>            (StatusCode::BAD_REQUEST, <span class="string">"options_settlement"</span>)
+<a href=#1360 id=1360 data-nosnippet>1360</a>        }
+<a href=#1361 id=1361 data-nosnippet>1361</a>        OptionErrorCode::InvalidSettlementPrice =&gt; {
+<a href=#1362 id=1362 data-nosnippet>1362</a>            (StatusCode::BAD_REQUEST, <span class="string">"options_settlement_price"</span>)
+<a href=#1363 id=1363 data-nosnippet>1363</a>        }
+<a href=#1364 id=1364 data-nosnippet>1364</a>        OptionErrorCode::TargetClosed | OptionErrorCode::AccountCloseOnly =&gt; {
+<a href=#1365 id=1365 data-nosnippet>1365</a>            (StatusCode::BAD_REQUEST, <span class="string">"options_close_only"</span>)
+<a href=#1366 id=1366 data-nosnippet>1366</a>        }
+<a href=#1367 id=1367 data-nosnippet>1367</a>        OptionErrorCode::PositionLimit =&gt; (StatusCode::BAD_REQUEST, <span class="string">"options_position_limit"</span>),
+<a href=#1368 id=1368 data-nosnippet>1368</a>        OptionErrorCode::BridgeNotBacked =&gt; (StatusCode::BAD_REQUEST, <span class="string">"options_bridge_not_backed"</span>),
+<a href=#1369 id=1369 data-nosnippet>1369</a>        OptionErrorCode::QuoteExceeded =&gt; (StatusCode::BAD_REQUEST, <span class="string">"options_quote_exceeded"</span>),
+<a href=#1370 id=1370 data-nosnippet>1370</a>        OptionErrorCode::LeverageAboveCap =&gt; {
+<a href=#1371 id=1371 data-nosnippet>1371</a>            (StatusCode::BAD_REQUEST, <span class="string">"options_leverage_above_cap"</span>)
+<a href=#1372 id=1372 data-nosnippet>1372</a>        }
+<a href=#1373 id=1373 data-nosnippet>1373</a>        OptionErrorCode::MarginTopUpRequired =&gt; (StatusCode::BAD_REQUEST, <span class="string">"options_margin_top_up"</span>),
+<a href=#1374 id=1374 data-nosnippet>1374</a>        <span class="kw">_ </span>=&gt; (StatusCode::BAD_REQUEST, <span class="string">"options_rejected"</span>),
+<a href=#1375 id=1375 data-nosnippet>1375</a>    }
+<a href=#1376 id=1376 data-nosnippet>1376</a>}
+<a href=#1377 id=1377 data-nosnippet>1377</a>
+<a href=#1378 id=1378 data-nosnippet>1378</a><span class="kw">fn </span>option_error_message(code: OptionErrorCode) -&gt; String {
+<a href=#1379 id=1379 data-nosnippet>1379</a>    <span class="kw">let </span>(<span class="kw">_</span>, kind) = option_error_status_and_kind(code);
+<a href=#1380 id=1380 data-nosnippet>1380</a>    <span class="comment">// Include the stable error kind in the message too: Binance-style clients
+<a href=#1381 id=1381 data-nosnippet>1381</a>    // classify terminal-order responses by the message text (for example
+<a href=#1382 id=1382 data-nosnippet>1382</a>    // `options_unknown_order` after a fill races an amend/cancel).
+<a href=#1383 id=1383 data-nosnippet>1383</a>    </span><span class="macro">format!</span>(<span class="string">"options rejected: {} ({kind})"</span>, code.as_str())
+<a href=#1384 id=1384 data-nosnippet>1384</a>}
+<a href=#1385 id=1385 data-nosnippet>1385</a>
+<a href=#1386 id=1386 data-nosnippet>1386</a><span class="kw">pub fn </span>option_error(code: OptionErrorCode) -&gt; ApiError {
+<a href=#1387 id=1387 data-nosnippet>1387</a>    <span class="kw">let </span>(status, kind) = option_error_status_and_kind(code);
+<a href=#1388 id=1388 data-nosnippet>1388</a>    ApiError::new(status, kind, option_error_message(code))
+<a href=#1389 id=1389 data-nosnippet>1389</a>}
+<a href=#1390 id=1390 data-nosnippet>1390</a>
+<a href=#1391 id=1391 data-nosnippet>1391</a><span class="kw">pub fn </span>parse_side(value: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Result</span>&lt;OptionSide, ApiError&gt; {
+<a href=#1392 id=1392 data-nosnippet>1392</a>    <span class="kw">match </span>value.to_ascii_uppercase().as_str() {
+<a href=#1393 id=1393 data-nosnippet>1393</a>        <span class="string">"BUY" </span>| <span class="string">"BID" </span>=&gt; <span class="prelude-val">Ok</span>(OptionSide::Buy),
+<a href=#1394 id=1394 data-nosnippet>1394</a>        <span class="string">"SELL" </span>| <span class="string">"ASK" </span>=&gt; <span class="prelude-val">Ok</span>(OptionSide::Sell),
+<a href=#1395 id=1395 data-nosnippet>1395</a>        other =&gt; <span class="prelude-val">Err</span>(ApiError::bad_request(<span class="macro">format!</span>(
+<a href=#1396 id=1396 data-nosnippet>1396</a>            <span class="string">"invalid side {other:?}; expected BUY or SELL"
+<a href=#1397 id=1397 data-nosnippet>1397</a>        </span>))),
+<a href=#1398 id=1398 data-nosnippet>1398</a>    }
+<a href=#1399 id=1399 data-nosnippet>1399</a>}
+<a href=#1400 id=1400 data-nosnippet>1400</a>
+<a href=#1401 id=1401 data-nosnippet>1401</a><span class="kw">pub fn </span>parse_margin_mode(value: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>str&gt;, _leverage: u32) -&gt; <span class="prelude-ty">Result</span>&lt;MarginMode, ApiError&gt; {
+<a href=#1402 id=1402 data-nosnippet>1402</a>    <span class="kw">match </span>value.map(str::to_ascii_uppercase).as_deref() {
+<a href=#1403 id=1403 data-nosnippet>1403</a>        <span class="prelude-val">None </span>| <span class="prelude-val">Some</span>(<span class="string">""</span>) | <span class="prelude-val">Some</span>(<span class="string">"MARGIN"</span>) | <span class="prelude-val">Some</span>(<span class="string">"STANDARD"</span>) | <span class="prelude-val">Some</span>(<span class="string">"CASH_SECURED"</span>) =&gt; {
+<a href=#1404 id=1404 data-nosnippet>1404</a>            <span class="prelude-val">Ok</span>(MarginMode::Standard)
+<a href=#1405 id=1405 data-nosnippet>1405</a>        }
+<a href=#1406 id=1406 data-nosnippet>1406</a>        <span class="prelude-val">Some</span>(<span class="string">"MARKET_MAKER"</span>) | <span class="prelude-val">Some</span>(<span class="string">"MM"</span>) =&gt; <span class="prelude-val">Ok</span>(MarginMode::MarketMaker),
+<a href=#1407 id=1407 data-nosnippet>1407</a>        <span class="prelude-val">Some</span>(other) =&gt; <span class="prelude-val">Err</span>(ApiError::bad_request(<span class="macro">format!</span>(
+<a href=#1408 id=1408 data-nosnippet>1408</a>            <span class="string">"invalid marginMode {other:?}; expected MARGIN or MARKET_MAKER"
+<a href=#1409 id=1409 data-nosnippet>1409</a>        </span>))),
+<a href=#1410 id=1410 data-nosnippet>1410</a>    }
+<a href=#1411 id=1411 data-nosnippet>1411</a>}
+<a href=#1412 id=1412 data-nosnippet>1412</a>
+<a href=#1413 id=1413 data-nosnippet>1413</a><span class="kw">pub fn </span>parse_tif(value: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>str&gt;, post_only: bool) -&gt; <span class="prelude-ty">Result</span>&lt;TimeInForce, ApiError&gt; {
+<a href=#1414 id=1414 data-nosnippet>1414</a>    <span class="kw">if </span>post_only {
+<a href=#1415 id=1415 data-nosnippet>1415</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(TimeInForce::Gtc);
+<a href=#1416 id=1416 data-nosnippet>1416</a>    }
+<a href=#1417 id=1417 data-nosnippet>1417</a>    <span class="kw">match </span>value.map(str::to_ascii_uppercase).as_deref() {
+<a href=#1418 id=1418 data-nosnippet>1418</a>        <span class="prelude-val">None </span>| <span class="prelude-val">Some</span>(<span class="string">""</span>) | <span class="prelude-val">Some</span>(<span class="string">"GTC"</span>) =&gt; <span class="prelude-val">Ok</span>(TimeInForce::Gtc),
+<a href=#1419 id=1419 data-nosnippet>1419</a>        <span class="prelude-val">Some</span>(<span class="string">"IOC"</span>) =&gt; <span class="prelude-val">Ok</span>(TimeInForce::Ioc),
+<a href=#1420 id=1420 data-nosnippet>1420</a>        <span class="prelude-val">Some</span>(<span class="string">"FOK"</span>) =&gt; <span class="prelude-val">Ok</span>(TimeInForce::Fok),
+<a href=#1421 id=1421 data-nosnippet>1421</a>        <span class="prelude-val">Some</span>(<span class="string">"GTX"</span>) =&gt; <span class="prelude-val">Ok</span>(TimeInForce::Gtc),
+<a href=#1422 id=1422 data-nosnippet>1422</a>        <span class="prelude-val">Some</span>(other) =&gt; <span class="prelude-val">Err</span>(ApiError::bad_request(<span class="macro">format!</span>(
+<a href=#1423 id=1423 data-nosnippet>1423</a>            <span class="string">"invalid timeInForce {other:?}; expected GTC, IOC, FOK or GTX"
+<a href=#1424 id=1424 data-nosnippet>1424</a>        </span>))),
+<a href=#1425 id=1425 data-nosnippet>1425</a>    }
+<a href=#1426 id=1426 data-nosnippet>1426</a>}
+<a href=#1427 id=1427 data-nosnippet>1427</a>
+<a href=#1428 id=1428 data-nosnippet>1428</a><span class="kw">pub fn </span>now_ms() -&gt; u64 {
+<a href=#1429 id=1429 data-nosnippet>1429</a>    SystemTime::now()
+<a href=#1430 id=1430 data-nosnippet>1430</a>        .duration_since(UNIX_EPOCH)
+<a href=#1431 id=1431 data-nosnippet>1431</a>        .map_or(<span class="number">0</span>, |duration| duration.as_millis() <span class="kw">as </span>u64)
+<a href=#1432 id=1432 data-nosnippet>1432</a>}
+<a href=#1433 id=1433 data-nosnippet>1433</a>
+<a href=#1434 id=1434 data-nosnippet>1434</a><span class="doccomment">/// Binance option symbol `BASE-YYMMDD-STRIKE-C|P`.
+<a href=#1435 id=1435 data-nosnippet>1435</a></span><span class="kw">pub fn </span>option_api_symbol(underlying: <span class="kw-2">&amp;</span>str, spec: <span class="kw-2">&amp;</span>OptionContractSpec) -&gt; String {
+<a href=#1436 id=1436 data-nosnippet>1436</a>    option_symbol_parts(underlying, spec.expiry_ts, spec.strike, spec.right)
+<a href=#1437 id=1437 data-nosnippet>1437</a>}
+<a href=#1438 id=1438 data-nosnippet>1438</a>
+<a href=#1439 id=1439 data-nosnippet>1439</a><span class="doccomment">/// Symbol from the fields a chain row carries (no full contract needed).
+<a href=#1440 id=1440 data-nosnippet>1440</a></span><span class="kw">pub fn </span>option_symbol_parts(
+<a href=#1441 id=1441 data-nosnippet>1441</a>    underlying: <span class="kw-2">&amp;</span>str,
+<a href=#1442 id=1442 data-nosnippet>1442</a>    expiry_ts: u64,
+<a href=#1443 id=1443 data-nosnippet>1443</a>    strike: Fixed,
+<a href=#1444 id=1444 data-nosnippet>1444</a>    right: OptionRight,
+<a href=#1445 id=1445 data-nosnippet>1445</a>) -&gt; String {
+<a href=#1446 id=1446 data-nosnippet>1446</a>    <span class="kw">let </span>base = underlying_base(underlying);
+<a href=#1447 id=1447 data-nosnippet>1447</a>    <span class="kw">let </span>expiry = yymmdd(expiry_ts);
+<a href=#1448 id=1448 data-nosnippet>1448</a>    <span class="kw">let </span>strike = strike_text(strike);
+<a href=#1449 id=1449 data-nosnippet>1449</a>    <span class="kw">let </span>right = <span class="kw">match </span>right {
+<a href=#1450 id=1450 data-nosnippet>1450</a>        OptionRight::Call =&gt; <span class="string">"C"</span>,
+<a href=#1451 id=1451 data-nosnippet>1451</a>        OptionRight::Put =&gt; <span class="string">"P"</span>,
+<a href=#1452 id=1452 data-nosnippet>1452</a>    };
+<a href=#1453 id=1453 data-nosnippet>1453</a>    <span class="macro">format!</span>(<span class="string">"{base}-{expiry}-{strike}-{right}"</span>)
+<a href=#1454 id=1454 data-nosnippet>1454</a>}
+<a href=#1455 id=1455 data-nosnippet>1455</a>
+<a href=#1456 id=1456 data-nosnippet>1456</a><span class="doccomment">/// Contract family group name (`QQQ-261225`) used by the target catalog.
+<a href=#1457 id=1457 data-nosnippet>1457</a></span><span class="kw">pub fn </span>option_group(underlying: <span class="kw-2">&amp;</span>str, expiry_ts: u64) -&gt; String {
+<a href=#1458 id=1458 data-nosnippet>1458</a>    <span class="macro">format!</span>(<span class="string">"{}-{}"</span>, underlying_base(underlying), yymmdd(expiry_ts))
+<a href=#1459 id=1459 data-nosnippet>1459</a>}
+<a href=#1460 id=1460 data-nosnippet>1460</a>
+<a href=#1461 id=1461 data-nosnippet>1461</a><span class="doccomment">/// The underlying base code (`QQQ` for `QQQUSD`, `QQQ`, or `qqq/usd`).
+<a href=#1462 id=1462 data-nosnippet>1462</a></span><span class="kw">pub fn </span>underlying_base(value: <span class="kw-2">&amp;</span>str) -&gt; String {
+<a href=#1463 id=1463 data-nosnippet>1463</a>    <span class="kw">let </span>compact: String = value
+<a href=#1464 id=1464 data-nosnippet>1464</a>        .chars()
+<a href=#1465 id=1465 data-nosnippet>1465</a>        .filter(|character| character.is_ascii_alphanumeric())
+<a href=#1466 id=1466 data-nosnippet>1466</a>        .collect::&lt;String&gt;()
+<a href=#1467 id=1467 data-nosnippet>1467</a>        .to_ascii_uppercase();
+<a href=#1468 id=1468 data-nosnippet>1468</a>    <span class="kw">for </span>suffix <span class="kw">in </span>[<span class="string">"USDT"</span>, <span class="string">"USDC"</span>, <span class="string">"USD"</span>] {
+<a href=#1469 id=1469 data-nosnippet>1469</a>        <span class="kw">if </span>compact.len() &gt; suffix.len() &amp;&amp; compact.ends_with(suffix) {
+<a href=#1470 id=1470 data-nosnippet>1470</a>            <span class="kw">return </span>compact[..compact.len() - suffix.len()].to_string();
+<a href=#1471 id=1471 data-nosnippet>1471</a>        }
+<a href=#1472 id=1472 data-nosnippet>1472</a>    }
+<a href=#1473 id=1473 data-nosnippet>1473</a>    compact
+<a href=#1474 id=1474 data-nosnippet>1474</a>}
+<a href=#1475 id=1475 data-nosnippet>1475</a>
+<a href=#1476 id=1476 data-nosnippet>1476</a><span class="doccomment">/// Binance `underlying` field (`QQQUSD` for the QQQ/USD reference).
+<a href=#1477 id=1477 data-nosnippet>1477</a></span><span class="kw">pub fn </span>api_underlying(value: <span class="kw-2">&amp;</span>str) -&gt; String {
+<a href=#1478 id=1478 data-nosnippet>1478</a>    <span class="kw">let </span>compact: String = value
+<a href=#1479 id=1479 data-nosnippet>1479</a>        .chars()
+<a href=#1480 id=1480 data-nosnippet>1480</a>        .filter(|character| character.is_ascii_alphanumeric())
+<a href=#1481 id=1481 data-nosnippet>1481</a>        .collect::&lt;String&gt;()
+<a href=#1482 id=1482 data-nosnippet>1482</a>        .to_ascii_uppercase();
+<a href=#1483 id=1483 data-nosnippet>1483</a>    <span class="kw">if </span>compact.ends_with(<span class="string">"USD"</span>) || compact.ends_with(<span class="string">"USDT"</span>) || compact.ends_with(<span class="string">"USDC"</span>) {
+<a href=#1484 id=1484 data-nosnippet>1484</a>        compact
+<a href=#1485 id=1485 data-nosnippet>1485</a>    } <span class="kw">else </span>{
+<a href=#1486 id=1486 data-nosnippet>1486</a>        <span class="macro">format!</span>(<span class="string">"{compact}USD"</span>)
+<a href=#1487 id=1487 data-nosnippet>1487</a>    }
+<a href=#1488 id=1488 data-nosnippet>1488</a>}
+<a href=#1489 id=1489 data-nosnippet>1489</a>
+<a href=#1490 id=1490 data-nosnippet>1490</a><span class="doccomment">/// Parse `BASE-YYMMDD-STRIKE-C|P` and verify it against a replicated contract.
+<a href=#1491 id=1491 data-nosnippet>1491</a></span><span class="kw">pub fn </span>parse_option_symbol(
+<a href=#1492 id=1492 data-nosnippet>1492</a>    symbol: <span class="kw-2">&amp;</span>str,
+<a href=#1493 id=1493 data-nosnippet>1493</a>    underlying: <span class="kw-2">&amp;</span>str,
+<a href=#1494 id=1494 data-nosnippet>1494</a>    spec: <span class="kw-2">&amp;</span>OptionContractSpec,
+<a href=#1495 id=1495 data-nosnippet>1495</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(), ApiError&gt; {
+<a href=#1496 id=1496 data-nosnippet>1496</a>    <span class="kw">let </span>expected = option_api_symbol(underlying, spec);
+<a href=#1497 id=1497 data-nosnippet>1497</a>    <span class="kw">if </span>symbol.eq_ignore_ascii_case(<span class="kw-2">&amp;</span>expected) {
+<a href=#1498 id=1498 data-nosnippet>1498</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(());
+<a href=#1499 id=1499 data-nosnippet>1499</a>    }
+<a href=#1500 id=1500 data-nosnippet>1500</a>    <span class="kw">let </span><span class="kw-2">mut </span>parts = symbol.split(<span class="string">'-'</span>);
+<a href=#1501 id=1501 data-nosnippet>1501</a>    <span class="kw">let </span>(<span class="prelude-val">Some</span>(base), <span class="prelude-val">Some</span>(_date), <span class="prelude-val">Some</span>(_strike), <span class="prelude-val">Some</span>(right), <span class="prelude-val">None</span>) = (
+<a href=#1502 id=1502 data-nosnippet>1502</a>        parts.next(),
+<a href=#1503 id=1503 data-nosnippet>1503</a>        parts.next(),
+<a href=#1504 id=1504 data-nosnippet>1504</a>        parts.next(),
+<a href=#1505 id=1505 data-nosnippet>1505</a>        parts.next(),
+<a href=#1506 id=1506 data-nosnippet>1506</a>        parts.next(),
+<a href=#1507 id=1507 data-nosnippet>1507</a>    ) <span class="kw">else </span>{
+<a href=#1508 id=1508 data-nosnippet>1508</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(ApiError::bad_request(<span class="macro">format!</span>(
+<a href=#1509 id=1509 data-nosnippet>1509</a>            <span class="string">"invalid option symbol {symbol:?}"
+<a href=#1510 id=1510 data-nosnippet>1510</a>        </span>)));
+<a href=#1511 id=1511 data-nosnippet>1511</a>    };
+<a href=#1512 id=1512 data-nosnippet>1512</a>    <span class="kw">if </span>!base.eq_ignore_ascii_case(<span class="kw-2">&amp;</span>underlying_base(underlying)) {
+<a href=#1513 id=1513 data-nosnippet>1513</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(ApiError::bad_request(<span class="macro">format!</span>(
+<a href=#1514 id=1514 data-nosnippet>1514</a>            <span class="string">"unknown underlying in symbol {symbol:?}"
+<a href=#1515 id=1515 data-nosnippet>1515</a>        </span>)));
+<a href=#1516 id=1516 data-nosnippet>1516</a>    }
+<a href=#1517 id=1517 data-nosnippet>1517</a>    <span class="kw">let </span>right = <span class="kw">match </span>right.to_ascii_uppercase().as_str() {
+<a href=#1518 id=1518 data-nosnippet>1518</a>        <span class="string">"C" </span>| <span class="string">"CALL" </span>=&gt; <span class="string">"C"</span>,
+<a href=#1519 id=1519 data-nosnippet>1519</a>        <span class="string">"P" </span>| <span class="string">"PUT" </span>=&gt; <span class="string">"P"</span>,
+<a href=#1520 id=1520 data-nosnippet>1520</a>        <span class="kw">_ </span>=&gt; {
+<a href=#1521 id=1521 data-nosnippet>1521</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(ApiError::bad_request(<span class="macro">format!</span>(
+<a href=#1522 id=1522 data-nosnippet>1522</a>                <span class="string">"invalid option right in symbol {symbol:?}"
+<a href=#1523 id=1523 data-nosnippet>1523</a>            </span>)));
+<a href=#1524 id=1524 data-nosnippet>1524</a>        }
+<a href=#1525 id=1525 data-nosnippet>1525</a>    };
+<a href=#1526 id=1526 data-nosnippet>1526</a>    <span class="kw">let </span>expected_right = <span class="kw">match </span>spec.right {
+<a href=#1527 id=1527 data-nosnippet>1527</a>        OptionRight::Call =&gt; <span class="string">"C"</span>,
+<a href=#1528 id=1528 data-nosnippet>1528</a>        OptionRight::Put =&gt; <span class="string">"P"</span>,
+<a href=#1529 id=1529 data-nosnippet>1529</a>    };
+<a href=#1530 id=1530 data-nosnippet>1530</a>    <span class="kw">if </span>right != expected_right {
+<a href=#1531 id=1531 data-nosnippet>1531</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(ApiError::bad_request(<span class="macro">format!</span>(
+<a href=#1532 id=1532 data-nosnippet>1532</a>            <span class="string">"symbol {symbol:?} does not match contract right"
+<a href=#1533 id=1533 data-nosnippet>1533</a>        </span>)));
+<a href=#1534 id=1534 data-nosnippet>1534</a>    }
+<a href=#1535 id=1535 data-nosnippet>1535</a>    <span class="prelude-val">Ok</span>(())
+<a href=#1536 id=1536 data-nosnippet>1536</a>}
+<a href=#1537 id=1537 data-nosnippet>1537</a>
+<a href=#1538 id=1538 data-nosnippet>1538</a><span class="doccomment">/// Binance-shaped lifecycle status for a ledger intent. `PENDING_CANCEL` and
+<a href=#1539 id=1539 data-nosnippet>1539</a>/// `PENDING_AMEND` take precedence while the order is still live.
+<a href=#1540 id=1540 data-nosnippet>1540</a></span><span class="kw">pub fn </span>binance_lifecycle_status(
+<a href=#1541 id=1541 data-nosnippet>1541</a>    state: OrderState,
+<a href=#1542 id=1542 data-nosnippet>1542</a>    cancel_pending: bool,
+<a href=#1543 id=1543 data-nosnippet>1543</a>    pending_amend: bool,
+<a href=#1544 id=1544 data-nosnippet>1544</a>) -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str {
+<a href=#1545 id=1545 data-nosnippet>1545</a>    <span class="kw">if </span>!state.is_terminal() {
+<a href=#1546 id=1546 data-nosnippet>1546</a>        <span class="kw">if </span>cancel_pending {
+<a href=#1547 id=1547 data-nosnippet>1547</a>            <span class="kw">return </span><span class="string">"PENDING_CANCEL"</span>;
+<a href=#1548 id=1548 data-nosnippet>1548</a>        }
+<a href=#1549 id=1549 data-nosnippet>1549</a>        <span class="kw">if </span>pending_amend {
+<a href=#1550 id=1550 data-nosnippet>1550</a>            <span class="kw">return </span><span class="string">"PENDING_AMEND"</span>;
+<a href=#1551 id=1551 data-nosnippet>1551</a>        }
+<a href=#1552 id=1552 data-nosnippet>1552</a>    }
+<a href=#1553 id=1553 data-nosnippet>1553</a>    binance_order_status(state)
+<a href=#1554 id=1554 data-nosnippet>1554</a>}
+<a href=#1555 id=1555 data-nosnippet>1555</a>
+<a href=#1556 id=1556 data-nosnippet>1556</a><span class="doccomment">/// Explicit lifecycle enum shared with the BFF (`#63b`).
+<a href=#1557 id=1557 data-nosnippet>1557</a></span><span class="kw">pub fn </span>binance_order_status(state: OrderState) -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str {
+<a href=#1558 id=1558 data-nosnippet>1558</a>    <span class="kw">match </span>state {
+<a href=#1559 id=1559 data-nosnippet>1559</a>        OrderState::PendingSubmit =&gt; <span class="string">"PENDING_NEW"</span>,
+<a href=#1560 id=1560 data-nosnippet>1560</a>        OrderState::Open =&gt; <span class="string">"NEW"</span>,
+<a href=#1561 id=1561 data-nosnippet>1561</a>        OrderState::PartiallyFilled =&gt; <span class="string">"PARTIALLY_FILLED"</span>,
+<a href=#1562 id=1562 data-nosnippet>1562</a>        OrderState::Filled =&gt; <span class="string">"FILLED"</span>,
+<a href=#1563 id=1563 data-nosnippet>1563</a>        OrderState::Cancelled =&gt; <span class="string">"CANCELED"</span>,
+<a href=#1564 id=1564 data-nosnippet>1564</a>        OrderState::Rejected =&gt; <span class="string">"REJECTED"</span>,
+<a href=#1565 id=1565 data-nosnippet>1565</a>        OrderState::Expired =&gt; <span class="string">"EXPIRED"</span>,
+<a href=#1566 id=1566 data-nosnippet>1566</a>        OrderState::Unknown =&gt; <span class="string">"PENDING_NEW"</span>,
+<a href=#1567 id=1567 data-nosnippet>1567</a>    }
+<a href=#1568 id=1568 data-nosnippet>1568</a>}
+<a href=#1569 id=1569 data-nosnippet>1569</a>
+<a href=#1570 id=1570 data-nosnippet>1570</a><span class="kw">pub fn </span>binance_order_side(side: OptionSide) -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str {
+<a href=#1571 id=1571 data-nosnippet>1571</a>    <span class="kw">match </span>side {
+<a href=#1572 id=1572 data-nosnippet>1572</a>        OptionSide::Buy =&gt; <span class="string">"BUY"</span>,
+<a href=#1573 id=1573 data-nosnippet>1573</a>        OptionSide::Sell =&gt; <span class="string">"SELL"</span>,
+<a href=#1574 id=1574 data-nosnippet>1574</a>    }
+<a href=#1575 id=1575 data-nosnippet>1575</a>}
+<a href=#1576 id=1576 data-nosnippet>1576</a>
+<a href=#1577 id=1577 data-nosnippet>1577</a><span class="kw">pub fn </span>strike_text(strike: Fixed) -&gt; String {
+<a href=#1578 id=1578 data-nosnippet>1578</a>    strike.to_string()
+<a href=#1579 id=1579 data-nosnippet>1579</a>}
+<a href=#1580 id=1580 data-nosnippet>1580</a>
+<a href=#1581 id=1581 data-nosnippet>1581</a><span class="doccomment">/// Convert Unix milliseconds to `YYMMDD` (UTC).
+<a href=#1582 id=1582 data-nosnippet>1582</a></span><span class="kw">pub fn </span>yymmdd(ts_ms: u64) -&gt; String {
+<a href=#1583 id=1583 data-nosnippet>1583</a>    <span class="kw">let </span>(year, month, day) = civil_from_days((ts_ms / <span class="number">86_400_000</span>) <span class="kw">as </span>i64);
+<a href=#1584 id=1584 data-nosnippet>1584</a>    <span class="macro">format!</span>(<span class="string">"{:02}{:02}{:02}"</span>, year % <span class="number">100</span>, month, day)
+<a href=#1585 id=1585 data-nosnippet>1585</a>}
+<a href=#1586 id=1586 data-nosnippet>1586</a>
+<a href=#1587 id=1587 data-nosnippet>1587</a><span class="doccomment">/// Howard Hinnant's days-from-civil inverse, valid for the Unix epoch range.
+<a href=#1588 id=1588 data-nosnippet>1588</a></span><span class="kw">fn </span>civil_from_days(days: i64) -&gt; (i64, u32, u32) {
+<a href=#1589 id=1589 data-nosnippet>1589</a>    <span class="kw">let </span>z = days + <span class="number">719_468</span>;
+<a href=#1590 id=1590 data-nosnippet>1590</a>    <span class="kw">let </span>era = <span class="kw">if </span>z &gt;= <span class="number">0 </span>{ z } <span class="kw">else </span>{ z - <span class="number">146_096 </span>} / <span class="number">146_097</span>;
+<a href=#1591 id=1591 data-nosnippet>1591</a>    <span class="kw">let </span>doe = z - era * <span class="number">146_097</span>;
+<a href=#1592 id=1592 data-nosnippet>1592</a>    <span class="kw">let </span>yoe = (doe - doe / <span class="number">1_460 </span>+ doe / <span class="number">36_524 </span>- doe / <span class="number">146_096</span>) / <span class="number">365</span>;
+<a href=#1593 id=1593 data-nosnippet>1593</a>    <span class="kw">let </span>y = yoe + era * <span class="number">400</span>;
+<a href=#1594 id=1594 data-nosnippet>1594</a>    <span class="kw">let </span>doy = doe - (<span class="number">365 </span>* yoe + yoe / <span class="number">4 </span>- yoe / <span class="number">100</span>);
+<a href=#1595 id=1595 data-nosnippet>1595</a>    <span class="kw">let </span>mp = (<span class="number">5 </span>* doy + <span class="number">2</span>) / <span class="number">153</span>;
+<a href=#1596 id=1596 data-nosnippet>1596</a>    <span class="kw">let </span>d = doy - (<span class="number">153 </span>* mp + <span class="number">2</span>) / <span class="number">5 </span>+ <span class="number">1</span>;
+<a href=#1597 id=1597 data-nosnippet>1597</a>    <span class="kw">let </span>m = mp + <span class="kw">if </span>mp &lt; <span class="number">10 </span>{ <span class="number">3 </span>} <span class="kw">else </span>{ -<span class="number">9 </span>};
+<a href=#1598 id=1598 data-nosnippet>1598</a>    (<span class="kw">if </span>m &lt;= <span class="number">2 </span>{ y + <span class="number">1 </span>} <span class="kw">else </span>{ y }, m <span class="kw">as </span>u32, d <span class="kw">as </span>u32)
+<a href=#1599 id=1599 data-nosnippet>1599</a>}
+<a href=#1600 id=1600 data-nosnippet>1600</a>
+<a href=#1601 id=1601 data-nosnippet>1601</a><span class="attr">#[cfg(test)]
+<a href=#1602 id=1602 data-nosnippet>1602</a></span><span class="kw">mod </span>tests {
+<a href=#1603 id=1603 data-nosnippet>1603</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#1604 id=1604 data-nosnippet>1604</a>    <span class="kw">use </span>matchengine_options_ledger::types::ExerciseStyle;
+<a href=#1605 id=1605 data-nosnippet>1605</a>    <span class="kw">use </span>matchengine_options_ledger::types::SettlementStyle;
+<a href=#1606 id=1606 data-nosnippet>1606</a>
+<a href=#1607 id=1607 data-nosnippet>1607</a>    <span class="kw">fn </span>spec(right: OptionRight) -&gt; OptionContractSpec {
+<a href=#1608 id=1608 data-nosnippet>1608</a>        OptionContractSpec {
+<a href=#1609 id=1609 data-nosnippet>1609</a>            contract_id: <span class="number">7</span>,
+<a href=#1610 id=1610 data-nosnippet>1610</a>            target: <span class="number">1</span>,
+<a href=#1611 id=1611 data-nosnippet>1611</a>            symbol_id: <span class="number">1</span>,
+<a href=#1612 id=1612 data-nosnippet>1612</a>            underlying_id: <span class="number">1</span>,
+<a href=#1613 id=1613 data-nosnippet>1613</a>            contract_multiplier: Fixed::from_units(<span class="number">100</span>),
+<a href=#1614 id=1614 data-nosnippet>1614</a>            quote_asset: <span class="number">2</span>,
+<a href=#1615 id=1615 data-nosnippet>1615</a>            settlement_asset: <span class="number">2</span>,
+<a href=#1616 id=1616 data-nosnippet>1616</a>            premium_asset: <span class="number">2</span>,
+<a href=#1617 id=1617 data-nosnippet>1617</a>            <span class="comment">// 2026-12-25T00:00:00Z
+<a href=#1618 id=1618 data-nosnippet>1618</a>            </span>expiry_ts: <span class="number">1_798_156_800_000</span>,
+<a href=#1619 id=1619 data-nosnippet>1619</a>            last_trade_ts: <span class="number">1_798_070_400_000</span>,
+<a href=#1620 id=1620 data-nosnippet>1620</a>            settlement_ts: <span class="number">1_798_243_200_000</span>,
+<a href=#1621 id=1621 data-nosnippet>1621</a>            strike: Fixed::from_units(<span class="number">500</span>),
+<a href=#1622 id=1622 data-nosnippet>1622</a>            right,
+<a href=#1623 id=1623 data-nosnippet>1623</a>            exercise_style: ExerciseStyle::European,
+<a href=#1624 id=1624 data-nosnippet>1624</a>            settlement_style: SettlementStyle::Cash,
+<a href=#1625 id=1625 data-nosnippet>1625</a>            price_tick: Fixed::from_units(<span class="number">1</span>) / Fixed::from_units(<span class="number">100</span>),
+<a href=#1626 id=1626 data-nosnippet>1626</a>            qty_step: Fixed::from_units(<span class="number">1</span>),
+<a href=#1627 id=1627 data-nosnippet>1627</a>            min_order: Fixed::from_units(<span class="number">1</span>),
+<a href=#1628 id=1628 data-nosnippet>1628</a>            max_order: Fixed::from_units(<span class="number">1_000</span>),
+<a href=#1629 id=1629 data-nosnippet>1629</a>            max_position: Fixed::from_units(<span class="number">1_000</span>),
+<a href=#1630 id=1630 data-nosnippet>1630</a>            max_exercise: Fixed::from_units(<span class="number">1_000</span>),
+<a href=#1631 id=1631 data-nosnippet>1631</a>            status: ContractStatus::Trading,
+<a href=#1632 id=1632 data-nosnippet>1632</a>            auto_exercise: <span class="bool-val">true</span>,
+<a href=#1633 id=1633 data-nosnippet>1633</a>            price_band_bps: <span class="number">500</span>,
+<a href=#1634 id=1634 data-nosnippet>1634</a>            max_leverage: <span class="number">5</span>,
+<a href=#1635 id=1635 data-nosnippet>1635</a>            margin_tiers: Vec::new(),
+<a href=#1636 id=1636 data-nosnippet>1636</a>            maker_fee_rate: Fixed::ZERO,
+<a href=#1637 id=1637 data-nosnippet>1637</a>            taker_fee_rate: Fixed::ZERO,
+<a href=#1638 id=1638 data-nosnippet>1638</a>            exercise_fee_rate: Fixed::ZERO,
+<a href=#1639 id=1639 data-nosnippet>1639</a>            settlement_fee_rate: Fixed::ZERO,
+<a href=#1640 id=1640 data-nosnippet>1640</a>            insurance_pool: <span class="number">1</span>,
+<a href=#1641 id=1641 data-nosnippet>1641</a>        }
+<a href=#1642 id=1642 data-nosnippet>1642</a>    }
+<a href=#1643 id=1643 data-nosnippet>1643</a>
+<a href=#1644 id=1644 data-nosnippet>1644</a>    <span class="attr">#[test]
+<a href=#1645 id=1645 data-nosnippet>1645</a>    </span><span class="kw">fn </span>option_symbols_match_the_binance_shape() {
+<a href=#1646 id=1646 data-nosnippet>1646</a>        <span class="kw">let </span>call = spec(OptionRight::Call);
+<a href=#1647 id=1647 data-nosnippet>1647</a>        <span class="macro">assert_eq!</span>(<span class="string">"QQQ-261225-500-C"</span>, option_api_symbol(<span class="string">"QQQUSD"</span>, <span class="kw-2">&amp;</span>call));
+<a href=#1648 id=1648 data-nosnippet>1648</a>        <span class="macro">assert_eq!</span>(<span class="string">"QQQ-261225-500-C"</span>, option_api_symbol(<span class="string">"qqq"</span>, <span class="kw-2">&amp;</span>call));
+<a href=#1649 id=1649 data-nosnippet>1649</a>        parse_option_symbol(<span class="string">"QQQ-261225-500-C"</span>, <span class="string">"QQQUSD"</span>, <span class="kw-2">&amp;</span>call).unwrap();
+<a href=#1650 id=1650 data-nosnippet>1650</a>        parse_option_symbol(<span class="string">"qqq-261225-500-c"</span>, <span class="string">"QQQ"</span>, <span class="kw-2">&amp;</span>call).unwrap();
+<a href=#1651 id=1651 data-nosnippet>1651</a>        <span class="kw">let </span>put = spec(OptionRight::Put);
+<a href=#1652 id=1652 data-nosnippet>1652</a>        <span class="macro">assert_eq!</span>(<span class="string">"QQQ-261225-500-P"</span>, option_api_symbol(<span class="string">"QQQ"</span>, <span class="kw-2">&amp;</span>put));
+<a href=#1653 id=1653 data-nosnippet>1653</a>        <span class="macro">assert!</span>(parse_option_symbol(<span class="string">"QQQ-261225-500-C"</span>, <span class="string">"QQQ"</span>, <span class="kw-2">&amp;</span>put).is_err());
+<a href=#1654 id=1654 data-nosnippet>1654</a>        <span class="macro">assert!</span>(parse_option_symbol(<span class="string">"SPY-261225-500-P"</span>, <span class="string">"QQQ"</span>, <span class="kw-2">&amp;</span>put).is_err());
+<a href=#1655 id=1655 data-nosnippet>1655</a>        <span class="macro">assert!</span>(parse_option_symbol(<span class="string">"not-a-symbol"</span>, <span class="string">"QQQ"</span>, <span class="kw-2">&amp;</span>put).is_err());
+<a href=#1656 id=1656 data-nosnippet>1656</a>    }
+<a href=#1657 id=1657 data-nosnippet>1657</a>
+<a href=#1658 id=1658 data-nosnippet>1658</a>    <span class="attr">#[test]
+<a href=#1659 id=1659 data-nosnippet>1659</a>    </span><span class="kw">fn </span>underlying_and_status_helpers_are_stable() {
+<a href=#1660 id=1660 data-nosnippet>1660</a>        <span class="macro">assert_eq!</span>(<span class="string">"QQQ"</span>, underlying_base(<span class="string">"QQQUSD"</span>));
+<a href=#1661 id=1661 data-nosnippet>1661</a>        <span class="macro">assert_eq!</span>(<span class="string">"QQQ"</span>, underlying_base(<span class="string">"qqq/usd"</span>));
+<a href=#1662 id=1662 data-nosnippet>1662</a>        <span class="macro">assert_eq!</span>(<span class="string">"BTC"</span>, underlying_base(<span class="string">"BTCUSDT"</span>));
+<a href=#1663 id=1663 data-nosnippet>1663</a>        <span class="macro">assert_eq!</span>(<span class="string">"QQQUSD"</span>, api_underlying(<span class="string">"QQQ"</span>));
+<a href=#1664 id=1664 data-nosnippet>1664</a>        <span class="macro">assert_eq!</span>(<span class="string">"BTCUSDT"</span>, api_underlying(<span class="string">"btc/usdt"</span>));
+<a href=#1665 id=1665 data-nosnippet>1665</a>        <span class="macro">assert_eq!</span>(
+<a href=#1666 id=1666 data-nosnippet>1666</a>            <span class="string">"PENDING_NEW"</span>,
+<a href=#1667 id=1667 data-nosnippet>1667</a>            binance_order_status(OrderState::PendingSubmit)
+<a href=#1668 id=1668 data-nosnippet>1668</a>        );
+<a href=#1669 id=1669 data-nosnippet>1669</a>        <span class="macro">assert_eq!</span>(<span class="string">"NEW"</span>, binance_order_status(OrderState::Open));
+<a href=#1670 id=1670 data-nosnippet>1670</a>        <span class="macro">assert_eq!</span>(
+<a href=#1671 id=1671 data-nosnippet>1671</a>            <span class="string">"PARTIALLY_FILLED"</span>,
+<a href=#1672 id=1672 data-nosnippet>1672</a>            binance_order_status(OrderState::PartiallyFilled)
+<a href=#1673 id=1673 data-nosnippet>1673</a>        );
+<a href=#1674 id=1674 data-nosnippet>1674</a>        <span class="macro">assert_eq!</span>(<span class="string">"FILLED"</span>, binance_order_status(OrderState::Filled));
+<a href=#1675 id=1675 data-nosnippet>1675</a>        <span class="macro">assert_eq!</span>(<span class="string">"CANCELED"</span>, binance_order_status(OrderState::Cancelled));
+<a href=#1676 id=1676 data-nosnippet>1676</a>        <span class="macro">assert_eq!</span>(<span class="string">"REJECTED"</span>, binance_order_status(OrderState::Rejected));
+<a href=#1677 id=1677 data-nosnippet>1677</a>        <span class="macro">assert_eq!</span>(<span class="string">"EXPIRED"</span>, binance_order_status(OrderState::Expired));
+<a href=#1678 id=1678 data-nosnippet>1678</a>        <span class="macro">assert_eq!</span>(
+<a href=#1679 id=1679 data-nosnippet>1679</a>            <span class="string">"PENDING_CANCEL"</span>,
+<a href=#1680 id=1680 data-nosnippet>1680</a>            binance_lifecycle_status(OrderState::Open, <span class="bool-val">true</span>, <span class="bool-val">false</span>)
+<a href=#1681 id=1681 data-nosnippet>1681</a>        );
+<a href=#1682 id=1682 data-nosnippet>1682</a>        <span class="macro">assert_eq!</span>(
+<a href=#1683 id=1683 data-nosnippet>1683</a>            <span class="string">"PENDING_AMEND"</span>,
+<a href=#1684 id=1684 data-nosnippet>1684</a>            binance_lifecycle_status(OrderState::Open, <span class="bool-val">false</span>, <span class="bool-val">true</span>)
+<a href=#1685 id=1685 data-nosnippet>1685</a>        );
+<a href=#1686 id=1686 data-nosnippet>1686</a>    }
+<a href=#1687 id=1687 data-nosnippet>1687</a>
+<a href=#1688 id=1688 data-nosnippet>1688</a>    <span class="attr">#[test]
+<a href=#1689 id=1689 data-nosnippet>1689</a>    </span><span class="kw">fn </span>api_inputs_validate_like_binance() {
+<a href=#1690 id=1690 data-nosnippet>1690</a>        <span class="macro">assert_eq!</span>(OptionSide::Buy, parse_side(<span class="string">"buy"</span>).unwrap());
+<a href=#1691 id=1691 data-nosnippet>1691</a>        <span class="macro">assert_eq!</span>(OptionSide::Sell, parse_side(<span class="string">"SELL"</span>).unwrap());
+<a href=#1692 id=1692 data-nosnippet>1692</a>        <span class="macro">assert!</span>(parse_side(<span class="string">"hold"</span>).is_err());
+<a href=#1693 id=1693 data-nosnippet>1693</a>        <span class="macro">assert_eq!</span>(MarginMode::Standard, parse_margin_mode(<span class="prelude-val">None</span>, <span class="number">5</span>).unwrap());
+<a href=#1694 id=1694 data-nosnippet>1694</a>        <span class="macro">assert_eq!</span>(
+<a href=#1695 id=1695 data-nosnippet>1695</a>            MarginMode::MarketMaker,
+<a href=#1696 id=1696 data-nosnippet>1696</a>            parse_margin_mode(<span class="prelude-val">Some</span>(<span class="string">"market_maker"</span>), <span class="number">8</span>).unwrap()
+<a href=#1697 id=1697 data-nosnippet>1697</a>        );
+<a href=#1698 id=1698 data-nosnippet>1698</a>        <span class="macro">assert!</span>(parse_margin_mode(<span class="prelude-val">Some</span>(<span class="string">"portfolio"</span>), <span class="number">5</span>).is_err());
+<a href=#1699 id=1699 data-nosnippet>1699</a>        <span class="macro">assert_eq!</span>(TimeInForce::Gtc, parse_tif(<span class="prelude-val">None</span>, <span class="bool-val">false</span>).unwrap());
+<a href=#1700 id=1700 data-nosnippet>1700</a>        <span class="macro">assert_eq!</span>(TimeInForce::Ioc, parse_tif(<span class="prelude-val">Some</span>(<span class="string">"ioc"</span>), <span class="bool-val">false</span>).unwrap());
+<a href=#1701 id=1701 data-nosnippet>1701</a>        <span class="macro">assert_eq!</span>(TimeInForce::Fok, parse_tif(<span class="prelude-val">Some</span>(<span class="string">"FOK"</span>), <span class="bool-val">false</span>).unwrap());
+<a href=#1702 id=1702 data-nosnippet>1702</a>        <span class="macro">assert_eq!</span>(TimeInForce::Gtc, parse_tif(<span class="prelude-val">Some</span>(<span class="string">"GTX"</span>), <span class="bool-val">false</span>).unwrap());
+<a href=#1703 id=1703 data-nosnippet>1703</a>        <span class="macro">assert_eq!</span>(TimeInForce::Gtc, parse_tif(<span class="prelude-val">Some</span>(<span class="string">"IOC"</span>), <span class="bool-val">true</span>).unwrap());
+<a href=#1704 id=1704 data-nosnippet>1704</a>        <span class="macro">assert!</span>(parse_tif(<span class="prelude-val">Some</span>(<span class="string">"DAY"</span>), <span class="bool-val">false</span>).is_err());
+<a href=#1705 id=1705 data-nosnippet>1705</a>    }
+<a href=#1706 id=1706 data-nosnippet>1706</a>
+<a href=#1707 id=1707 data-nosnippet>1707</a>    <span class="attr">#[test]
+<a href=#1708 id=1708 data-nosnippet>1708</a>    </span><span class="kw">fn </span>expiry_dates_convert_to_utc_yymmdd() {
+<a href=#1709 id=1709 data-nosnippet>1709</a>        <span class="macro">assert_eq!</span>(<span class="string">"261225"</span>, yymmdd(<span class="number">1_798_156_800_000</span>));
+<a href=#1710 id=1710 data-nosnippet>1710</a>        <span class="macro">assert_eq!</span>(<span class="string">"250121"</span>, yymmdd(<span class="number">1_737_417_600_000</span>));
+<a href=#1711 id=1711 data-nosnippet>1711</a>        <span class="macro">assert_eq!</span>(<span class="string">"700101"</span>, yymmdd(<span class="number">0</span>));
+<a href=#1712 id=1712 data-nosnippet>1712</a>        <span class="comment">// A leap day and the day after.
+<a href=#1713 id=1713 data-nosnippet>1713</a>        </span><span class="macro">assert_eq!</span>(<span class="string">"240229"</span>, yymmdd(<span class="number">1_709_164_800_000</span>));
+<a href=#1714 id=1714 data-nosnippet>1714</a>        <span class="macro">assert_eq!</span>(<span class="string">"240301"</span>, yymmdd(<span class="number">1_709_251_200_000</span>));
+<a href=#1715 id=1715 data-nosnippet>1715</a>    }
+<a href=#1716 id=1716 data-nosnippet>1716</a>
+<a href=#1717 id=1717 data-nosnippet>1717</a>    <span class="attr">#[test]
+<a href=#1718 id=1718 data-nosnippet>1718</a>    </span><span class="kw">fn </span>option_error_mapping_is_specific() {
+<a href=#1719 id=1719 data-nosnippet>1719</a>        <span class="kw">let </span>stale = option_error(OptionErrorCode::StaleRisk);
+<a href=#1720 id=1720 data-nosnippet>1720</a>        <span class="macro">assert_eq!</span>(StatusCode::BAD_REQUEST, stale.status);
+<a href=#1721 id=1721 data-nosnippet>1721</a>        <span class="macro">assert_eq!</span>(<span class="string">"options_stale_risk"</span>, stale.kind);
+<a href=#1722 id=1722 data-nosnippet>1722</a>        <span class="kw">let </span>missing = option_error(OptionErrorCode::RiskCheckpointMissing);
+<a href=#1723 id=1723 data-nosnippet>1723</a>        <span class="macro">assert_eq!</span>(<span class="string">"options_stale_risk"</span>, missing.kind);
+<a href=#1724 id=1724 data-nosnippet>1724</a>        <span class="kw">let </span>unknown = option_error(OptionErrorCode::UnknownOrder);
+<a href=#1725 id=1725 data-nosnippet>1725</a>        <span class="macro">assert_eq!</span>(<span class="string">"options_unknown_order"</span>, unknown.kind);
+<a href=#1726 id=1726 data-nosnippet>1726</a>        <span class="macro">assert!</span>(
+<a href=#1727 id=1727 data-nosnippet>1727</a>            unknown.message.contains(<span class="string">"options_unknown_order"</span>),
+<a href=#1728 id=1728 data-nosnippet>1728</a>            <span class="string">"{}"</span>,
+<a href=#1729 id=1729 data-nosnippet>1729</a>            unknown.message
+<a href=#1730 id=1730 data-nosnippet>1730</a>        );
+<a href=#1731 id=1731 data-nosnippet>1731</a>        <span class="kw">let </span>margin = option_error(OptionErrorCode::InsufficientCollateral);
+<a href=#1732 id=1732 data-nosnippet>1732</a>        <span class="macro">assert_eq!</span>(<span class="string">"options_insufficient_collateral"</span>, margin.kind);
+<a href=#1733 id=1733 data-nosnippet>1733</a>    }
+<a href=#1734 id=1734 data-nosnippet>1734</a>
+<a href=#1735 id=1735 data-nosnippet>1735</a>    <span class="attr">#[test]
+<a href=#1736 id=1736 data-nosnippet>1736</a>    </span><span class="kw">fn </span>option_error_codes_accept_variant_and_snake_case() {
+<a href=#1737 id=1737 data-nosnippet>1737</a>        <span class="macro">assert_eq!</span>(
+<a href=#1738 id=1738 data-nosnippet>1738</a>            <span class="prelude-val">Some</span>(OptionErrorCode::StaleRisk),
+<a href=#1739 id=1739 data-nosnippet>1739</a>            parse_option_error_code(<span class="string">"stale_risk"</span>)
+<a href=#1740 id=1740 data-nosnippet>1740</a>        );
+<a href=#1741 id=1741 data-nosnippet>1741</a>        <span class="macro">assert_eq!</span>(
+<a href=#1742 id=1742 data-nosnippet>1742</a>            <span class="prelude-val">Some</span>(OptionErrorCode::StaleRisk),
+<a href=#1743 id=1743 data-nosnippet>1743</a>            parse_option_error_code(<span class="string">"StaleRisk"</span>)
+<a href=#1744 id=1744 data-nosnippet>1744</a>        );
+<a href=#1745 id=1745 data-nosnippet>1745</a>        <span class="macro">assert_eq!</span>(
+<a href=#1746 id=1746 data-nosnippet>1746</a>            <span class="prelude-val">Some</span>(OptionErrorCode::InsufficientCollateral),
+<a href=#1747 id=1747 data-nosnippet>1747</a>            parse_option_error_code(<span class="string">"InsufficientCollateral"</span>)
+<a href=#1748 id=1748 data-nosnippet>1748</a>        );
+<a href=#1749 id=1749 data-nosnippet>1749</a>        <span class="macro">assert_eq!</span>(<span class="prelude-val">None</span>, parse_option_error_code(<span class="string">"not_an_error"</span>));
+<a href=#1750 id=1750 data-nosnippet>1750</a>    }
+<a href=#1751 id=1751 data-nosnippet>1751</a>
+<a href=#1752 id=1752 data-nosnippet>1752</a>    <span class="attr">#[tokio::test]
+<a href=#1753 id=1753 data-nosnippet>1753</a>    </span><span class="kw">async fn </span>target_phase_gate_blocks_new_risk_after_close_only() {
+<a href=#1754 id=1754 data-nosnippet>1754</a>        <span class="kw">for </span>(phase, allowed) <span class="kw">in </span>[
+<a href=#1755 id=1755 data-nosnippet>1755</a>            (<span class="string">""</span>, <span class="bool-val">true</span>),
+<a href=#1756 id=1756 data-nosnippet>1756</a>            (<span class="string">"trading"</span>, <span class="bool-val">true</span>),
+<a href=#1757 id=1757 data-nosnippet>1757</a>            (<span class="string">"listed"</span>, <span class="bool-val">true</span>),
+<a href=#1758 id=1758 data-nosnippet>1758</a>            (<span class="string">"ready"</span>, <span class="bool-val">true</span>),
+<a href=#1759 id=1759 data-nosnippet>1759</a>            (<span class="string">"feed_pending"</span>, <span class="bool-val">true</span>),
+<a href=#1760 id=1760 data-nosnippet>1760</a>            (<span class="string">"close_only"</span>, <span class="bool-val">false</span>),
+<a href=#1761 id=1761 data-nosnippet>1761</a>            (<span class="string">"expired"</span>, <span class="bool-val">false</span>),
+<a href=#1762 id=1762 data-nosnippet>1762</a>            (<span class="string">"settling"</span>, <span class="bool-val">false</span>),
+<a href=#1763 id=1763 data-nosnippet>1763</a>            (<span class="string">"settled"</span>, <span class="bool-val">false</span>),
+<a href=#1764 id=1764 data-nosnippet>1764</a>            (<span class="string">"delisted"</span>, <span class="bool-val">false</span>),
+<a href=#1765 id=1765 data-nosnippet>1765</a>        ] {
+<a href=#1766 id=1766 data-nosnippet>1766</a>            <span class="kw">let </span>enforcement =
+<a href=#1767 id=1767 data-nosnippet>1767</a>                OptionsEnforcement::new(<span class="string">"127.0.0.1:1"</span>, <span class="prelude-val">None</span>, <span class="number">1</span>, <span class="number">1</span>, phase.to_string()).unwrap();
+<a href=#1768 id=1768 data-nosnippet>1768</a>            <span class="macro">assert_eq!</span>(allowed, enforcement.target_accepts_new_risk(), <span class="string">"{phase}"</span>);
+<a href=#1769 id=1769 data-nosnippet>1769</a>        }
+<a href=#1770 id=1770 data-nosnippet>1770</a>    }
+<a href=#1771 id=1771 data-nosnippet>1771</a>
+<a href=#1772 id=1772 data-nosnippet>1772</a>    <span class="attr">#[test]
+<a href=#1773 id=1773 data-nosnippet>1773</a>    </span><span class="kw">fn </span>pricer_wire_shapes_decode() {
+<a href=#1774 id=1774 data-nosnippet>1774</a>        <span class="kw">let </span>chain: PricerChainPage = serde_json::from_value(<span class="macro">serde_json::json!</span>({
+<a href=#1775 id=1775 data-nosnippet>1775</a>            <span class="string">"chain"</span>: {<span class="string">"total"</span>: <span class="number">1</span>, <span class="string">"offset"</span>: <span class="number">0</span>, <span class="string">"limit"</span>: <span class="number">1</span>, <span class="string">"contracts"</span>: []}
+<a href=#1776 id=1776 data-nosnippet>1776</a>        }))
+<a href=#1777 id=1777 data-nosnippet>1777</a>        .unwrap();
+<a href=#1778 id=1778 data-nosnippet>1778</a>        <span class="macro">assert_eq!</span>(<span class="number">1</span>, chain.chain.total);
+<a href=#1779 id=1779 data-nosnippet>1779</a>        <span class="macro">assert_eq!</span>(<span class="number">0</span>, chain.chain.offset);
+<a href=#1780 id=1780 data-nosnippet>1780</a>        <span class="kw">let </span>mark: PricerMark = serde_json::from_value(<span class="macro">serde_json::json!</span>({
+<a href=#1781 id=1781 data-nosnippet>1781</a>            <span class="string">"underlyingPrice"</span>: <span class="string">"100"</span>,
+<a href=#1782 id=1782 data-nosnippet>1782</a>            <span class="string">"tsMs"</span>: <span class="number">7</span>,
+<a href=#1783 id=1783 data-nosnippet>1783</a>            <span class="string">"healthy"</span>: <span class="bool-val">true</span>,
+<a href=#1784 id=1784 data-nosnippet>1784</a>            <span class="string">"marks"</span>: []
+<a href=#1785 id=1785 data-nosnippet>1785</a>        }))
+<a href=#1786 id=1786 data-nosnippet>1786</a>        .unwrap();
+<a href=#1787 id=1787 data-nosnippet>1787</a>        <span class="macro">assert_eq!</span>(<span class="number">100.0</span>, mark.underlying_price.to_f64());
+<a href=#1788 id=1788 data-nosnippet>1788</a>        <span class="macro">assert_eq!</span>(<span class="number">7</span>, mark.ts_ms);
+<a href=#1789 id=1789 data-nosnippet>1789</a>    }
+<a href=#1790 id=1790 data-nosnippet>1790</a>}
+</code></pre></div></section></main></body></html>

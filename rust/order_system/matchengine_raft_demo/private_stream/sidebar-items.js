@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["EVENTS_LIMIT","FRAME_QUEUE","MAX_EVENTS_LIMIT"],"fn":["now_ms","options_stream_selected","route_stream","serve_desk_stream"],"struct":["PrivateStreamQuery","StreamContext","private_stream","unified_private_stream","unified_stream_alias"]};

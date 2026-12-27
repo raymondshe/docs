@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Public WebSocket API — Binance-style market streams — Matchengine Raft API</title>
+  <meta name="description" content="Matchengine Raft REST JSON, public WebSocket, private WebSocket and Binance-compatible API documentation.">
+  <meta name="theme-color" content="#05080f">
+  <style>
+:root {
+  --bg: #05080f;
+  --bg-2: #070d19;
+  --panel: rgba(13, 22, 38, .72);
+  --panel-strong: #0b1424;
+  --line: rgba(148, 163, 184, .16);
+  --line-strong: rgba(148, 163, 184, .3);
+  --text: #eef4fb;
+  --muted: #97a8c1;
+  --faint: #65758d;
+  --cyan: #22d3ee;
+  --teal: #2dd4bf;
+  --green: #34d399;
+  --green-soft: #86efac;
+  --amber: #fbbf24;
+  --orange: #fb923c;
+  --violet: #a78bfa;
+  --rose: #fb7185;
+  --grad: linear-gradient(120deg, #22d3ee 0%, #2dd4bf 42%, #86efac 100%);
+  --mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --shadow: 0 24px 80px rgba(0, 0, 0, .45);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(1000px 620px at 82% -8%, rgba(34, 211, 238, .11), transparent 62%),
+    radial-gradient(820px 560px at 2% 12%, rgba(52, 211, 153, .07), transparent 62%),
+    var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15.5px;
+  line-height: 1.68;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--cyan); text-decoration: none; }
+a:hover { text-decoration: underline; }
+img { max-width: 100%; height: auto; }
+code {
+  font-family: var(--mono);
+  font-size: .86em;
+  background: rgba(148, 163, 184, .1);
+  border: 1px solid rgba(148, 163, 184, .14);
+  padding: .1em .38em;
+  border-radius: 6px;
+  color: #cde9f5;
+}
+pre {
+  margin: 1.1rem 0;
+  padding: 16px 18px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #07101d;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025);
+}
+pre code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+  color: #d7e7f7;
+  font-size: .82rem;
+  line-height: 1.58;
+  white-space: pre;
+}
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(5, 8, 15, .84);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border-bottom: 1px solid var(--line);
+}
+.container { width: min(1180px, calc(100% - 48px)); margin: 0 auto; }
+.nav { display: flex; align-items: center; gap: 18px; min-height: 64px; padding: 10px 0; flex-wrap: wrap; }
+.brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 750; color: var(--text); white-space: nowrap; letter-spacing: -.02em; }
+.brand:hover { text-decoration: none; }
+.brand-mark {
+  width: 29px; height: 29px; border-radius: 9px; display: grid; place-items: center;
+  background: linear-gradient(135deg, rgba(34,211,238,.22), rgba(52,211,153,.14));
+  border: 1px solid rgba(34, 211, 238, .38); color: var(--cyan);
+}
+.brand-mark svg { width: 16px; height: 16px; }
+.site-nav { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.site-nav a { padding: 7px 10px; border-radius: 8px; color: var(--muted); font-size: .84rem; white-space: nowrap; }
+.site-nav a:hover, .site-nav a.active { color: var(--text); background: rgba(148, 163, 184, .09); text-decoration: none; }
+.nav-spacer { margin-left: auto; }
+.hero { padding: 58px 0 30px; }
+.eyebrow { display: inline-flex; align-items: center; gap: 9px; font-family: var(--mono); font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; color: var(--cyan); margin-bottom: 12px; }
+.eyebrow::before { content: ""; width: 22px; height: 1px; background: var(--cyan); opacity: .7; }
+h1, h2, h3, h4 { line-height: 1.16; letter-spacing: -.03em; }
+.hero h1 { font-size: clamp(2.2rem, 4.4vw, 3.4rem); margin: 0 0 14px; font-weight: 760; }
+.hero h1 .grad, .section-head h2 .grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lead { color: #b3c2d7; max-width: 820px; font-size: 1.02rem; line-height: 1.72; margin: 0; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.btn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line-strong); background: rgba(255,255,255,.03); color: var(--text); font-weight: 620; font-size: .86rem; }
+.btn:hover { border-color: rgba(34, 211, 238, .45); background: rgba(34, 211, 238, .07); text-decoration: none; }
+.btn-primary { border-color: transparent; color: #031016; background: var(--grad); }
+.btn-primary:hover { background: var(--grad); filter: brightness(1.05); }
+.section { padding: 28px 0 44px; }
+.section-head { margin-bottom: 20px; max-width: 780px; }
+.section-head h2 { margin: 0 0 8px; font-size: clamp(1.5rem, 2.6vw, 2.05rem); }
+.section-head p { margin: 0; color: var(--muted); }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
+.card { display: block; border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; background: linear-gradient(150deg, rgba(255,255,255,.035), rgba(255,255,255,.01)); color: var(--text); transition: border-color .2s ease, transform .2s ease; }
+.card:hover { border-color: rgba(34, 211, 238, .34); transform: translateY(-2px); text-decoration: none; }
+.card h3 { margin: 8px 0 7px; font-size: 1.08rem; letter-spacing: -.02em; }
+.card p { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.62; }
+.card .card-kicker { font-family: var(--mono); font-size: .64rem; letter-spacing: .13em; text-transform: uppercase; color: var(--cyan); }
+.card .card-links { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 14px; font-size: .8rem; }
+.card .card-links a { color: var(--teal); }
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.025); color: #b6c5d9; font-family: var(--mono); font-size: .66rem; white-space: nowrap; }
+.badge.info { border-color: rgba(34, 211, 238, .24); background: rgba(34, 211, 238, .06); color: #b6effa; }
+.badge.good { border-color: rgba(52, 211, 153, .25); background: rgba(52, 211, 153, .07); color: #b3f4d6; }
+.badge.warn { border-color: rgba(251, 191, 36, .24); background: rgba(251, 191, 36, .07); color: #fde7ad; }
+.badge.violet { border-color: rgba(167, 139, 250, .26); background: rgba(167, 139, 250, .08); color: #ddd0ff; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-top: 30px; }
+.stat { background: rgba(7, 13, 25, .88); padding: 16px 18px; }
+.stat .v { font-family: var(--mono); font-size: 1.45rem; letter-spacing: -.04em; color: #f4f9ff; }
+.stat .k { color: var(--muted); font-size: .76rem; margin-top: 2px; }
+.callout { border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; background: linear-gradient(135deg, rgba(34,211,238,.055), rgba(255,255,255,.015)); margin-top: 18px; }
+.callout h3 { margin: 0 0 8px; font-size: 1rem; }
+.callout p { margin: 0; color: var(--muted); font-size: .88rem; }
+.callout p + p { margin-top: 8px; }
+.doc-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 34px; padding-top: 30px; padding-bottom: 72px; }
+.doc-sidebar { position: sticky; top: 82px; align-self: start; max-height: calc(100vh - 102px); overflow: auto; padding-right: 4px; }
+.sidebar-block { margin-bottom: 22px; }
+.sidebar-title { margin: 0 0 8px; font-family: var(--mono); font-size: .64rem; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+.sidebar-list { list-style: none; margin: 0; padding: 0; }
+.sidebar-list li { margin: 2px 0; }
+.sidebar-list a { display: block; padding: 4px 8px; border-radius: 7px; color: var(--muted); font-size: .8rem; line-height: 1.4; }
+.sidebar-list a:hover { color: var(--text); background: rgba(148, 163, 184, .08); text-decoration: none; }
+.sidebar-list a.active { color: var(--text); background: rgba(34, 211, 238, .1); }
+.sidebar-list .toc-h3 a { padding-left: 18px; font-size: .76rem; color: #8293aa; }
+.doc-main { min-width: 0; }
+.markdown-body { min-width: 0; }
+.markdown-body h1 { font-size: clamp(1.85rem, 3.2vw, 2.5rem); margin: 0 0 18px; letter-spacing: -.04em; font-weight: 760; }
+.markdown-body h2 { font-size: clamp(1.35rem, 2.3vw, 1.75rem); margin: 2.2rem 0 .8rem; padding-bottom: .35rem; border-bottom: 1px solid var(--line); letter-spacing: -.03em; }
+.markdown-body h3 { font-size: 1.2rem; margin: 1.7rem 0 .55rem; }
+.markdown-body h4, .markdown-body h5, .markdown-body h6 { font-size: 1.02rem; margin: 1.3rem 0 .45rem; }
+.markdown-body p { margin: .75rem 0; color: #cbd7e8; }
+.markdown-body strong { color: #f2f8ff; font-weight: 650; }
+.markdown-body ul, .markdown-body ol { padding-left: 1.45rem; margin: .7rem 0; }
+.markdown-body li { margin: .28rem 0; color: #cbd7e8; }
+.markdown-body li > p { margin: .3rem 0; }
+.markdown-body hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
+.markdown-body blockquote { margin: 1rem 0; padding: 10px 16px; border-left: 3px solid rgba(34, 211, 238, .48); background: rgba(34, 211, 238, .045); color: var(--muted); border-radius: 0 10px 10px 0; }
+.markdown-body blockquote p { margin: .35rem 0; color: inherit; }
+.table-wrap { width: 100%; overflow-x: auto; margin: 1rem 0 1.3rem; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.markdown-body table, .route-table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+.markdown-body table th, .markdown-body table td, .route-table th, .route-table td { padding: 9px 11px; border-bottom: 1px solid rgba(148, 163, 184, .11); text-align: left; vertical-align: top; }
+.markdown-body table th, .route-table th { color: #e6f0fc; background: rgba(148, 163, 184, .07); font-weight: 650; white-space: nowrap; }
+.markdown-body table tr:last-child td, .route-table tr:last-child td { border-bottom: 0; }
+.markdown-body table tr:nth-child(even) td, .route-table tbody tr:nth-child(even) td { background: rgba(255, 255, 255, .014); }
+.markdown-body table code, .route-table code { white-space: nowrap; }
+.route-table code.path { white-space: normal; word-break: break-word; color: #d9ecfa; }
+.route-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 18px 0; }
+.route-controls input { min-width: 240px; flex: 1; max-width: 420px; padding: 9px 12px; border-radius: 9px; border: 1px solid var(--line-strong); background: rgba(255,255,255,.03); color: var(--text); font-family: var(--mono); font-size: .8rem; }
+.route-controls input:focus { outline: 2px solid rgba(34, 211, 238, .48); outline-offset: 1px; }
+.filter-pill { padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.025); color: var(--muted); font-size: .76rem; cursor: pointer; }
+.filter-pill:hover, .filter-pill.active { color: var(--text); border-color: rgba(34, 211, 238, .36); background: rgba(34, 211, 238, .08); }
+.method { display: inline-block; min-width: 54px; text-align: center; padding: 2px 7px; border-radius: 6px; font-family: var(--mono); font-size: .68rem; font-weight: 700; letter-spacing: .02em; }
+.method-GET { color: #8ff3c7; background: rgba(52, 211, 153, .12); border: 1px solid rgba(52, 211, 153, .25); }
+.method-POST { color: #b7e5ff; background: rgba(34, 211, 238, .12); border: 1px solid rgba(34, 211, 238, .25); }
+.method-DELETE { color: #ffc0c7; background: rgba(251, 113, 133, .12); border: 1px solid rgba(251, 113, 133, .25); }
+.method-PUT, .method-PATCH { color: #fde7ad; background: rgba(251, 191, 36, .12); border: 1px solid rgba(251, 191, 36, .25); }
+.method-HEAD, .method-ROUTE { color: #ddd0ff; background: rgba(167, 139, 250, .12); border: 1px solid rgba(167, 139, 250, .25); }
+.footer { border-top: 1px solid var(--line); padding: 24px 0 34px; color: var(--faint); font-size: .8rem; }
+.footer .container { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: space-between; }
+.footer a { color: var(--muted); }
+.notice { border: 1px solid rgba(251, 191, 36, .24); background: rgba(251, 191, 36, .06); color: #f6e8bd; border-radius: var(--radius-sm); padding: 12px 15px; font-size: .84rem; margin: 14px 0; }
+@media (max-width: 900px) {
+  .container { width: min(100% - 30px, 1180px); }
+  .doc-layout { grid-template-columns: 1fr; gap: 16px; padding-top: 18px; }
+  .doc-sidebar { position: static; max-height: none; }
+  .sidebar-block:first-child { margin-bottom: 14px; }
+  .site-nav a { font-size: .78rem; padding: 6px 8px; }
+  pre { font-size: .78rem; }
+}
+</style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="../index.html"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 2 5 13h5l-1 9 9-12h-5z"/></svg></span>Matchengine Raft</a>
+      <nav class="site-nav" aria-label="API documentation"><a class="" href="index.html">API docs</a>
+<a class="" href="rest-api.html">REST API</a>
+<a class="active" href="public-websocket.html">Public WS</a>
+<a class="" href="private-websocket.html">Private WS</a>
+<a class="" href="binance-compatibility.html">Binance</a>
+<a class="" href="api-reference.html">Full reference</a>
+<a class="" href="routes.html">Routes</a>
+<a class="" href="../rust/index.html">Rust docs</a></nav>
+    </div>
+  </header>
+  
+  <div class="container doc-layout">
+    <aside class="doc-sidebar"><div class="sidebar-block"><p class="sidebar-title">API documents</p><ul class="sidebar-list"><li><a class="" href="rest-api.html">REST API</a></li>
+<li><a class="active" href="public-websocket.html">Public WebSocket API</a></li>
+<li><a class="" href="private-websocket.html">Private WebSocket API</a></li>
+<li><a class="" href="binance-compatibility.html">Binance compatibility</a></li>
+<li><a class="" href="api-reference.html">Full product API reference</a></li></ul></div><div class="sidebar-block"><p class="sidebar-title">On this page</p><ul class="sidebar-list"><li class="toc-h2"><a href="#6-public-market-data-websocket">6. Public market-data WebSocket</a></li>
+<li class="toc-h3"><a href="#61-endpoints-and-profiles">6.1 Endpoints and profiles</a></li>
+<li class="toc-h3"><a href="#62-spot-and-perpetual-streams">6.2 Spot and perpetual streams</a></li>
+<li class="toc-h3"><a href="#63-options-streams">6.3 Options streams</a></li>
+<li class="toc-h2"><a href="#5-endpoints-stream-names-and-control-protocol">5. Endpoints, stream names and control protocol</a></li>
+<li class="toc-h3"><a href="#51-urls">5.1 URLs</a></li>
+<li class="toc-h3"><a href="#52-stream-names">5.2 Stream names</a></li>
+<li class="toc-h3"><a href="#53-control-protocol">5.3 Control protocol</a></li>
+<li class="toc-h3"><a href="#54-combined-streams">5.4 Combined streams</a></li>
+<li class="toc-h3"><a href="#55-rejecting-and-closing">5.5 Rejecting and closing</a></li>
+<li class="toc-h2"><a href="#6-payload-catalogue-json">6. Payload catalogue (JSON)</a></li>
+<li class="toc-h3"><a href="#61-symboltrade-one-fill-from-trade-records">6.1 &lt;symbol&gt;@trade — one fill (from TRADE records)</a></li>
+<li class="toc-h3"><a href="#62-symbolsweep-one-taker-all-fills-p1-aggtrade-p2">6.2 &lt;symbol&gt;@sweep — one taker, all fills (P1); @aggTrade (P2)</a></li>
+<li class="toc-h3"><a href="#63-symbolbookticker-best-bidask-from-bbo">6.3 &lt;symbol&gt;@bookTicker — best bid/ask (from BBO)</a></li>
+<li class="toc-h3"><a href="#64-symboldepthspeed-diff-depth-from-depthdelta-conflated">6.4 &lt;symbol&gt;@depth@&lt;speed&gt; — diff depth (from DEPTHDELTA, conflated)</a></li>
+<li class="toc-h3"><a href="#65-subscribe-time-depthsnapshot-and-p2-http-parity">6.5 Subscribe-time depthSnapshot (and P2 HTTP parity)</a></li>
+<li class="toc-h3"><a href="#66-symboldepthnspeed-partial-book-depth-assembler-cache">6.6 &lt;symbol&gt;@depthN@&lt;speed&gt; — partial book depth (assembler cache)</a></li>
+<li class="toc-h3"><a href="#67-symbolklineinterval-ohlcv-from-bar">6.7 &lt;symbol&gt;@kline&lt;interval&gt; — OHLCV (from BAR)</a></li>
+<li class="toc-h3"><a href="#68-symbolstatus-and-resync-extensions">6.8 &lt;symbol&gt;@status and resync (extensions)</a></li>
+<li class="toc-h3"><a href="#69-symbollifecycle-extension-ops">6.9 &lt;symbol&gt;@lifecycle (extension, ops)</a></li>
+<li class="toc-h2"><a href="#7-order-book-synchronization">7. Order-book synchronization</a></li>
+<li class="toc-h3"><a href="#71-update-ids">7.1 Update ids</a></li>
+<li class="toc-h3"><a href="#72-ws-only-procedure-default-recommended">7.2 WS-only procedure (default, recommended)</a></li>
+<li class="toc-h3"><a href="#73-rest-ws-procedure-parity-p2">7.3 REST + WS procedure (parity, P2)</a></li>
+<li class="toc-h3"><a href="#74-why-marketseq-is-safe-as-the-update-id">7.4 Why marketseq is safe as the update id</a></li>
+<li class="toc-h2"><a href="#8-leadership-failover-reconnect">8. Leadership, failover, reconnect</a></li>
+<li class="toc-h2"><a href="#9-backpressure-and-slow-consumers">9. Backpressure and slow consumers</a></li>
+<li class="toc-h2"><a href="#10-limits-and-connection-hygiene">10. Limits and connection hygiene</a></li>
+<li class="toc-h2"><a href="#11-security-and-trust-model">11. Security and trust model</a></li>
+<li class="toc-h2"><a href="#12-http-snapshot-endpoint-p2-parity">12. HTTP snapshot endpoint (P2, parity)</a></li>
+<li class="toc-h2"><a href="#7-websocket-market-streams">7. WebSocket market streams</a></li>
+<li class="toc-h3"><a href="#71-connection-and-subscription">7.1 Connection and subscription</a></li>
+<li class="toc-h3"><a href="#72-market-streams-marketstream">7.2 Market streams (/market/stream)</a></li>
+<li class="toc-h3"><a href="#73-public-streams-publicstream">7.3 Public streams (/public/stream)</a></li>
+<li class="toc-h3"><a href="#74-compatibility-aliases">7.4 Compatibility aliases</a></li></ul></div></aside>
+    <main class="doc-main">
+      <article class="markdown-body">
+        <h1 id="public-websocket-api">Public WebSocket API</h1>
+<blockquote><p>Client-facing public market-data WebSocket API: one market-data hub for Spot, Perpetual and Options streams, Binance-style stream names and control frames, combined streams and JSON payloads.</p>
+<p>See also: <a href="rest-api.html">REST API</a> · <a href="private-websocket.html">Private WebSocket API</a> · <a href="binance-compatibility.html">Binance compatibility</a> · <a href="api-reference.html">Full product API reference</a></p></blockquote>
+<p>Composed from <a href="https://github.com/raymondshe/matchengine-raft/blob/master/docs/API_REFERENCE.md" target="_blank" rel="noopener"><code>docs/API_REFERENCE.md</code></a> §6, <a href="https://github.com/raymondshe/matchengine-raft/blob/master/docs/MARKET_DATA_WEBSOCKET.md" target="_blank" rel="noopener"><code>docs/MARKET_DATA_WEBSOCKET.md</code></a> §5–12 and <a href="https://github.com/raymondshe/matchengine-raft/blob/master/docs/options/OPTIONS_BINANCE_API.md" target="_blank" rel="noopener"><code>docs/options/OPTIONS_BINANCE_API.md</code></a> §7.</p>
+<h2 id="6-public-market-data-websocket">6. Public market-data WebSocket</h2>
+<p>The market-data service is the single public WebSocket hub for all three products. The BFF serves the public REST projections above and proxies kline history to this service; the terminal&#x27;s <code>/md/*</code> and <code>/mdopt/*</code> WebSocket routes are same-origin nginx proxies to this service.</p>
+<h3 id="61-endpoints-and-profiles">6.1 Endpoints and profiles</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Route</th><th style="text-align:left">Profile</th><th style="text-align:left">Use</th></tr></thead><tbody><tr><td style="text-align:left"><code>ws://&lt;market-data&gt;/ws</code></td><td style="text-align:left">terminal</td><td style="text-align:left">Multi-symbol via <code>SUBSCRIBE</code>/<code>UNSUBSCRIBE</code> control messages</td></tr><tr><td style="text-align:left"><code>ws://&lt;market-data&gt;/ws/&lt;stream&gt;</code></td><td style="text-align:left">fast</td><td style="text-align:left">One fixed symbol stream per connection; no display conflation</td></tr><tr><td style="text-align:left"><code>ws://&lt;market-data&gt;/stream?streams=a/b</code></td><td style="text-align:left">terminal</td><td style="text-align:left">Combined wrapper <code>{&quot;stream&quot;:…,&quot;data&quot;:…}</code></td></tr><tr><td style="text-align:left"><code>ws://&lt;market-data&gt;/market/stream</code></td><td style="text-align:left">terminal</td><td style="text-align:left">Options alias, same hub/protocol</td></tr><tr><td style="text-align:left"><code>ws://&lt;market-data&gt;/public/stream</code></td><td style="text-align:left">terminal</td><td style="text-align:left">Options public alias, same hub/protocol</td></tr></tbody></table></div>
+<p>Terminal profile:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;method&quot;:&quot;SUBSCRIBE&quot;,&quot;params&quot;:[&quot;eurusd@bookTicker&quot;,&quot;eurusd@depth@100ms&quot;],&quot;id&quot;:1}
+{&quot;method&quot;:&quot;UNSUBSCRIBE&quot;,&quot;params&quot;:[&quot;eurusd@depth@100ms&quot;],&quot;id&quot;:2}
+{&quot;method&quot;:&quot;LIST_SUBSCRIPTIONS&quot;,&quot;id&quot;:3}</code></pre></div>
+<p>Every payload carries <code>s</code> (lowercase symbol), so several symbols can share one connection. The subscription set belongs to the connection; switching symbols is an unsubscribe/subscribe on the same socket. The hub supports ping/pong, a 24-hour lifetime, a 1,024-stream cap, a 1,024-message FIFO and close code <code>1013</code> for slow consumers. Terminal display streams (<code>bookTicker</code>, partial depth and the single-value mark/index/ticker streams) may be conflated; <code>trade</code>, <code>kline</code>, <code>optionMarkPrice</code> and the engine extensions are sequenced. <code>optionMarkPrice</code> is explicitly not latest-value: it carries one frame per contract per tick.</p>
+<div class="code-block"><span class="code-lang">sh</span><pre><code class="language-sh">websocat ws://127.0.0.1:24800/ws
+# {&quot;method&quot;:&quot;SUBSCRIBE&quot;,&quot;params&quot;:[&quot;btcusdt-perp@markPrice&quot;,&quot;btcusdt-perp@trade&quot;],&quot;id&quot;:1}
+# {&quot;method&quot;:&quot;SUBSCRIBE&quot;,&quot;params&quot;:[&quot;qqq@optionMarkPrice&quot;,&quot;!index@arr&quot;],&quot;id&quot;:2}</code></pre></div>
+<p>Control correlation: every <code>SUBSCRIBE</code>, <code>UNSUBSCRIBE</code> and <code>LIST_SUBSCRIPTIONS</code> request echoes the same <code>id</code> (64-bit integer, alphanumeric string up to 36 chars, or <code>null</code>) in <code>{&quot;result&quot;: null, &quot;id&quot;: …}</code> (or <code>{&quot;result&quot;: [...], &quot;id&quot;: …}</code> for <code>LIST_SUBSCRIPTIONS</code>); failures return <code>{&quot;code&quot;: 0|2, &quot;msg&quot;: …, &quot;id&quot;: …}</code> with <code>0</code> for an unknown symbol/stream and <code>2</code> for a fast-profile symbol mismatch, subscription-limit or global-limit rejection. The fast single-symbol profile <code>/ws/&lt;symbol&gt;@&lt;stream&gt;</code> is exact (no display conflation); <code>/ws</code> + <code>SUBSCRIBE</code> and <code>/stream?streams=…</code> (wrapped <code>{&quot;stream&quot;: …, &quot;data&quot;: …}</code>) use the terminal profile, which conflates only latest-value display streams (<code>bookTicker</code>, partial depth and ticker/mark) to <code>--terminal-conflation-ms</code> (default 100 ms) while sequenced streams stay exact. <code>--fast-only</code> disables the terminal routes with <code>404 {&quot;code&quot;:&quot;fast_only&quot;}</code> while keeping <code>/ws/&lt;symbol&gt;@&lt;stream&gt;</code>.</p>
+<p>Gap recovery and REST fallback: a source gap, reconnect or malformed frame emits <code>{&quot;e&quot;:&quot;resync&quot;,&quot;E&quot;:…,&quot;s&quot;:…,&quot;reason&quot;:…}</code> before a fresh subscribe-time <code>depthSnapshot</code>; a late subscriber that joins with a stale/empty book receives <code>resync</code> (<code>reason:&quot;awaiting_snapshot&quot;</code>) and then <code>depthSnapshot</code> once the snapshot request on stream 2010 lands. Clients should clear the local book on <code>resync</code>, fetch <code>GET /api/v3/depth</code> (spot) or <code>GET /fapi/v1/depth</code> (perp) — or <code>GET /eapi/v1/depth</code> for options — and apply the depth rules (<code>drop u &lt;= lastUpdateId</code>; first update requires <code>U &lt;= lastUpdateId + 1 &lt;= u</code>; thereafter <code>U == previous u + 1</code>). REST trade snapshots are <code>GET /api/v3/trades</code> / <code>GET /fapi/v1/trades</code> / <code>GET /eapi/v1/trades</code>, with <code>historicalTrades</code> for backfill; klines are on <code>/api/v3/klines</code>, <code>/fapi/v1/klines</code>, <code>/eapi/v1/klines</code>. The BFF REST routes share the same replicated book/event window as the public WS projection.</p>
+<h3 id="62-spot-and-perpetual-streams">6.2 Spot and perpetual streams</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Stream</th><th style="text-align:left">Payload highlights</th></tr></thead><tbody><tr><td style="text-align:left"><code>&lt;symbol&gt;@trade</code></td><td style="text-align:left"><code>e</code>, <code>E</code>, <code>s</code>, <code>t</code>, <code>p</code>, <code>q</code>, <code>T</code>, <code>m</code>; no fees/log indices</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@bookTicker</code></td><td style="text-align:left"><code>u</code>, <code>s</code>, <code>b</code>, <code>B</code>, <code>a</code>, <code>A</code></td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@depth@100ms</code>/<code>@1000ms</code></td><td style="text-align:left">diff depth <code>U</code>..<code>u</code>, absolute levels</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@depth5</code>/<code>10</code>/<code>20</code>(<code>@100ms</code>/<code>@1000ms</code>)</td><td style="text-align:left">partial book <code>lastUpdateId</code>, <code>bids</code>, <code>asks</code></td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@kline_1s</code>/<code>@kline_1m</code></td><td style="text-align:left"><code>e</code>, <code>E</code>, <code>s</code>, <code>k.{t,T,s,i,o,c,h,l,v,n,x,q}</code></td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@markPrice</code>/<code>@markPrice@1s</code></td><td style="text-align:left">perp mark/index/funding (<code>e: markPriceUpdate</code>, <code>p</code>, <code>i</code>, <code>P</code>, <code>r</code>, <code>T</code>, <code>epoch</code>, <code>healthy</code>, <code>reason</code>, <code>sources</code>)</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@status</code></td><td style="text-align:left">engine watermark/epoch/leader (engine extension)</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@lifecycle</code></td><td style="text-align:left">visible order lifecycle (engine extension; no fees/errors)</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@sweep</code></td><td style="text-align:left">one taker with all fills (engine extension)</td></tr></tbody></table></div>
+<p>Perp example:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{
+  &quot;e&quot;: &quot;markPriceUpdate&quot;,
+  &quot;E&quot;: 1797136000000,
+  &quot;s&quot;: &quot;btcusdt-perp&quot;,
+  &quot;p&quot;: &quot;60123.4&quot;,
+  &quot;i&quot;: &quot;60100.1&quot;,
+  &quot;P&quot;: &quot;60100.1&quot;,
+  &quot;r&quot;: &quot;0.0001&quot;,
+  &quot;T&quot;: 1797163200000,
+  &quot;epoch&quot;: 42,
+  &quot;healthy&quot;: true
+}</code></pre></div>
+<h3 id="63-options-streams">6.3 Options streams</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Stream</th><th style="text-align:left">Payload highlights</th></tr></thead><tbody><tr><td style="text-align:left"><code>&lt;underlying&gt;@optionMarkPrice</code></td><td style="text-align:left">one frame per contract: <code>e</code>, <code>E</code>, <code>s</code> (contract), <code>mp</code>/<code>mark</code>, <code>last</code>, <code>volume</code>, <code>i</code> (index), <code>iv</code>, <code>bidIv</code>/<code>askIv</code>, Greeks, <code>im</code>/<code>mm</code>, <code>bo</code>/<code>ao</code>/<code>bq</code>/<code>aq</code>, <code>epoch</code>, <code>h</code></td></tr><tr><td style="text-align:left"><code>&lt;underlying&gt;@optionMarkPrice@batch</code></td><td style="text-align:left">additive batched form: <code>e:&quot;optionMarkPriceBatch&quot;</code>, <code>E</code>, <code>i</code> (index), <code>u</code>, <code>epoch</code>, <code>h</code>, <code>reason</code>, <code>marks:[{s, contract, mp/mark, last, volume, iv, bidIv, askIv, Greeks, im/mm, bo/ao/bq/aq}]</code>; one frame per pricer tick, cached for replay to late subscribers</td></tr><tr><td style="text-align:left"><code>!index@arr</code></td><td style="text-align:left"><code>[{&quot;e&quot;:&quot;indexPriceUpdate&quot;,&quot;E&quot;,&quot;s&quot;,&quot;i&quot;,&quot;p&quot;}]</code></td></tr><tr><td style="text-align:left"><code>!optionSymbol</code></td><td style="text-align:left">contract phase (<code>ps</code>: <code>LISTED</code>/<code>TRADING</code>/<code>CLOSE_ONLY</code>/<code>EXPIRED</code>/…)</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@optionTicker</code></td><td style="text-align:left">24h rolling <code>b/B/a/A</code>, <code>o/h/l/c</code>, <code>v/q</code>, <code>n</code>, <code>w</code></td></tr><tr><td style="text-align:left"><code>&lt;underlying&gt;@optionOpenInterest@&lt;exp&gt;</code></td><td style="text-align:left"><code>s</code>, <code>expiration</code>, <code>sumOpenInterest</code>, <code>sumOpenInterestUsd</code>; sequenced per contract (not conflated), so one expiry subscription covers every contract; the latest complete batch is cached and replayed on subscribe</td></tr><tr><td style="text-align:left"><code>!miniTicker@arr</code>, <code>!ticker@arr</code></td><td style="text-align:left">All-market 24 h mini-ticker/ticker arrays over live non-synthetic symbols, sorted by symbol and refreshed every <code>--all-market-interval-ms</code> (default 1000 ms; <code>0</code> disables); the latest array is hydrated on subscribe</td></tr></tbody></table></div>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{
+  &quot;e&quot;: &quot;optionMarkPrice&quot;,
+  &quot;E&quot;: 1797136000000,
+  &quot;s&quot;: &quot;qqq-261225-600-c&quot;,
+  &quot;contract&quot;: 1,
+  &quot;mp&quot;: &quot;41.29&quot;,
+  &quot;mark&quot;: &quot;41.29&quot;,
+  &quot;i&quot;: &quot;640.39&quot;,
+  &quot;u&quot;: &quot;QQQ&quot;,
+  &quot;iv&quot;: &quot;0.25&quot;,
+  &quot;delta&quot;: &quot;93.02&quot;,
+  &quot;gamma&quot;: &quot;0.467&quot;,
+  &quot;vega&quot;: &quot;15.36&quot;,
+  &quot;theta&quot;: &quot;-16.40&quot;,
+  &quot;im&quot;: &quot;12715.84&quot;,
+  &quot;mm&quot;: &quot;12715.84&quot;,
+  &quot;bo&quot;: &quot;41.20&quot;,
+  &quot;ao&quot;: &quot;41.40&quot;,
+  &quot;h&quot;: true
+}</code></pre></div>
+<p><code>optionMarkPrice</code> is a per-contract fan-out on the underlying stream; do <strong>not</strong> treat it as one latest value per connection. Clients that advertise <code>optionMarkPrice@batch</code> (the terminal prefers it when advertised) receive one frame per tick carrying every contract mark, avoiding a frame burst proportional to the chain width. The terminal&#x27;s mark map normalizes both payloads, filters by <code>contract</code> and patches the selected ticket and every visible chain row.</p>
+<p>Public REST companions:</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Method</th><th style="text-align:left">Path</th><th style="text-align:left">Purpose</th></tr></thead><tbody><tr><td style="text-align:left"><code>GET</code></td><td style="text-align:left"><code>/klines?symbol=…&amp;interval=…&amp;limit=…</code></td><td style="text-align:left">Binance-shaped klines from TDengine (<code>--history</code>)</td></tr><tr><td style="text-align:left"><code>GET</code></td><td style="text-align:left"><code>/bars?symbol=…&amp;interval=…&amp;since=…</code></td><td style="text-align:left">Native bars with <code>seq</code>/<code>rev</code> and gap repair</td></tr><tr><td style="text-align:left"><code>GET</code></td><td style="text-align:left"><code>/fapi/v1/premiumIndex?symbol=…</code></td><td style="text-align:left">Latest perp index/mark/funding view</td></tr><tr><td style="text-align:left"><code>GET</code></td><td style="text-align:left"><code>/fapi/v1/indexPriceKlines</code>, <code>/fapi/v1/markPriceKlines</code></td><td style="text-align:left">Historical perp index/mark klines</td></tr><tr><td style="text-align:left"><code>GET</code></td><td style="text-align:left"><code>/info</code>, <code>/ready</code>, <code>/metrics</code></td><td style="text-align:left">Symbol/stream advertisement and health</td></tr></tbody></table></div>
+<p><code>GET /info</code> entries are keyed by <code>symbol</code> (the lowercase feed/topic key, mirrored as <code>marketDataSymbol</code>); discovery adds <code>apiSymbol</code> (the exchangeInfo public symbol), <code>targetId</code>, <code>contractId</code> (options), flat contract terms (<code>underlying</code>, <code>expiryDate</code>, <code>strikePrice</code>, <code>side</code>, <code>multiplier</code>, <code>phase</code>, <code>chainRevision</code>) and both camelCase (<code>priceDecimals</code>, <code>priceTick</code>, <code>quantityDecimals</code>, <code>quantityStep</code>, <code>quoteDecimals</code>) and legacy snake_case precision fields. <code>symbol_id</code> is an opaque feed-registration id and must not be compared with contract or target ids.</p>
+<p>A terminal deployment may expose <code>/md/*</code> and <code>/mdopt/*</code> as same-origin aliases; these are nginx paths, not a second protocol. Use the service&#x27;s <code>/ws</code>/<code>/stream</code> paths when connecting directly.</p>
+<hr>
+<h2 id="5-endpoints-stream-names-and-control-protocol">5. Endpoints, stream names and control protocol</h2>
+<p>All served by the <strong>market-data system</strong> (not the engine). One instance may consume several engine deployments (one symbol each) and serve them from a shared hub; a load balancer may front many instances.</p>
+<h3 id="51-urls">5.1 URLs</h3>
+<ul>
+<li><code>GET /ws</code> — bare connection; subscribe with control messages.</li>
+<li><code>GET /ws/&lt;streamName&gt;</code> — single raw stream (Binance parity).</li>
+<li><code>GET /stream?streams=&lt;s1&gt;/&lt;s2&gt;/…</code> — combined streams with the <code>{&quot;stream&quot;:…,&quot;data&quot;:…}</code> envelope.</li>
+<li><code>GET /health</code>, <code>GET /ready</code> — <code>/health</code> is critical-task liveness (feed, history writer/spool/REST, HTTP); a task that exits or panics returns <code>503</code> and the binary exits so Kubernetes restarts the pod. <code>/ready</code> additionally requires every symbol&#x27;s assembler to have a snapshot, a current heartbeat and no sticky semantic error (so a load balancer never routes clients to an instance still syncing or serving a misidentified feed).</li>
+</ul>
+<h3 id="52-stream-names">5.2 Stream names</h3>
+<p><code>&lt;symbol&gt;</code> is the lowercase concatenation of the traded asset codes (<code>eurusd</code>, <code>btcusdt</code>). The wire carries only <code>symbol_id</code>, so the symbol name and id are <strong>service configuration</strong> (<code>--symbol eurusd:0:EUR:USD</code>, repeatable), validated against every frame&#x27;s <code>symbol_id</code>; frames for an unconfigured id are rejected as a configuration error and quarantine the symbol. Frames for a different <em>configured</em> symbol can share one multicast transport and are ignored by this symbol&#x27;s feed. (Asset codes are deliberately not on the wire; replicating them in every frame would bloat it for one field a deployment sets once.)</p>
+<p>The subscription set belongs to the <strong>connection</strong>, not to a server-side current symbol. A client can subscribe streams for several symbols on one socket and route frames by <code>s</code>; switching a UI&#x27;s symbol is <code>UNSUBSCRIBE</code> of the old symbol&#x27;s topics plus <code>SUBSCRIBE</code> of the new ones on the same connection.</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Stream name</th><th style="text-align:left">Source stream(s)</th><th style="text-align:left">Binance equivalent</th><th style="text-align:left">Phase</th></tr></thead><tbody><tr><td style="text-align:left"><code>&lt;symbol&gt;@trade</code></td><td style="text-align:left">2001 <code>TRADE</code> (per fill)</td><td style="text-align:left"><code>@trade</code></td><td style="text-align:left">P1</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@sweep</code></td><td style="text-align:left">2001 <code>TRADE</code> (per taker, all fills)</td><td style="text-align:left">— (extension)</td><td style="text-align:left">P1</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@aggTrade</code></td><td style="text-align:left">price-grouped 2001</td><td style="text-align:left"><code>@aggTrade</code></td><td style="text-align:left">P2</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@bookTicker</code></td><td style="text-align:left">2002 <code>BBO</code></td><td style="text-align:left"><code>@bookTicker</code></td><td style="text-align:left">P1</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@depth@100ms</code> / <code>@1000ms</code></td><td style="text-align:left">2004 <code>DEPTH_DELTA</code> conflated</td><td style="text-align:left"><code>@depth@speed</code></td><td style="text-align:left">P1</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@depth5/10/20@100ms</code> / <code>@1000ms</code></td><td style="text-align:left">assembler cache from 2003/2004</td><td style="text-align:left"><code>@depthN@speed</code></td><td style="text-align:left">P1</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@kline_&lt;interval&gt;</code></td><td style="text-align:left">2007 <code>BAR</code></td><td style="text-align:left"><code>@kline_&lt;interval&gt;</code></td><td style="text-align:left">P1</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@miniTicker</code> / <code>@ticker</code></td><td style="text-align:left">service 24 h rolling window</td><td style="text-align:left"><code>@miniTicker</code> / <code>@ticker</code></td><td style="text-align:left">P2</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@lifecycle</code></td><td style="text-align:left">2005 <code>LIFECYCLE</code></td><td style="text-align:left">— (extension, ops)</td><td style="text-align:left">P1</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@status</code></td><td style="text-align:left">2006 <code>STATUS</code> + heartbeat</td><td style="text-align:left">— (extension)</td><td style="text-align:left">P1</td></tr><tr><td style="text-align:left"><code>resync</code> notice</td><td style="text-align:left">service on gap/reset</td><td style="text-align:left">— (extension)</td><td style="text-align:left">P1</td></tr></tbody></table></div>
+<p>The Binance <strong>Options</strong> aliases (<code>optionTrade</code>, <code>optionTicker</code>, <code>optionMarkPrice</code>, <code>optionOpenInterest</code>, <code>!optionSymbol</code>) and their payloads are specified in <a href="https://github.com/raymondshe/matchengine-raft/blob/master/docs/options/OPTIONS_BINANCE_API.md" target="_blank" rel="noopener"><code>docs/options/OPTIONS_BINANCE_API.md</code></a>; the hub normalizes them to the same assembler data and keeps the native names above.</p>
+<p>Kline intervals accept the Binance strings (<code>1s 1m 3m 5m 15m 30m 1h 2h 4h 6h 8h 12h 1d 3d 1w 1M</code>) plus <code>&lt;ms&gt;ms</code> for any configured bar interval; they must match the engine&#x27;s <code>--market-data-bar-intervals-ms</code> values, which the service also takes as config.</p>
+<h3 id="53-control-protocol">5.3 Control protocol</h3>
+<p>Exactly Binance&#x27;s messages: <code>SUBSCRIBE</code>, <code>UNSUBSCRIBE</code>, <code>LIST_SUBSCRIPTIONS</code>, each with <code>params</code> and an echoed <code>id</code>; replies <code>{&quot;result&quot;:null,&quot;id&quot;:N}</code> / <code>{&quot;result&quot;:[…],&quot;id&quot;:N}</code> / <code>{&quot;error&quot;:{&quot;code&quot;:C,&quot;msg&quot;:&quot;…&quot;},&quot;id&quot;:N}</code>. <code>SET_PROPERTY</code> is not supported.</p>
+<p>Error codes: <code>0</code> unknown stream or bad stream name, <code>1</code> invalid request shape, <code>2</code> subscription limit exceeded, <code>3</code> rate limit exceeded, <code>4</code> instance not ready (assembler syncing).</p>
+<h3 id="54-combined-streams">5.4 Combined streams</h3>
+<p><code>GET /stream?streams=eurusd@bookTicker/btcusdt@depth@100ms</code> wraps every payload (the <code>stream</code> field identifies the symbol and stream):</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;stream&quot;:&quot;eurusd@bookTicker&quot;,&quot;data&quot;:{&quot;u&quot;:135,&quot;s&quot;:&quot;eurusd&quot;,&quot;b&quot;:&quot;1.085&quot;,&quot;B&quot;:&quot;800&quot;,&quot;a&quot;:&quot;1.086&quot;,&quot;A&quot;:&quot;500&quot;}}</code></pre></div>
+<h3 id="55-rejecting-and-closing">5.5 Rejecting and closing</h3>
+<ul>
+<li>Unknown symbol or stream → <code>{&quot;error&quot;:{&quot;code&quot;:0,&quot;msg&quot;:&quot;unknown stream&quot;},&quot;id&quot;:N}</code> (no close).</li>
+<li>Malformed control JSON → error code 1; repeated abuse → close 1008.</li>
+<li>Inbound text frames beyond control messages are ignored; inbound frame size cap 4 KiB.</li>
+<li>Close codes used by the server: <code>1000</code> (24 h limit or shutdown), <code>1008</code> (policy), <code>1011</code> (internal error), <code>1013</code> (slow consumer — reconnect, re-subscribe and re-sync depth). Engine failover is <strong>not</strong> a close: the instance keeps serving and pushes a <code>resync</code> + snapshot (§8).</li>
+</ul>
+<hr>
+<h2 id="6-payload-catalogue-json">6. Payload catalogue (JSON)</h2>
+<p>All payloads are JSON <strong>text</strong> frames produced by the market-data system from decoded wire frames. Prices/quantities are scale-18 <code>Fixed</code> rendered as decimal strings (the engine&#x27;s JSON convention). <code>E</code>/<code>T</code> are Unix-milliseconds <strong>intake</strong> timestamps carried in the log — never publish-time clocks. Binance-named fields keep Binance semantics; extension fields are additive and ignorable by Binance-shaped clients.</p>
+<p>Extension fields used throughout: <code>L</code> (Raft log index), <code>S</code> (symbol id), <code>ts</code> (taker order sequence), <code>ms</code> (maker order sequence), <code>qv</code> (gross quote notional).</p>
+<h3 id="61-symboltrade-one-fill-from-trade-records">6.1 <code>&lt;symbol&gt;@trade</code> — one fill (from <code>TRADE</code> records)</h3>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{
+  &quot;e&quot;:&quot;trade&quot;,&quot;E&quot;:1762300000123,&quot;s&quot;:&quot;eurusd&quot;,&quot;S&quot;:1,
+  &quot;t&quot;:0,&quot;L&quot;:118,
+  &quot;p&quot;:&quot;1.085&quot;,&quot;q&quot;:&quot;400&quot;,&quot;qv&quot;:&quot;434&quot;,
+  &quot;T&quot;:1762300000123,&quot;m&quot;:false,
+  &quot;ts&quot;:1,&quot;ms&quot;:0,
+  &quot;tf&quot;:&quot;0.868&quot;,&quot;tfa&quot;:&quot;USD&quot;,&quot;mf&quot;:&quot;0.4&quot;,&quot;mfa&quot;:&quot;EUR&quot;
+}</code></pre></div>
+<ul>
+<li><code>t</code> = ordinal of the fill inside its log entry; with <code>L</code> it is the unique, canonically ordered fill identity (<code>EventId</code>). Binance&#x27;s single integer id does not exist in the engine.</li>
+<li><code>m</code> = &quot;buyer is the maker&quot; (i.e. the aggressor sold), Binance semantics.</li>
+<li><code>tf</code>/<code>tfa</code>/<code>mf</code>/<code>mfa</code> = taker/maker fee and fee asset for the fill (engine fee reporting).</li>
+</ul>
+<h3 id="62-symbolsweep-one-taker-all-fills-p1-aggtrade-p2">6.2 <code>&lt;symbol&gt;@sweep</code> — one taker, all fills (P1); <code>@aggTrade</code> (P2)</h3>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{
+  &quot;e&quot;:&quot;sweep&quot;,&quot;E&quot;:1762300000123,&quot;s&quot;:&quot;eurusd&quot;,&quot;S&quot;:1,
+  &quot;u&quot;:135,&quot;L&quot;:118,&quot;T&quot;:1762300000123,&quot;ts&quot;:1,&quot;m&quot;:false,
+  &quot;fills&quot;:[{&quot;t&quot;:0,&quot;p&quot;:&quot;1.085&quot;,&quot;q&quot;:&quot;400&quot;,&quot;qv&quot;:&quot;434&quot;,&quot;ms&quot;:0,
+            &quot;tf&quot;:&quot;0.868&quot;,&quot;tfa&quot;:&quot;USD&quot;,&quot;mf&quot;:&quot;0.4&quot;,&quot;mfa&quot;:&quot;EUR&quot;}],
+  &quot;volume&quot;:&quot;400&quot;,&quot;quoteVolume&quot;:&quot;434&quot;
+}</code></pre></div>
+<p>One message per taker order is the engine&#x27;s natural <code>TRADE</code> unit (uncapped fill list). Binance&#x27;s <code>aggTrade</code> (single price, summed quantity, first/last trade id) is derived in P2 by grouping a sweep&#x27;s fills by price: <code>a</code> = <code>taker_sequence + 1</code>, <code>f</code>/<code>l</code> = first/last ordinal, <code>p</code>/<code>q</code> = price and summed quantity, with the extension <code>g</code> (group index) making <code>(a, g)</code> unique when one taker sweeps several levels.</p>
+<h3 id="63-symbolbookticker-best-bidask-from-bbo">6.3 <code>&lt;symbol&gt;@bookTicker</code> — best bid/ask (from <code>BBO</code>)</h3>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;u&quot;:135,&quot;s&quot;:&quot;eurusd&quot;,&quot;S&quot;:1,&quot;E&quot;:1762300000123,
+ &quot;b&quot;:&quot;1.085&quot;,&quot;B&quot;:&quot;800&quot;,&quot;a&quot;:&quot;1.086&quot;,&quot;A&quot;:&quot;500&quot;,
+ &quot;mid&quot;:&quot;1.0855&quot;,&quot;spread&quot;:&quot;0.001&quot;,&quot;last&quot;:&quot;1.085&quot;}</code></pre></div>
+<p>Binance spot shape (<code>u</code>,<code>s</code>,<code>b</code>,<code>B</code>,<code>a</code>,<code>A</code>) plus the engine&#x27;s mid/spread/last-trade extensions. <code>u</code> is the update id (§7.4). Pushed on every book-changing entry and once on subscribe.</p>
+<h3 id="64-symboldepthspeed-diff-depth-from-depthdelta-conflated">6.4 <code>&lt;symbol&gt;@depth@&lt;speed&gt;</code> — diff depth (from <code>DEPTH_DELTA</code>, conflated)</h3>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;e&quot;:&quot;depthUpdate&quot;,&quot;E&quot;:1762300000123,&quot;s&quot;:&quot;eurusd&quot;,&quot;S&quot;:1,
+ &quot;U&quot;:132,&quot;u&quot;:135,
+ &quot;b&quot;:[[&quot;1.085&quot;,&quot;800&quot;],[&quot;1.084&quot;,&quot;0&quot;]],
+ &quot;a&quot;:[[&quot;1.086&quot;,&quot;500&quot;]]}</code></pre></div>
+<ul>
+<li><code>U</code>/<code>u</code> = the update-id range covered (first/last <code>market_seq</code> of the window, §7.4).</li>
+<li><code>b</code>/<code>a</code> = absolute visible quantities at the post-entry totals; <code>&quot;0&quot;</code> removes the level. Hidden iceberg reserve is never visible, as everywhere in the engine.</li>
+<li>Levels inside one message are ordered best-first; duplicate prices cannot occur.</li>
+</ul>
+<h3 id="65-subscribe-time-depthsnapshot-and-p2-http-parity">6.5 Subscribe-time <code>depthSnapshot</code> (and P2 HTTP parity)</h3>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;e&quot;:&quot;depthSnapshot&quot;,&quot;E&quot;:1762300000123,&quot;s&quot;:&quot;eurusd&quot;,&quot;S&quot;:1,
+ &quot;lastUpdateId&quot;:135,
+ &quot;bids&quot;:[[&quot;1.085&quot;,&quot;800&quot;,&quot;1&quot;]],
+ &quot;asks&quot;:[[&quot;1.086&quot;,&quot;500&quot;,&quot;2&quot;]]}</code></pre></div>
+<ul>
+<li><code>lastUpdateId</code> is the <strong>last update id included</strong> in the snapshot (§7.4); the third element per level is the order count (extension).</li>
+<li>Pushed on <code>@depth</code> subscribe, after a service gap, and after an engine failover reset.</li>
+<li>P2 adds <code>GET /marketdata/depth?levels=N</code> returning the same object for Binance-style REST+WS clients, served from the assembler cache (point-in-time consistent with its <code>lastUpdateId</code>).</li>
+</ul>
+<h3 id="66-symboldepthnspeed-partial-book-depth-assembler-cache">6.6 <code>&lt;symbol&gt;@depthN@&lt;speed&gt;</code> — partial book depth (assembler cache)</h3>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;lastUpdateId&quot;:135,&quot;bids&quot;:[[&quot;1.085&quot;,&quot;800&quot;,&quot;1&quot;]],&quot;asks&quot;:[[&quot;1.086&quot;,&quot;500&quot;,&quot;2&quot;]]}</code></pre></div>
+<p>Binance partial-depth shape (no <code>e</code>/<code>E</code>), top N ∈ {5, 10, 20} per side, one frame per conflation window with content as of the window&#x27;s <code>u</code>.</p>
+<h3 id="67-symbolklineinterval-ohlcv-from-bar">6.7 <code>&lt;symbol&gt;@kline_&lt;interval&gt;</code> — OHLCV (from <code>BAR</code>)</h3>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;e&quot;:&quot;kline&quot;,&quot;E&quot;:1762300000123,&quot;s&quot;:&quot;eurusd&quot;,&quot;S&quot;:1,
+ &quot;k&quot;:{&quot;t&quot;:1762299600000,&quot;T&quot;:1762299659999,&quot;i&quot;:&quot;1m&quot;,
+      &quot;o&quot;:&quot;1.084&quot;,&quot;c&quot;:&quot;1.085&quot;,&quot;h&quot;:&quot;1.085&quot;,&quot;l&quot;:&quot;1.084&quot;,
+      &quot;v&quot;:&quot;400&quot;,&quot;n&quot;:1,&quot;x&quot;:false,&quot;q&quot;:&quot;434&quot;,&quot;ts&quot;:1,&quot;L&quot;:118}}</code></pre></div>
+<p><code>t</code>/<code>T</code> = window start/end, <code>x</code> = bar closed (<code>BAR_CLOSE</code> vs <code>PARTIAL_BAR</code>), <code>n</code> = trade count, <code>q</code> = summed quote notional (requires the P0 bar extension), <code>ts</code>/<code>L</code> = the electing taker&#x27;s sequence and log index. Updates are entry-driven (a trade that changes the bar), not on a timer.</p>
+<h3 id="68-symbolstatus-and-resync-extensions">6.8 <code>&lt;symbol&gt;@status</code> and <code>resync</code> (extensions)</h3>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;e&quot;:&quot;status&quot;,&quot;E&quot;:1762300000123,&quot;s&quot;:&quot;eurusd&quot;,&quot;S&quot;:1,
+ &quot;lastUpdateId&quot;:135,&quot;lastLogIndex&quot;:118,&quot;lastOrdinal&quot;:0,
+ &quot;bookSequence&quot;:135,&quot;pendingStops&quot;:0,&quot;epoch&quot;:7,&quot;leaderId&quot;:1,&quot;ready&quot;:true}
+
+{&quot;e&quot;:&quot;resync&quot;,&quot;s&quot;:&quot;eurusd&quot;,&quot;reason&quot;:&quot;gap&quot;,&quot;dropped&quot;:2}</code></pre></div>
+<p><code>@status</code> is the deterministic cadence stream (2006) plus the idle heartbeat, with service watermark fields; <code>resync</code> is a service-local notice sent on a gap or an engine reset, always followed by a fresh <code>depthSnapshot</code> on depth subscriptions.</p>
+<h3 id="69-symbollifecycle-extension-ops">6.9 <code>&lt;symbol&gt;@lifecycle</code> (extension, ops)</h3>
+<p>One message per applied entry with the <code>LIFECYCLE</code> records (fill/rested/cancelled/triggered/ expired/rejected/amended, including fees and reasons). Intended for dashboards and debugging; Binance has no equivalent, so it is namespaced as an extension and can be disabled by flag.</p>
+<hr>
+<h2 id="7-order-book-synchronization">7. Order-book synchronization</h2>
+<h3 id="71-update-ids">7.1 Update ids</h3>
+<p>WS depth payloads use a 1-based <strong>update id</strong>: <code>updateId = market_seq + 1</code>. The engine&#x27;s <code>market_seq</code> is 0-based (first order is sequence 0) and advances by exactly one per mutating entry; the P0 contiguity change (§4.2) guarantees one depth message per entry. Conflation turns consecutive ids into inclusive <code>U</code>..<code>u</code> ranges, which is exactly Binance&#x27;s interval semantics.</p>
+<h3 id="72-ws-only-procedure-default-recommended">7.2 WS-only procedure (default, recommended)</h3>
+<ol>
+<li>Subscribe <code>&lt;symbol&gt;@depth@100ms</code>. The service immediately pushes <code>depthSnapshot</code> with <code>lastUpdateId</code> = the last id included in its cache.</li>
+<li><p>Buffer any <code>depthUpdate</code> that arrives before the snapshot; then apply Binance rules 3–6 verbatim:</p>
+<ul>
+<li>drop <code>u &lt;= lastUpdateId</code>;</li>
+<li>the first applied message must satisfy <code>U &lt;= lastUpdateId + 1 &lt;= u</code>;</li>
+<li>each subsequent message must have <code>U == previous u + 1</code>;</li>
+<li>a jump (<code>U &gt; previous u + 1</code>) or a <code>resync</code> notice means: drop the local book, wait for the next pushed snapshot (or re-subscribe) and start over.</li>
+</ul></li>
+<li>Absolute quantities; <code>&quot;0&quot;</code> deletes a level.</li>
+</ol>
+<h3 id="73-rest-ws-procedure-parity-p2">7.3 REST + WS procedure (parity, P2)</h3>
+<p>Identical, but the snapshot comes from <code>GET /marketdata/depth?levels=N</code> before/after connecting, as Binance&#x27;s <code>api/v3/depth</code>. The assembler cache serves it, so the snapshot and the stream are consistent by id, not by time.</p>
+<h3 id="74-why-marketseq-is-safe-as-the-update-id">7.4 Why <code>market_seq</code> is safe as the update id</h3>
+<ul>
+<li>It is <strong>replicated and snapshotted</strong> (<code>OrderBook::sequence</code>), so it is identical on every node and survives restart; it never resets within a deployment.</li>
+<li>It advances by exactly one per mutating entry (rejections included), so the always-emit rule makes emitted ids <strong>dense</strong>: Binance&#x27;s contiguity check is meaningful.</li>
+<li><code>(log_index, ordinal)</code> stays available as <code>L</code>/<code>t</code> for audit-grade ordering; it is not used as the book update id because one entry can touch several levels.</li>
+</ul>
+<hr>
+<h2 id="8-leadership-failover-reconnect">8. Leadership, failover, reconnect</h2>
+<ul>
+<li><strong>Engine leadership (leader-only publishing, the default):</strong> the leader&#x27;s sink publishes; the deposed leader closes its publications (its gate already closes on leadership loss). The new leader publishes a <code>RESET</code> <code>DEPTH_SNAPSHOT</code> at its boundary and continues the same <code>market_seq</code> space. The market-data system sees the epoch change + reset, rebuilds its caches and pushes a <code>resync</code> + <code>depthSnapshot</code> to depth subscribers — <strong>clients keep their connections</strong>; update ids stay monotone across the handover. A few in-flight frames from the deposed leader are committed data and dedupe by key (the Aeron design&#x27;s §18 rule).</li>
+<li><strong>All-replicas publishing (<code>--market-data-leader-only=false</code>):</strong> every node publishes identical frames on its own Aeron session; the assembler dedupes by <code>(symbol_id, stream_id, market_seq, sub_seq)</code> and failover is a non-event for clients.</li>
+<li><strong>Idle/health:</strong> the heartbeat (§4.2) gives the assembler liveness and epoch/leader visibility without any Raft knowledge. A missing heartbeat beyond a configurable window makes the instance <code>/ready</code> false (so the load balancer drains it) and pushes a <code>resync</code> notice; when frames return, a snapshot re-syncs depth.</li>
+<li><strong>Market-data instance restart:</strong> state is rebuilt from the next periodic snapshot + deltas; the load balancer only routes clients once <code>/ready</code> is true. Nothing on the engine side notices.</li>
+<li><strong>24-hour rotation:</strong> every connection is closed with <code>1000</code> after 24 h, Binance-style; clients re-subscribe and re-sync. This bounds per-connection state growth and leaks.</li>
+</ul>
+<hr>
+<h2 id="9-backpressure-and-slow-consumers">9. Backpressure and slow consumers</h2>
+<p>Three layers, each with its own policy:</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Layer</th><th style="text-align:left">Mechanism</th><th style="text-align:left">Policy</th></tr></thead><tbody><tr><td style="text-align:left">Aeron transport</td><td style="text-align:left">multicast flow control (Max strategy) + term retention (1–4 MiB per stream)</td><td style="text-align:left">a briefly slow instance recovers via retransmit; an instance that falls beyond retention gets a loss signal → gap path</td></tr><tr><td style="text-align:left">Aeron thread → assembler</td><td style="text-align:left">bounded handoff queue (8192), <code>try_send</code></td><td style="text-align:left">drop + count + gap flag; depth re-syncs from the next periodic snapshot; latest-value streams continue</td></tr><tr><td style="text-align:left">assembler → session</td><td style="text-align:left"><code>broadcast</code> per stream key (1024) + per-session <code>mpsc</code> (1024) + per-connection/global byte budgets</td><td style="text-align:left"><code>LatestValue</code> streams conflated by drain-to-latest; a held newest value is flushed at the deadline or budget refill; <code>Sequenced</code> streams never skip; <code>Lagged</code>/count/byte overflow → <code>resync</code> (depth) or close <code>1013</code></td></tr></tbody></table></div>
+<p>Message classes:</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Class</th><th style="text-align:left">Streams</th><th style="text-align:left">Why</th></tr></thead><tbody><tr><td style="text-align:left"><strong>Latest-value</strong> (conflatable)</td><td style="text-align:left"><code>bookTicker</code>, <code>depthN</code>, <code>miniTicker</code>/<code>ticker</code></td><td style="text-align:left">only the newest frame matters; a burst collapses to one queue slot</td></tr><tr><td style="text-align:left"><strong>Sequenced</strong> (must not drop silently)</td><td style="text-align:left"><code>trade</code>, <code>sweep</code>, <code>kline</code>, <code>depth</code> diffs, <code>lifecycle</code>, <code>status</code></td><td style="text-align:left">dropping would corrupt a local book or miss a fill; overflow closes the connection</td></tr></tbody></table></div>
+<p>The engine is insulated from all three: its publication retries under backpressure and at worst the tap queue degrades to <code>GAP</code> while consensus continues (§4.2).</p>
+<hr>
+<h2 id="10-limits-and-connection-hygiene">10. Limits and connection hygiene</h2>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Limit</th><th style="text-align:left">Default</th><th style="text-align:left">Notes</th></tr></thead><tbody><tr><td style="text-align:left">Server ping interval</td><td style="text-align:left">180 s</td><td style="text-align:left">Binance: 3 min</td></tr><tr><td style="text-align:left">Pong timeout</td><td style="text-align:left">600 s</td><td style="text-align:left">disconnect after 10 min without pong</td></tr><tr><td style="text-align:left">Connection lifetime</td><td style="text-align:left">24 h</td><td style="text-align:left">close 1000, Binance parity</td></tr><tr><td style="text-align:left">Streams per connection</td><td style="text-align:left">1024</td><td style="text-align:left">Binance parity; covers several symbols on one socket</td></tr><tr><td style="text-align:left">Connections per instance</td><td style="text-align:left">256</td><td style="text-align:left">plus per-IP connection throttling (300/5 min) at the gateway or, optionally, in-process</td></tr><tr><td style="text-align:left">Inbound control messages</td><td style="text-align:left">10/s per connection</td><td style="text-align:left">excess answered with error code 3</td></tr><tr><td style="text-align:left">Inbound frame size</td><td style="text-align:left">4 KiB</td><td style="text-align:left">control frames only</td></tr><tr><td style="text-align:left">Per-connection outbound FIFO</td><td style="text-align:left">1024 entries</td><td style="text-align:left">overflow → close 1013</td></tr><tr><td style="text-align:left">Conflation speeds</td><td style="text-align:left">100 ms, 1000 ms</td><td style="text-align:left">Binance spot speeds</td></tr></tbody></table></div>
+<hr>
+<h2 id="11-security-and-trust-model">11. Security and trust model</h2>
+<p>Two trust boundaries, both matching the existing engine edge (AGENTS.md):</p>
+<ul>
+<li><strong>Engine ↔ market-data system (Aeron):</strong> plaintext UDP on a trusted private network. Aeron has no TLS or authentication; the channel must not cross an untrusted network. This is the same model as the engine&#x27;s HTTP/gRPC edge, which is deliberately internal behind a gateway.</li>
+<li><strong>Market-data system ↔ clients (WS/HTTP):</strong> plaintext and unauthenticated by design; the supported deployment puts the gateway (TLS, client authentication, per-IP throttling, public shielding) in front. The WS surface is <strong>read-only market data</strong>: the only client→server text frames are the §5.3 control messages; nothing a client sends can reach the engine.</li>
+<li>Stream names and control payloads are strictly validated (length, charset, known names) before any allocation or lookup.</li>
+<li><code>@lifecycle</code> exposes order metadata (sequences, prices, volumes, fees) exactly like the engine&#x27;s <code>/events</code> API; <code>--no-lifecycle</code> hides the stream on a given instance.</li>
+<li>Each instance exposes counters (connections, messages sent, slow-consumer closes, resyncs, assembler gaps) at <code>GET /metrics</code>-style JSON for monitoring and abuse detection.</li>
+</ul>
+<hr>
+<h2 id="12-http-snapshot-endpoint-p2-parity">12. HTTP snapshot endpoint (P2, parity)</h2>
+<p><code>GET /marketdata/depth?levels=N</code> (N ≤ 200) → the §6.5 object, served from the assembler cache. Optional <code>GET /marketdata/time</code> → <code>{ &quot;serverTime&quot;: &lt;ms&gt; }</code> for clock-skew checks. Both read-only, same trust model. No other REST parity endpoints are planned (klines/tickers can be reconstructed from streams; the durable source is the engine&#x27;s replicated event log, not the feed).</p>
+<h2 id="7-websocket-market-streams">7. WebSocket market streams</h2>
+<h3 id="71-connection-and-subscription">7.1 Connection and subscription</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Item</th><th style="text-align:left">Value</th></tr></thead><tbody><tr><td style="text-align:left">Base (current SDK)</td><td style="text-align:left"><code>wss://fstream.binance.com</code> with <code>/market</code>, <code>/public</code>, <code>/private</code> paths</td></tr><tr><td style="text-align:left">Stream paths</td><td style="text-align:left"><code>/market/stream</code>, <code>/public/stream</code>, <code>/private/stream</code></td></tr><tr><td style="text-align:left">Native aliases</td><td style="text-align:left"><code>/ws</code> and <code>/stream</code> (existing market-data hub)</td></tr><tr><td style="text-align:left">Legacy alias</td><td style="text-align:left"><code>/eoptions</code> accepted by the gateway if clients still use the old base</td></tr><tr><td style="text-align:left">Subscribe</td><td style="text-align:left"><code>{&quot;method&quot;:&quot;SUBSCRIBE&quot;,&quot;params&quot;:[&quot;qqqusd@optionMarkPrice&quot;],&quot;id&quot;:1}</code></td></tr><tr><td style="text-align:left">Unsubscribe</td><td style="text-align:left"><code>{&quot;method&quot;:&quot;UNSUBSCRIBE&quot;,&quot;params&quot;:[...],&quot;id&quot;:2}</code></td></tr><tr><td style="text-align:left">List</td><td style="text-align:left"><code>{&quot;method&quot;:&quot;LIST_SUBSCRIPTIONS&quot;,&quot;id&quot;:3}</code></td></tr><tr><td style="text-align:left">Limits</td><td style="text-align:left">1,024 streams/connection, 5 control messages/s, 24 h connection lifetime</td></tr><tr><td style="text-align:left">Keepalive</td><td style="text-align:left">server ping every 3 min; pong within 10 min; client ping gets pong</td></tr><tr><td style="text-align:left">Payload cap</td><td style="text-align:left">1 MiB in/out; oversized closes <code>1009</code></td></tr><tr><td style="text-align:left">Combined streams</td><td style="text-align:left"><code>/&lt;path&gt;/stream?streams=a/b</code>; payloads wrapped as <code>{&quot;stream&quot;:&quot;...&quot;,&quot;data&quot;:{...}}</code></td></tr><tr><td style="text-align:left">Slow consumer</td><td style="text-align:left">queue overflow closes <code>1013</code>; client reconnects and re-snapshots</td></tr></tbody></table></div>
+<p>The existing market-data hub already implements the subscription protocol, combined streams, conflation, queue budgets and close codes; the options API adds the Binance stream names and payloads.</p>
+<h3 id="72-market-streams-marketstream">7.2 Market streams (<code>/market/stream</code>)</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Binance stream</th><th style="text-align:left">Update</th><th style="text-align:left">Our source</th><th style="text-align:left">Payload</th></tr></thead><tbody><tr><td style="text-align:left"><code>!index@arr</code></td><td style="text-align:left">1 s</td><td style="text-align:left">pricer/index</td><td style="text-align:left">array of index events</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@kline_&lt;interval&gt;</code></td><td style="text-align:left">1 s</td><td style="text-align:left">engine bars / TDengine</td><td style="text-align:left">kline event</td></tr><tr><td style="text-align:left"><code>!optionSymbol</code></td><td style="text-align:left">phase change</td><td style="text-align:left">discovery registration phase</td><td style="text-align:left">symbol phase event</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@optionTicker</code></td><td style="text-align:left">per trade/BBO</td><td style="text-align:left">engine rolling 24 h state</td><td style="text-align:left">ticker event</td></tr><tr><td style="text-align:left"><code>&lt;underlying&gt;@optionOpenInterest@&lt;expirationDate&gt;</code></td><td style="text-align:left">60 s</td><td style="text-align:left">BFF <code>/eapi/v1/openInterest</code> poll</td><td style="text-align:left">open interest (cached latest batch replays on subscribe)</td></tr><tr><td style="text-align:left"><code>&lt;underlying&gt;@optionMarkPrice</code></td><td style="text-align:left">1 s</td><td style="text-align:left">pricer mark view</td><td style="text-align:left">mark/IV/Greeks (one frame per contract; legacy fan-out)</td></tr><tr><td style="text-align:left"><code>&lt;underlying&gt;@optionMarkPrice@batch</code></td><td style="text-align:left">1 s</td><td style="text-align:left">pricer mark view</td><td style="text-align:left">additive batched frame carrying every contract mark; preferred by the terminal when advertised</td></tr></tbody></table></div>
+<p>Current <code>optionMarkPrice</code> payload:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;e&quot;:&quot;optionMarkPrice&quot;,&quot;E&quot;:1762867543321,&quot;s&quot;:&quot;qqq-261225-500-c&quot;,&quot;contract&quot;:1,
+ &quot;mp&quot;:&quot;10.00&quot;,&quot;mark&quot;:&quot;10.00&quot;,&quot;last&quot;:&quot;10.00&quot;,&quot;volume&quot;:&quot;5&quot;,&quot;i&quot;:&quot;500.00&quot;,&quot;u&quot;:&quot;QQQ&quot;,
+ &quot;iv&quot;:&quot;0.24&quot;,&quot;bidIv&quot;:&quot;0.23&quot;,&quot;askIv&quot;:&quot;0.26&quot;,
+ &quot;delta&quot;:&quot;0.50&quot;,&quot;gamma&quot;:&quot;0.01&quot;,&quot;vega&quot;:&quot;0.10&quot;,&quot;theta&quot;:&quot;-0.05&quot;,&quot;rho&quot;:&quot;0.02&quot;,
+ &quot;bo&quot;:&quot;9.90&quot;,&quot;ao&quot;:&quot;10.10&quot;,&quot;bq&quot;:&quot;10&quot;,&quot;aq&quot;:&quot;20&quot;,
+ &quot;im&quot;:&quot;4000.00&quot;,&quot;mm&quot;:&quot;3000.00&quot;,&quot;epoch&quot;:42,&quot;h&quot;:true}</code></pre></div>
+<p>The additive <code>optionMarkPrice@batch</code> frame moves the shared <code>E</code>/<code>i</code>/<code>u</code>/<code>epoch</code>/<code>h</code>/<code>reason</code> fields to the envelope and puts the per-contract fields in <code>marks: [...]</code>, reducing a 500-strike chain from ~500 frames/s to one frame per tick.</p>
+<blockquote><p><strong>Compatibility gap:</strong> Binance&#x27;s SDK uses short fields in this stream (<code>e:&quot;markPrice&quot;</code>, <code>b</code>/<code>a</code> for bid/ask IV, <code>d</code>/<code>t</code>/<code>g</code>/<code>v</code> for delta/theta/gamma/vega, and <code>hl</code>/<code>ll</code>/<code>vo</code>/<code>rf</code>/<code>P</code> for price limits, volatility and estimated settlement). The current wire emits the long field names above; an alias layer is not implemented yet. See the compatibility matrix below.</p></blockquote>
+<p><code>!optionSymbol</code> is emitted from the registration&#x27;s additive, time-derived <code>phase</code> (and again on every 30 s refresh). Payload:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;e&quot;:&quot;optionSymbol&quot;,&quot;E&quot;:1765296000000,&quot;s&quot;:&quot;qqq-261225-500-c&quot;,&quot;ps&quot;:&quot;TRADING&quot;,&quot;t&quot;:1765296000000}</code></pre></div>
+<p><code>optionOpenInterest</code> payload:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;e&quot;:&quot;openInterest&quot;,&quot;E&quot;:1765296000000,&quot;s&quot;:&quot;QQQ-261225-500-C&quot;,&quot;o&quot;:&quot;401&quot;,&quot;h&quot;:&quot;20050000.00&quot;}</code></pre></div>
+<h3 id="73-public-streams-publicstream">7.3 Public streams (<code>/public/stream</code>)</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Binance stream</th><th style="text-align:left">Update</th><th style="text-align:left">Our source</th><th style="text-align:left">Payload</th></tr></thead><tbody><tr><td style="text-align:left"><code>&lt;symbol&gt;@optionTrade</code></td><td style="text-align:left">real-time</td><td style="text-align:left">engine TRADE</td><td style="text-align:left">trade event</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@depth@&lt;speed&gt;</code></td><td style="text-align:left">100/500 ms</td><td style="text-align:left">engine depth</td><td style="text-align:left">diff depth</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@depth&lt;levels&gt;@&lt;speed&gt;</code></td><td style="text-align:left">100/500 ms</td><td style="text-align:left">engine depth</td><td style="text-align:left">partial depth</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@bookTicker</code></td><td style="text-align:left">real-time</td><td style="text-align:left">engine BBO</td><td style="text-align:left">best bid/ask</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@optionTicker&lt;expirationDate&gt;</code></td><td style="text-align:left">1 s</td><td style="text-align:left">engine 24 h stats</td><td style="text-align:left">ticker</td></tr></tbody></table></div>
+<p><code>&lt;speed&gt;</code> is <code>100ms</code> or <code>500ms</code>; <code>&lt;levels&gt;</code> is <code>5</code>, <code>10</code> or <code>20</code>. The current Binance SDK renders the ticker stream as <code>&lt;symbol&gt;@optionTicker&lt;expirationDate&gt;</code> with no separator. Our gateway also accepts <code>&lt;symbol&gt;@optionTicker@&lt;expirationDate&gt;</code> and a missing expiration (all expiries), so clients can use either spelling.</p>
+<p><code>optionTrade</code>:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;e&quot;:&quot;trade&quot;,&quot;E&quot;:1762856064204,&quot;T&quot;:1762856064203,&quot;s&quot;:&quot;QQQ-261225-500-C&quot;,
+ &quot;t&quot;:4,&quot;p&quot;:&quot;10.00&quot;,&quot;q&quot;:&quot;1&quot;,&quot;S&quot;:&quot;BUY&quot;,&quot;m&quot;:false}</code></pre></div>
+<p><code>depthUpdate</code>:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;e&quot;:&quot;depthUpdate&quot;,&quot;E&quot;:1762866729459,&quot;T&quot;:1762866729358,&quot;s&quot;:&quot;QQQ-261225-500-C&quot;,
+ &quot;U&quot;:465,&quot;u&quot;:465,&quot;pu&quot;:464,&quot;b&quot;:[[&quot;10.00&quot;,&quot;10&quot;]],&quot;a&quot;:[[&quot;10.10&quot;,&quot;20&quot;]]}</code></pre></div>
+<p><code>bookTicker</code>:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;e&quot;:&quot;bookTicker&quot;,&quot;u&quot;:2472,&quot;s&quot;:&quot;QQQ-261225-500-C&quot;,&quot;b&quot;:&quot;9.95&quot;,&quot;B&quot;:&quot;10&quot;,
+ &quot;a&quot;:&quot;10.05&quot;,&quot;A&quot;:&quot;20&quot;,&quot;T&quot;:1763041762942,&quot;E&quot;:1763041762942}</code></pre></div>
+<p><code>kline</code>:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;e&quot;:&quot;kline&quot;,&quot;E&quot;:1762866729459,&quot;s&quot;:&quot;QQQ-261225-500-C&quot;,
+ &quot;k&quot;:{&quot;t&quot;:1762866720000,&quot;T&quot;:1762866779999,&quot;s&quot;:&quot;QQQ-261225-500-C&quot;,&quot;i&quot;:&quot;1m&quot;,
+      &quot;f&quot;:0,&quot;L&quot;:0,&quot;o&quot;:&quot;10.00&quot;,&quot;c&quot;:&quot;10.10&quot;,&quot;h&quot;:&quot;10.20&quot;,&quot;l&quot;:&quot;9.80&quot;,&quot;v&quot;:&quot;5&quot;,&quot;n&quot;:12,
+      &quot;x&quot;:false,&quot;q&quot;:&quot;5000&quot;,&quot;V&quot;:&quot;2&quot;,&quot;Q&quot;:&quot;2020&quot;}}</code></pre></div>
+<p><code>optionTicker</code> fields match the REST ticker: <code>e,E,s,p,P,w,c,Q,o,h,l,v,q,O,C,F,L,n</code>.</p>
+<h3 id="74-compatibility-aliases">7.4 Compatibility aliases</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Legacy/old name</th><th style="text-align:left">Accepted alias</th></tr></thead><tbody><tr><td style="text-align:left"><code>&lt;underlying&gt;@markPrice</code></td><td style="text-align:left"><code>&lt;underlying&gt;@optionMarkPrice</code></td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@trade</code></td><td style="text-align:left"><code>&lt;symbol&gt;@optionTrade</code></td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@ticker</code></td><td style="text-align:left"><code>&lt;symbol&gt;@optionTicker</code></td></tr><tr><td style="text-align:left"><code>&lt;underlying&gt;@openInterest@&lt;exp&gt;</code></td><td style="text-align:left"><code>&lt;underlying&gt;@optionOpenInterest@&lt;exp&gt;</code></td></tr><tr><td style="text-align:left"><code>!symbol</code></td><td style="text-align:left"><code>!optionSymbol</code></td></tr><tr><td style="text-align:left"><code>!index</code></td><td style="text-align:left"><code>!index@arr</code></td></tr></tbody></table></div>
+<p>The hub normalizes aliases before routing; the native <code>/ws</code> clients keep the existing names.</p>
+<hr>
+      </article>
+    </main>
+  </div>
+
+  <footer class="footer">
+    <div class="container">
+      <span>Generated from source by <code>scripts/generate-rust-docs.py</code>.</span>
+      <span><a href="index.html">API docs</a> · <a href="../rust/index.html">Rust docs</a> · <a href="https://github.com/raymondshe/matchengine-raft" target="_blank" rel="noopener">GitHub</a></span>
+    </div>
+  </footer>
+</body>
+</html>

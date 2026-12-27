@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["MAX_MESSAGE_SIZE","MAX_SNAPSHOT_BYTES"],"fn":["noop_factory","spawn_server","spawn_server_with_snapshot_limit"],"mod":["pb"],"struct":["OptionsRaftProto","RaftServerHandle"],"type":["LedgerGrpcNetwork","LedgerGrpcNetworkFactory"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["READ_POLICY_ENV","TEST_LEASE_SKEW_ENV","TEST_LEASE_SKEW_TARGET_ENV"],"enum":["ReadPath","ReadPolicyMode"],"struct":["ReadPathMetrics","ReadPolicyRuntime","ReadPolicyStatus"]};

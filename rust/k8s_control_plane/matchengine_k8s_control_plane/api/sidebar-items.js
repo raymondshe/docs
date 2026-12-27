@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["cluster_totals","export","format_bytes","format_cpu","router","router_with_options","step_summary"],"struct":["ConsoleOptions"]};

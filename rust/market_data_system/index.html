@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Market-data system — Matchengine Raft Rust docs</title>
+  <meta name="description" content="Rust API documentation for Matchengine Raft crates, order-system BFF and market-data system.">
+  <meta name="theme-color" content="#05080f">
+  <style>
+:root {
+  --bg: #05080f;
+  --bg-2: #070d19;
+  --panel: rgba(13, 22, 38, .72);
+  --panel-strong: #0b1424;
+  --line: rgba(148, 163, 184, .16);
+  --line-strong: rgba(148, 163, 184, .3);
+  --text: #eef4fb;
+  --muted: #97a8c1;
+  --faint: #65758d;
+  --cyan: #22d3ee;
+  --teal: #2dd4bf;
+  --green: #34d399;
+  --green-soft: #86efac;
+  --amber: #fbbf24;
+  --orange: #fb923c;
+  --violet: #a78bfa;
+  --rose: #fb7185;
+  --grad: linear-gradient(120deg, #22d3ee 0%, #2dd4bf 42%, #86efac 100%);
+  --mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --shadow: 0 24px 80px rgba(0, 0, 0, .45);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(1000px 620px at 82% -8%, rgba(34, 211, 238, .11), transparent 62%),
+    radial-gradient(820px 560px at 2% 12%, rgba(52, 211, 153, .07), transparent 62%),
+    var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15.5px;
+  line-height: 1.68;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--cyan); text-decoration: none; }
+a:hover { text-decoration: underline; }
+img { max-width: 100%; height: auto; }
+code {
+  font-family: var(--mono);
+  font-size: .86em;
+  background: rgba(148, 163, 184, .1);
+  border: 1px solid rgba(148, 163, 184, .14);
+  padding: .1em .38em;
+  border-radius: 6px;
+  color: #cde9f5;
+}
+pre {
+  margin: 1.1rem 0;
+  padding: 16px 18px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #07101d;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025);
+}
+pre code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+  color: #d7e7f7;
+  font-size: .82rem;
+  line-height: 1.58;
+  white-space: pre;
+}
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(5, 8, 15, .84);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border-bottom: 1px solid var(--line);
+}
+.container { width: min(1180px, calc(100% - 48px)); margin: 0 auto; }
+.nav { display: flex; align-items: center; gap: 18px; min-height: 64px; padding: 10px 0; flex-wrap: wrap; }
+.brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 750; color: var(--text); white-space: nowrap; letter-spacing: -.02em; }
+.brand:hover { text-decoration: none; }
+.brand-mark {
+  width: 29px; height: 29px; border-radius: 9px; display: grid; place-items: center;
+  background: linear-gradient(135deg, rgba(34,211,238,.22), rgba(52,211,153,.14));
+  border: 1px solid rgba(34, 211, 238, .38); color: var(--cyan);
+}
+.brand-mark svg { width: 16px; height: 16px; }
+.site-nav { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.site-nav a { padding: 7px 10px; border-radius: 8px; color: var(--muted); font-size: .84rem; white-space: nowrap; }
+.site-nav a:hover, .site-nav a.active { color: var(--text); background: rgba(148, 163, 184, .09); text-decoration: none; }
+.nav-spacer { margin-left: auto; }
+.hero { padding: 58px 0 30px; }
+.eyebrow { display: inline-flex; align-items: center; gap: 9px; font-family: var(--mono); font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; color: var(--cyan); margin-bottom: 12px; }
+.eyebrow::before { content: ""; width: 22px; height: 1px; background: var(--cyan); opacity: .7; }
+h1, h2, h3, h4 { line-height: 1.16; letter-spacing: -.03em; }
+.hero h1 { font-size: clamp(2.2rem, 4.4vw, 3.4rem); margin: 0 0 14px; font-weight: 760; }
+.hero h1 .grad, .section-head h2 .grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lead { color: #b3c2d7; max-width: 820px; font-size: 1.02rem; line-height: 1.72; margin: 0; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.btn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line-strong); background: rgba(255,255,255,.03); color: var(--text); font-weight: 620; font-size: .86rem; }
+.btn:hover { border-color: rgba(34, 211, 238, .45); background: rgba(34, 211, 238, .07); text-decoration: none; }
+.btn-primary { border-color: transparent; color: #031016; background: var(--grad); }
+.btn-primary:hover { background: var(--grad); filter: brightness(1.05); }
+.section { padding: 28px 0 44px; }
+.section-head { margin-bottom: 20px; max-width: 780px; }
+.section-head h2 { margin: 0 0 8px; font-size: clamp(1.5rem, 2.6vw, 2.05rem); }
+.section-head p { margin: 0; color: var(--muted); }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
+.card { display: block; border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; background: linear-gradient(150deg, rgba(255,255,255,.035), rgba(255,255,255,.01)); color: var(--text); transition: border-color .2s ease, transform .2s ease; }
+.card:hover { border-color: rgba(34, 211, 238, .34); transform: translateY(-2px); text-decoration: none; }
+.card h3 { margin: 8px 0 7px; font-size: 1.08rem; letter-spacing: -.02em; }
+.card p { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.62; }
+.card .card-kicker { font-family: var(--mono); font-size: .64rem; letter-spacing: .13em; text-transform: uppercase; color: var(--cyan); }
+.card .card-links { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 14px; font-size: .8rem; }
+.card .card-links a { color: var(--teal); }
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.025); color: #b6c5d9; font-family: var(--mono); font-size: .66rem; white-space: nowrap; }
+.badge.info { border-color: rgba(34, 211, 238, .24); background: rgba(34, 211, 238, .06); color: #b6effa; }
+.badge.good { border-color: rgba(52, 211, 153, .25); background: rgba(52, 211, 153, .07); color: #b3f4d6; }
+.badge.warn { border-color: rgba(251, 191, 36, .24); background: rgba(251, 191, 36, .07); color: #fde7ad; }
+.badge.violet { border-color: rgba(167, 139, 250, .26); background: rgba(167, 139, 250, .08); color: #ddd0ff; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-top: 30px; }
+.stat { background: rgba(7, 13, 25, .88); padding: 16px 18px; }
+.stat .v { font-family: var(--mono); font-size: 1.45rem; letter-spacing: -.04em; color: #f4f9ff; }
+.stat .k { color: var(--muted); font-size: .76rem; margin-top: 2px; }
+.callout { border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; background: linear-gradient(135deg, rgba(34,211,238,.055), rgba(255,255,255,.015)); margin-top: 18px; }
+.callout h3 { margin: 0 0 8px; font-size: 1rem; }
+.callout p { margin: 0; color: var(--muted); font-size: .88rem; }
+.callout p + p { margin-top: 8px; }
+.doc-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 34px; padding-top: 30px; padding-bottom: 72px; }
+.doc-sidebar { position: sticky; top: 82px; align-self: start; max-height: calc(100vh - 102px); overflow: auto; padding-right: 4px; }
+.sidebar-block { margin-bottom: 22px; }
+.sidebar-title { margin: 0 0 8px; font-family: var(--mono); font-size: .64rem; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+.sidebar-list { list-style: none; margin: 0; padding: 0; }
+.sidebar-list li { margin: 2px 0; }
+.sidebar-list a { display: block; padding: 4px 8px; border-radius: 7px; color: var(--muted); font-size: .8rem; line-height: 1.4; }
+.sidebar-list a:hover { color: var(--text); background: rgba(148, 163, 184, .08); text-decoration: none; }
+.sidebar-list a.active { color: var(--text); background: rgba(34, 211, 238, .1); }
+.sidebar-list .toc-h3 a { padding-left: 18px; font-size: .76rem; color: #8293aa; }
+.doc-main { min-width: 0; }
+.markdown-body { min-width: 0; }
+.markdown-body h1 { font-size: clamp(1.85rem, 3.2vw, 2.5rem); margin: 0 0 18px; letter-spacing: -.04em; font-weight: 760; }
+.markdown-body h2 { font-size: clamp(1.35rem, 2.3vw, 1.75rem); margin: 2.2rem 0 .8rem; padding-bottom: .35rem; border-bottom: 1px solid var(--line); letter-spacing: -.03em; }
+.markdown-body h3 { font-size: 1.2rem; margin: 1.7rem 0 .55rem; }
+.markdown-body h4, .markdown-body h5, .markdown-body h6 { font-size: 1.02rem; margin: 1.3rem 0 .45rem; }
+.markdown-body p { margin: .75rem 0; color: #cbd7e8; }
+.markdown-body strong { color: #f2f8ff; font-weight: 650; }
+.markdown-body ul, .markdown-body ol { padding-left: 1.45rem; margin: .7rem 0; }
+.markdown-body li { margin: .28rem 0; color: #cbd7e8; }
+.markdown-body li > p { margin: .3rem 0; }
+.markdown-body hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
+.markdown-body blockquote { margin: 1rem 0; padding: 10px 16px; border-left: 3px solid rgba(34, 211, 238, .48); background: rgba(34, 211, 238, .045); color: var(--muted); border-radius: 0 10px 10px 0; }
+.markdown-body blockquote p { margin: .35rem 0; color: inherit; }
+.table-wrap { width: 100%; overflow-x: auto; margin: 1rem 0 1.3rem; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.markdown-body table, .route-table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+.markdown-body table th, .markdown-body table td, .route-table th, .route-table td { padding: 9px 11px; border-bottom: 1px solid rgba(148, 163, 184, .11); text-align: left; vertical-align: top; }
+.markdown-body table th, .route-table th { color: #e6f0fc; background: rgba(148, 163, 184, .07); font-weight: 650; white-space: nowrap; }
+.markdown-body table tr:last-child td, .route-table tr:last-child td { border-bottom: 0; }
+.markdown-body table tr:nth-child(even) td, .route-table tbody tr:nth-child(even) td { background: rgba(255, 255, 255, .014); }
+.markdown-body table code, .route-table code { white-space: nowrap; }
+.route-table code.path { white-space: normal; word-break: break-word; color: #d9ecfa; }
+.route-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 18px 0; }
+.route-controls input { min-width: 240px; flex: 1; max-width: 420px; padding: 9px 12px; border-radius: 9px; border: 1px solid var(--line-strong); background: rgba(255,255,255,.03); color: var(--text); font-family: var(--mono); font-size: .8rem; }
+.route-controls input:focus { outline: 2px solid rgba(34, 211, 238, .48); outline-offset: 1px; }
+.filter-pill { padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.025); color: var(--muted); font-size: .76rem; cursor: pointer; }
+.filter-pill:hover, .filter-pill.active { color: var(--text); border-color: rgba(34, 211, 238, .36); background: rgba(34, 211, 238, .08); }
+.method { display: inline-block; min-width: 54px; text-align: center; padding: 2px 7px; border-radius: 6px; font-family: var(--mono); font-size: .68rem; font-weight: 700; letter-spacing: .02em; }
+.method-GET { color: #8ff3c7; background: rgba(52, 211, 153, .12); border: 1px solid rgba(52, 211, 153, .25); }
+.method-POST { color: #b7e5ff; background: rgba(34, 211, 238, .12); border: 1px solid rgba(34, 211, 238, .25); }
+.method-DELETE { color: #ffc0c7; background: rgba(251, 113, 133, .12); border: 1px solid rgba(251, 113, 133, .25); }
+.method-PUT, .method-PATCH { color: #fde7ad; background: rgba(251, 191, 36, .12); border: 1px solid rgba(251, 191, 36, .25); }
+.method-HEAD, .method-ROUTE { color: #ddd0ff; background: rgba(167, 139, 250, .12); border: 1px solid rgba(167, 139, 250, .25); }
+.footer { border-top: 1px solid var(--line); padding: 24px 0 34px; color: var(--faint); font-size: .8rem; }
+.footer .container { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: space-between; }
+.footer a { color: var(--muted); }
+.notice { border: 1px solid rgba(251, 191, 36, .24); background: rgba(251, 191, 36, .06); color: #f6e8bd; border-radius: var(--radius-sm); padding: 12px 15px; font-size: .84rem; margin: 14px 0; }
+@media (max-width: 900px) {
+  .container { width: min(100% - 30px, 1180px); }
+  .doc-layout { grid-template-columns: 1fr; gap: 16px; padding-top: 18px; }
+  .doc-sidebar { position: static; max-height: none; }
+  .sidebar-block:first-child { margin-bottom: 14px; }
+  .site-nav a { font-size: .78rem; padding: 6px 8px; }
+  pre { font-size: .78rem; }
+}
+</style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="../../index.html"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 2 5 13h5l-1 9 9-12h-5z"/></svg></span>Matchengine Raft</a>
+      <nav class="site-nav" aria-label="Rust documentation"><a class="" href="../../index.html">Home</a>
+<a class="active" href="../../rust/index.html">Rust docs</a>
+<a class="" href="../../api/index.html">API docs</a>
+<a class="" href="../../api/rest-api.html">REST API</a>
+<a class="" href="../../api/public-websocket.html">Public WS</a>
+<a class="" href="../../api/private-websocket.html">Private WS</a></nav>
+    </div>
+  </header>
+  
+  <section class="hero">
+    <div class="container">
+      <div class="eyebrow">Rust crate documentation</div>
+      <h1>Market-data system</h1>
+      <p class="lead">Public Binance-style WebSocket market-data hub: stream protocol and JSON payload encoders, sessions, discovery, Aeron/NATS/JSONL sources, options mark projection, history/TDengine and the HTTP snapshot endpoints.</p>
+      <div class="hero-actions">
+        <a class="btn" href="../index.html">All Rust docs</a>
+        <a class="btn" href="../../api/index.html">REST / WebSocket API docs</a>
+      </div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="container">
+      <div class="card-grid"><a class="card" href="matchengine_marketdata/index.html"><div class="card-kicker">matchengine_marketdata</div><h3>matchengine-marketdata</h3><p>Open the rustdoc index for this crate target.</p><div class="card-links"><span>Open rustdoc →</span></div></a></div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container">
+      <span>Generated with <code>cargo doc --no-deps --locked</code> by <code>scripts/generate-rust-docs.py</code>.</span>
+      <span><a href="../../api/index.html">Client API docs</a> · <a href="https://github.com/raymondshe/matchengine-raft" target="_blank" rel="noopener">GitHub</a></span>
+    </div>
+  </footer>
+</body>
+</html>

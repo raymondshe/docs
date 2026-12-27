@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["BASE_PRECISION"],"fn":["bankruptcy_price","entry_price_after_add","fee_base","initial_margin","liquidation_price","maintenance_margin","notional_base","realized_pnl","round_up_base","round_up_to","settlement_fee","settlement_pnl","tier_for_notional","unrealized_pnl"]};

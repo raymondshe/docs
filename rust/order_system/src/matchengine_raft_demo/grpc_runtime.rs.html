@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `src/grpc_runtime.rs`."><title>grpc_runtime.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="matchengine_raft_demo" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">matchengine_raft_demo/</div>grpc_runtime.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-2"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Dedicated Tokio runtime for the BFF's outbound gRPC transports.
+<a href=#2 id=2 data-nosnippet>2</a>//!
+<a href=#3 id=3 data-nosnippet>3</a>//! Actix Web gives each worker its own single-threaded Tokio runtime. Tonic's
+<a href=#4 id=4 data-nosnippet>4</a>//! lazy `Channel` spawns its HTTP/2 connection driver on the runtime current
+<a href=#5 id=5 data-nosnippet>5</a>//! when the channel is created, so building channels inside the first worker
+<a href=#6 id=6 data-nosnippet>6</a>//! that happens to need one pins every later gRPC call from all Actix workers
+<a href=#7 id=7 data-nosnippet>7</a>//! onto that one worker thread. Under write bursts that cross-worker bounce
+<a href=#8 id=8 data-nosnippet>8</a>//! dominates the BFF tail and adds a bottleneck on top of the engine's own
+<a href=#9 id=9 data-nosnippet>9</a>//! Raft/apply work.
+<a href=#10 id=10 data-nosnippet>10</a>//!
+<a href=#11 id=11 data-nosnippet>11</a>//! Channel construction is therefore wrapped by [`enter`] so the channel's
+<a href=#12 id=12 data-nosnippet>12</a>//! buffer/connection tasks are spawned on this process-wide multi-thread
+<a href=#13 id=13 data-nosnippet>13</a>//! runtime instead. Request futures still run on their Actix worker and only
+<a href=#14 id=14 data-nosnippet>14</a>//! exchange data with the transport tasks through bounded channels.
+<a href=#15 id=15 data-nosnippet>15</a>
+<a href=#16 id=16 data-nosnippet>16</a></span><span class="kw">use </span>std::sync::OnceLock;
+<a href=#17 id=17 data-nosnippet>17</a>
+<a href=#18 id=18 data-nosnippet>18</a><span class="kw">use </span>tokio::runtime::Runtime;
+<a href=#19 id=19 data-nosnippet>19</a>
+<a href=#20 id=20 data-nosnippet>20</a><span class="kw">static </span>RUNTIME: OnceLock&lt;Runtime&gt; = OnceLock::new();
+<a href=#21 id=21 data-nosnippet>21</a>
+<a href=#22 id=22 data-nosnippet>22</a><span class="doccomment">/// Builds the process-wide gRPC transport runtime once.
+<a href=#23 id=23 data-nosnippet>23</a>///
+<a href=#24 id=24 data-nosnippet>24</a>/// Two workers are enough for loopback gRPC framing/encoding while keeping the
+<a href=#25 id=25 data-nosnippet>25</a>/// idle thread footprint small in a BFF pod; busy hosts can raise the floor
+<a href=#26 id=26 data-nosnippet>26</a>/// with `ORDER_SYSTEM_GRPC_WORKERS` without changing Actix worker counts.
+<a href=#27 id=27 data-nosnippet>27</a></span><span class="kw">fn </span>runtime() -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'static </span>Runtime {
+<a href=#28 id=28 data-nosnippet>28</a>    RUNTIME.get_or_init(|| {
+<a href=#29 id=29 data-nosnippet>29</a>        <span class="kw">let </span>configured = std::env::var(<span class="string">"ORDER_SYSTEM_GRPC_WORKERS"</span>)
+<a href=#30 id=30 data-nosnippet>30</a>            .ok()
+<a href=#31 id=31 data-nosnippet>31</a>            .and_then(|value| value.parse::&lt;usize&gt;().ok())
+<a href=#32 id=32 data-nosnippet>32</a>            .filter(|workers| <span class="kw-2">*</span>workers &gt; <span class="number">0</span>);
+<a href=#33 id=33 data-nosnippet>33</a>        <span class="kw">let </span>workers = configured.unwrap_or_else(|| {
+<a href=#34 id=34 data-nosnippet>34</a>            std::thread::available_parallelism()
+<a href=#35 id=35 data-nosnippet>35</a>                .map(|count| count.get().clamp(<span class="number">2</span>, <span class="number">4</span>))
+<a href=#36 id=36 data-nosnippet>36</a>                .unwrap_or(<span class="number">2</span>)
+<a href=#37 id=37 data-nosnippet>37</a>        });
+<a href=#38 id=38 data-nosnippet>38</a>        tokio::runtime::Builder::new_multi_thread()
+<a href=#39 id=39 data-nosnippet>39</a>            .worker_threads(workers)
+<a href=#40 id=40 data-nosnippet>40</a>            .thread_name(<span class="string">"order-grpc"</span>)
+<a href=#41 id=41 data-nosnippet>41</a>            .enable_all()
+<a href=#42 id=42 data-nosnippet>42</a>            .build()
+<a href=#43 id=43 data-nosnippet>43</a>            .expect(<span class="string">"order-system gRPC runtime"</span>)
+<a href=#44 id=44 data-nosnippet>44</a>    })
+<a href=#45 id=45 data-nosnippet>45</a>}
+<a href=#46 id=46 data-nosnippet>46</a>
+<a href=#47 id=47 data-nosnippet>47</a><span class="doccomment">/// Runs synchronous channel construction with the transport runtime entered,
+<a href=#48 id=48 data-nosnippet>48</a>/// so tonic/hyper spawn their worker and connection tasks there.
+<a href=#49 id=49 data-nosnippet>49</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>enter&lt;T&gt;(build: <span class="kw">impl </span>FnOnce() -&gt; T) -&gt; T {
+<a href=#50 id=50 data-nosnippet>50</a>    <span class="kw">let </span>_guard = runtime().handle().enter();
+<a href=#51 id=51 data-nosnippet>51</a>    build()
+<a href=#52 id=52 data-nosnippet>52</a>}
+</code></pre></div></section></main></body></html>

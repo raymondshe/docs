@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["REGISTRATION_API_VERSION","REGISTRATION_RESOURCE"],"fn":["parse_registration_list"]};

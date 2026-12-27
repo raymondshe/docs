@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["DEFAULT_MAX_EVENTS","MAX_SUBMISSIONS","SNAPSHOT_VERSION","STAGING_FILE_PREFIX"],"enum":["SnapshotData"],"fn":["read_snapshot_bytes","read_snapshot_file"],"struct":["PreTradeState","StagedSnapshot","StateMachineData","StateMachineStore","StateMachineStoreInner","StoredMatchEvent","StoredSnapshot","SubmissionRecord"]};

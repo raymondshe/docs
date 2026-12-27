@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["apply","apply_risk_policy","load","load_risk_policy","watch"],"struct":["BootstrapContract","BootstrapRiskPolicy"]};

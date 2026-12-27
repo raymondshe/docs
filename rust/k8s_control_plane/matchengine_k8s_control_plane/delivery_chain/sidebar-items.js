@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["materialize","materialize_with_status"],"struct":["DeliveryChainMaterialization"]};

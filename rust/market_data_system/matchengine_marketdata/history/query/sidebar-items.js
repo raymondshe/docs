@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["klines","native_bars","native_row","rollup_bars","rollup_source_for_range"],"struct":["BarsWindow","KlineWindow"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["bad_request","create_for","delete_for","invalid_key","keepalive_for","merge_params","now_ms"],"struct":["DeskKeyRegistry","KeyParams","UserDataState","create_perp_listen_key","create_spot_stream_key","delete_perp_listen_key","delete_spot_stream_key","keepalive_perp_listen_key","keepalive_spot_stream_key"],"type":["KeySocketMap","KeySockets"]};

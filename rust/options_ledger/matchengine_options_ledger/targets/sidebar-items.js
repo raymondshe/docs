@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["revision_is_stale"],"struct":["OptionTargetEntry","OptionTargetGroup","OptionTargetsFile"]};

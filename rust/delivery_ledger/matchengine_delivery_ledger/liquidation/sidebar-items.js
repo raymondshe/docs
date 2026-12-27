@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["DEFAULT_MAX_FRACTION","DEFAULT_TARGET_HEALTH"],"fn":["crossed_liquidation_price","default_max_fraction","default_target_health","liquidation_decision_id","propose_liquidation","should_liquidate","status_allows_liquidation","target_volume"],"struct":["LiquidationProposal"]};

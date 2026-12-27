@@ -1,0 +1,9 @@
+(function() {
+    const implementors = Object.fromEntries([["matchengine_raft_demo",[["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.100.1/core/ops/drop/trait.Drop.html\" title=\"trait core::ops::drop::Drop\">Drop</a> for <a class=\"struct\" href=\"matchengine_raft_demo/health/struct.HealthServer.html\" title=\"struct matchengine_raft_demo::health::HealthServer\">HealthServer</a>",0],["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.100.1/core/ops/drop/trait.Drop.html\" title=\"trait core::ops::drop::Drop\">Drop</a> for <a class=\"struct\" href=\"matchengine_raft_demo/load_shed/struct.LoadShedGuard.html\" title=\"struct matchengine_raft_demo::load_shed::LoadShedGuard\">LoadShedGuard</a>",0],["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.100.1/core/ops/drop/trait.Drop.html\" title=\"trait core::ops::drop::Drop\">Drop</a> for <a class=\"struct\" href=\"matchengine_raft_demo/private_limits/struct.PrivateSocketLease.html\" title=\"struct matchengine_raft_demo::private_limits::PrivateSocketLease\">PrivateSocketLease</a>",0],["impl&lt;T&gt; <a class=\"trait\" href=\"https://doc.rust-lang.org/1.100.1/core/ops/drop/trait.Drop.html\" title=\"trait core::ops::drop::Drop\">Drop</a> for <a class=\"struct\" href=\"matchengine_raft_demo/poll/struct.SingleFlightGuard.html\" title=\"struct matchengine_raft_demo::poll::SingleFlightGuard\">SingleFlightGuard</a>&lt;'_, T&gt;",0]]]]);
+    if (window.register_implementors) {
+        window.register_implementors(implementors);
+    } else {
+        window.pending_implementors = implementors;
+    }
+})()
+//{"start":59,"fragment_lengths":[1363]}

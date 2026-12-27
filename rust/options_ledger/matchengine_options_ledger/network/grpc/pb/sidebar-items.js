@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["ledger_raft_service_client","ledger_raft_service_server"],"struct":["AppendRequest","AppendResponse","SnapshotChunk","SnapshotResponse","TransferLeaderCall","TransferLeaderResponse","VoteCallRequest","VoteCallResponse"]};

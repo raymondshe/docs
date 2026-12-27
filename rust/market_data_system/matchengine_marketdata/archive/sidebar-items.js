@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["archive_path","archive_source"]};

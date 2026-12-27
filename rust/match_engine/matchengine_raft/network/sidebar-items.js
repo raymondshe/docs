@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["MAX_SNAPSHOT_BYTES","RAFT_PORT_OFFSET"],"fn":["raft_addr_from_http"],"mod":["admission","api","console","grpc","health","management","partition","read_policy"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["DECIMALS","MAX_FEE_RATE","MIN_FEE_RATE","SCALE"],"enum":["AssetClass","FeeAsset","FeeAssetPolicy","StpMode","VolumeUnit"],"struct":["AssetId","Fixed","ParseFixedError","SymbolConfig"]};

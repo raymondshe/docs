@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["liquidation_decision_id","target_volume"]};

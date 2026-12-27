@@ -1,0 +1,1580 @@
+{
+  "source_repository": "https://github.com/raymondshe/matchengine-raft",
+  "classification": {
+    "rest-native": "REST · Native BFF",
+    "rest-binance-spot": "REST · Binance Spot",
+    "rest-binance-perp": "REST · Binance Perpetual",
+    "rest-binance-options": "REST · Binance Options",
+    "rest-marketdata": "REST · Market data",
+    "public-ws": "Public WebSocket",
+    "private-ws": "Private WebSocket",
+    "private-key": "Private listen key",
+    "service": "Service / demo / ops"
+  },
+  "counts": {
+    "rest-native": 64,
+    "rest-binance-spot": 18,
+    "rest-binance-perp": 19,
+    "rest-binance-options": 24,
+    "rest-marketdata": 7,
+    "public-ws": 5,
+    "private-ws": 8,
+    "private-key": 10,
+    "service": 0,
+    "rest": 132,
+    "binance": 61,
+    "private": 18
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/api/v1/assets",
+      "handler": "assets",
+      "source": "order_system/src/api.rs",
+      "line": 174,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/backends",
+      "handler": "backends",
+      "source": "order_system/src/api.rs",
+      "line": 130,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/book",
+      "handler": "book",
+      "source": "order_system/src/api.rs",
+      "line": 368,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/events",
+      "handler": "events",
+      "source": "order_system/src/api.rs",
+      "line": 401,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/freeze",
+      "handler": "freeze_preview",
+      "source": "order_system/src/api.rs",
+      "line": 502,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/orders",
+      "handler": "place",
+      "source": "order_system/src/api.rs",
+      "line": 440,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/orders/amend",
+      "handler": "amend",
+      "source": "order_system/src/api.rs",
+      "line": 559,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/orders/batch",
+      "handler": "place_batch",
+      "source": "order_system/src/api.rs",
+      "line": 463,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/orders/cancel",
+      "handler": "cancel",
+      "source": "order_system/src/api.rs",
+      "line": 521,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/orders/cancel/batch",
+      "handler": "cancel_batch",
+      "source": "order_system/src/api.rs",
+      "line": 540,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/orders/{intent_id}",
+      "handler": "order_status",
+      "source": "order_system/src/api.rs",
+      "line": 485,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/perp/conditional",
+      "handler": "place_conditional",
+      "source": "order_system/src/api.rs",
+      "line": 260,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/perp/conditionals",
+      "handler": "perp_conditionals",
+      "source": "order_system/src/api.rs",
+      "line": 290,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/perp/conditionals/{order_id}",
+      "handler": "perp_conditional",
+      "source": "order_system/src/api.rs",
+      "line": 307,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/perp/conditionals/{order_id}/cancel",
+      "handler": "cancel_perp_conditional",
+      "source": "order_system/src/api.rs",
+      "line": 332,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/perp/positions",
+      "handler": "perp_positions",
+      "source": "order_system/src/api.rs",
+      "line": 244,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/state",
+      "handler": "state",
+      "source": "order_system/src/api.rs",
+      "line": 143,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/symbol",
+      "handler": "configure_symbol",
+      "source": "order_system/src/api.rs",
+      "line": 578,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/wallet/transfer",
+      "handler": "wallet_transfer",
+      "source": "order_system/src/api.rs",
+      "line": 190,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/wallet/transfers",
+      "handler": "wallet_transfers",
+      "source": "order_system/src/api.rs",
+      "line": 217,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/delivery/v1/account",
+      "handler": "account",
+      "source": "order_system/src/delivery_api.rs",
+      "line": 312,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/delivery/v1/contracts",
+      "handler": "contracts",
+      "source": "order_system/src/delivery_api.rs",
+      "line": 209,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/delivery/v1/mark/{symbol}",
+      "handler": "mark",
+      "source": "order_system/src/delivery_api.rs",
+      "line": 224,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/delivery/v1/orders",
+      "handler": "orders",
+      "source": "order_system/src/delivery_api.rs",
+      "line": 329,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/delivery/v1/positions",
+      "handler": "positions",
+      "source": "order_system/src/delivery_api.rs",
+      "line": 295,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/delivery/v1/settlements",
+      "handler": "settlements",
+      "source": "order_system/src/delivery_api.rs",
+      "line": 366,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/demo/api/assets",
+      "handler": "assets",
+      "source": "order_system/src/api.rs",
+      "line": 173,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "legacy /demo alias"
+    },
+    {
+      "method": "GET",
+      "path": "/demo/api/backends",
+      "handler": "backends",
+      "source": "order_system/src/api.rs",
+      "line": 129,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "legacy /demo alias"
+    },
+    {
+      "method": "GET",
+      "path": "/demo/api/book",
+      "handler": "book",
+      "source": "order_system/src/api.rs",
+      "line": 367,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "legacy /demo alias"
+    },
+    {
+      "method": "GET",
+      "path": "/demo/api/events",
+      "handler": "events",
+      "source": "order_system/src/api.rs",
+      "line": 400,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "legacy /demo alias"
+    },
+    {
+      "method": "POST",
+      "path": "/demo/api/freeze",
+      "handler": "freeze_preview",
+      "source": "order_system/src/api.rs",
+      "line": 501,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "legacy /demo alias"
+    },
+    {
+      "method": "POST",
+      "path": "/demo/api/orders",
+      "handler": "place",
+      "source": "order_system/src/api.rs",
+      "line": 439,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "legacy /demo alias"
+    },
+    {
+      "method": "POST",
+      "path": "/demo/api/orders/amend",
+      "handler": "amend",
+      "source": "order_system/src/api.rs",
+      "line": 558,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "legacy /demo alias"
+    },
+    {
+      "method": "POST",
+      "path": "/demo/api/orders/batch",
+      "handler": "place_batch",
+      "source": "order_system/src/api.rs",
+      "line": 462,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "legacy /demo alias"
+    },
+    {
+      "method": "POST",
+      "path": "/demo/api/orders/cancel",
+      "handler": "cancel",
+      "source": "order_system/src/api.rs",
+      "line": 520,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "legacy /demo alias"
+    },
+    {
+      "method": "POST",
+      "path": "/demo/api/orders/cancel/batch",
+      "handler": "cancel_batch",
+      "source": "order_system/src/api.rs",
+      "line": 539,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "legacy /demo alias"
+    },
+    {
+      "method": "GET",
+      "path": "/demo/api/orders/{intent_id}",
+      "handler": "order_status",
+      "source": "order_system/src/api.rs",
+      "line": 484,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "legacy /demo alias"
+    },
+    {
+      "method": "POST",
+      "path": "/demo/api/perp/conditional",
+      "handler": "place_conditional",
+      "source": "order_system/src/api.rs",
+      "line": 259,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "legacy /demo alias"
+    },
+    {
+      "method": "GET",
+      "path": "/demo/api/perp/conditionals",
+      "handler": "perp_conditionals",
+      "source": "order_system/src/api.rs",
+      "line": 289,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "legacy /demo alias"
+    },
+    {
+      "method": "GET",
+      "path": "/demo/api/perp/conditionals/{order_id}",
+      "handler": "perp_conditional",
+      "source": "order_system/src/api.rs",
+      "line": 306,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "legacy /demo alias"
+    },
+    {
+      "method": "POST",
+      "path": "/demo/api/perp/conditionals/{order_id}/cancel",
+      "handler": "cancel_perp_conditional",
+      "source": "order_system/src/api.rs",
+      "line": 331,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "legacy /demo alias"
+    },
+    {
+      "method": "GET",
+      "path": "/demo/api/perp/positions",
+      "handler": "perp_positions",
+      "source": "order_system/src/api.rs",
+      "line": 243,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "legacy /demo alias"
+    },
+    {
+      "method": "GET",
+      "path": "/demo/api/state",
+      "handler": "state",
+      "source": "order_system/src/api.rs",
+      "line": 142,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "legacy /demo alias"
+    },
+    {
+      "method": "POST",
+      "path": "/demo/api/symbol",
+      "handler": "configure_symbol",
+      "source": "order_system/src/api.rs",
+      "line": 577,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "legacy /demo alias"
+    },
+    {
+      "method": "POST",
+      "path": "/demo/api/wallet/transfer",
+      "handler": "wallet_transfer",
+      "source": "order_system/src/api.rs",
+      "line": 189,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "legacy /demo alias"
+    },
+    {
+      "method": "GET",
+      "path": "/demo/api/wallet/transfers",
+      "handler": "wallet_transfers",
+      "source": "order_system/src/api.rs",
+      "line": 216,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "legacy /demo alias"
+    },
+    {
+      "method": "GET",
+      "path": "/options/v1/account",
+      "handler": "account_handler",
+      "source": "order_system/src/options_api.rs",
+      "line": 2056,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/options/v1/chain",
+      "handler": "chain_handler",
+      "source": "order_system/src/options_api.rs",
+      "line": 902,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/options/v1/contract",
+      "handler": "contract_handler",
+      "source": "order_system/src/options_api.rs",
+      "line": 885,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/options/v1/contracts",
+      "handler": "contracts_handler",
+      "source": "order_system/src/options_api.rs",
+      "line": 793,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/options/v1/margin",
+      "handler": "margin_handler",
+      "source": "order_system/src/options_api.rs",
+      "line": 2183,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/options/v1/margin/quote",
+      "handler": "margin_quote_handler",
+      "source": "order_system/src/options_api.rs",
+      "line": 2200,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/options/v1/mark",
+      "handler": "mark_handler",
+      "source": "order_system/src/options_api.rs",
+      "line": 963,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/options/v1/orders",
+      "handler": "orders_handler",
+      "source": "order_system/src/options_api.rs",
+      "line": 974,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "POST",
+      "path": "/options/v1/orders",
+      "handler": "place_handler",
+      "source": "order_system/src/options_api.rs",
+      "line": 1066,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "POST",
+      "path": "/options/v1/orders/batch",
+      "handler": "place_batch_handler",
+      "source": "order_system/src/options_api.rs",
+      "line": 1274,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "POST",
+      "path": "/options/v1/orders/cancel-all",
+      "handler": "cancel_all_handler",
+      "source": "order_system/src/options_api.rs",
+      "line": 3053,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "POST",
+      "path": "/options/v1/orders/cancel/batch",
+      "handler": "cancel_batch_handler",
+      "source": "order_system/src/options_api.rs",
+      "line": 2998,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/options/v1/orders/{order_id}",
+      "handler": "order_handler",
+      "source": "order_system/src/options_api.rs",
+      "line": 1699,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "POST",
+      "path": "/options/v1/orders/{order_id}/amend",
+      "handler": "amend_handler",
+      "source": "order_system/src/options_api.rs",
+      "line": 1901,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/options/v1/overview",
+      "handler": "overview_handler",
+      "source": "order_system/src/options_api.rs",
+      "line": 2010,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/options/v1/positions",
+      "handler": "positions_handler",
+      "source": "order_system/src/options_api.rs",
+      "line": 2167,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/options/v1/settlement",
+      "handler": "settlement_handler",
+      "source": "order_system/src/options_api.rs",
+      "line": 2237,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/options/v1/state",
+      "handler": "state_handler",
+      "source": "order_system/src/options_api.rs",
+      "line": 1970,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/account",
+      "handler": "account",
+      "source": "order_system/src/exchange_api.rs",
+      "line": 763,
+      "kind": "rest-binance-spot",
+      "kind_label": "REST · Binance Spot",
+      "note": "Binance spot-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/aggTrades",
+      "handler": "spot_agg_trades",
+      "source": "order_system/src/market_data_api.rs",
+      "line": 769,
+      "kind": "rest-binance-spot",
+      "kind_label": "REST · Binance Spot",
+      "note": "Binance spot-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/allOrders",
+      "handler": "spot_all_orders",
+      "source": "order_system/src/exchange_api.rs",
+      "line": 2483,
+      "kind": "rest-binance-spot",
+      "kind_label": "REST · Binance Spot",
+      "note": "Binance spot-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/depth",
+      "handler": "spot_depth",
+      "source": "order_system/src/market_data_api.rs",
+      "line": 690,
+      "kind": "rest-binance-spot",
+      "kind_label": "REST · Binance Spot",
+      "note": "Binance spot-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/exchangeInfo",
+      "handler": "exchange_info",
+      "source": "order_system/src/exchange_api.rs",
+      "line": 881,
+      "kind": "rest-binance-spot",
+      "kind_label": "REST · Binance Spot",
+      "note": "Binance spot-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/historicalTrades",
+      "handler": "spot_historical_trades",
+      "source": "order_system/src/market_data_api.rs",
+      "line": 732,
+      "kind": "rest-binance-spot",
+      "kind_label": "REST · Binance Spot",
+      "note": "Binance spot-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/klines",
+      "handler": "spot_klines",
+      "source": "order_system/src/market_data_api.rs",
+      "line": 794,
+      "kind": "rest-binance-spot",
+      "kind_label": "REST · Binance Spot",
+      "note": "Binance spot-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/myTrades",
+      "handler": "spot_my_trades",
+      "source": "order_system/src/exchange_api.rs",
+      "line": 2898,
+      "kind": "rest-binance-spot",
+      "kind_label": "REST · Binance Spot",
+      "note": "Binance spot-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/openOrders",
+      "handler": "open_orders",
+      "source": "order_system/src/exchange_api.rs",
+      "line": 700,
+      "kind": "rest-binance-spot",
+      "kind_label": "REST · Binance Spot",
+      "note": "Binance spot-compatible REST"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v3/order",
+      "handler": "cancel_order",
+      "source": "order_system/src/exchange_api.rs",
+      "line": 612,
+      "kind": "rest-binance-spot",
+      "kind_label": "REST · Binance Spot",
+      "note": "Binance spot-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/order",
+      "handler": "query_order",
+      "source": "order_system/src/exchange_api.rs",
+      "line": 664,
+      "kind": "rest-binance-spot",
+      "kind_label": "REST · Binance Spot",
+      "note": "Binance spot-compatible REST"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v3/order",
+      "handler": "place_order",
+      "source": "order_system/src/exchange_api.rs",
+      "line": 518,
+      "kind": "rest-binance-spot",
+      "kind_label": "REST · Binance Spot",
+      "note": "Binance spot-compatible REST"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v3/order/cancelReplace",
+      "handler": "cancel_replace",
+      "source": "order_system/src/exchange_api.rs",
+      "line": 552,
+      "kind": "rest-binance-spot",
+      "kind_label": "REST · Binance Spot",
+      "note": "Binance spot-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/rateLimit/order",
+      "handler": "spot_rate_limit_order",
+      "source": "order_system/src/exchange_api.rs",
+      "line": 1074,
+      "kind": "rest-binance-spot",
+      "kind_label": "REST · Binance Spot",
+      "note": "Binance spot-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/ticker/24hr",
+      "handler": "spot_ticker_24hr",
+      "source": "order_system/src/market_data_api.rs",
+      "line": 823,
+      "kind": "rest-binance-spot",
+      "kind_label": "REST · Binance Spot",
+      "note": "Binance spot-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/ticker/bookTicker",
+      "handler": "spot_ticker_book",
+      "source": "order_system/src/market_data_api.rs",
+      "line": 836,
+      "kind": "rest-binance-spot",
+      "kind_label": "REST · Binance Spot",
+      "note": "Binance spot-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/time",
+      "handler": "server_time",
+      "source": "order_system/src/exchange_api.rs",
+      "line": 1025,
+      "kind": "rest-binance-spot",
+      "kind_label": "REST · Binance Spot",
+      "note": "Binance spot-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/trades",
+      "handler": "spot_trades",
+      "source": "order_system/src/market_data_api.rs",
+      "line": 719,
+      "kind": "rest-binance-spot",
+      "kind_label": "REST · Binance Spot",
+      "note": "Binance spot-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/fapi/v1/aggTrades",
+      "handler": "perp_agg_trades",
+      "source": "order_system/src/market_data_api.rs",
+      "line": 991,
+      "kind": "rest-binance-perp",
+      "kind_label": "REST · Binance Perpetual",
+      "note": "Binance perpetual-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/fapi/v1/allOrders",
+      "handler": "perp_all_orders",
+      "source": "order_system/src/exchange_api.rs",
+      "line": 2501,
+      "kind": "rest-binance-perp",
+      "kind_label": "REST · Binance Perpetual",
+      "note": "Binance perpetual-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/fapi/v1/depth",
+      "handler": "perp_depth",
+      "source": "order_system/src/market_data_api.rs",
+      "line": 911,
+      "kind": "rest-binance-perp",
+      "kind_label": "REST · Binance Perpetual",
+      "note": "Binance perpetual-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/fapi/v1/exchangeInfo",
+      "handler": "perp_exchange_info",
+      "source": "order_system/src/exchange_api.rs",
+      "line": 900,
+      "kind": "rest-binance-perp",
+      "kind_label": "REST · Binance Perpetual",
+      "note": "Binance perpetual-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/fapi/v1/fundingRate",
+      "handler": "perp_funding_rate",
+      "source": "order_system/src/market_data_api.rs",
+      "line": 1109,
+      "kind": "rest-binance-perp",
+      "kind_label": "REST · Binance Perpetual",
+      "note": "Binance perpetual-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/fapi/v1/historicalTrades",
+      "handler": "perp_historical_trades",
+      "source": "order_system/src/market_data_api.rs",
+      "line": 954,
+      "kind": "rest-binance-perp",
+      "kind_label": "REST · Binance Perpetual",
+      "note": "Binance perpetual-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/fapi/v1/income",
+      "handler": "perp_income",
+      "source": "order_system/src/exchange_api.rs",
+      "line": 3027,
+      "kind": "rest-binance-perp",
+      "kind_label": "REST · Binance Perpetual",
+      "note": "Binance perpetual-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/fapi/v1/klines",
+      "handler": "perp_klines",
+      "source": "order_system/src/market_data_api.rs",
+      "line": 1016,
+      "kind": "rest-binance-perp",
+      "kind_label": "REST · Binance Perpetual",
+      "note": "Binance perpetual-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/fapi/v1/openInterest",
+      "handler": "perp_open_interest",
+      "source": "order_system/src/market_data_api.rs",
+      "line": 1167,
+      "kind": "rest-binance-perp",
+      "kind_label": "REST · Binance Perpetual",
+      "note": "Binance perpetual-compatible REST"
+    },
+    {
+      "method": "DELETE",
+      "path": "/fapi/v1/order",
+      "handler": "perp_cancel_order",
+      "source": "order_system/src/exchange_api.rs",
+      "line": 638,
+      "kind": "rest-binance-perp",
+      "kind_label": "REST · Binance Perpetual",
+      "note": "Binance perpetual-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/fapi/v1/order",
+      "handler": "perp_query_order",
+      "source": "order_system/src/exchange_api.rs",
+      "line": 682,
+      "kind": "rest-binance-perp",
+      "kind_label": "REST · Binance Perpetual",
+      "note": "Binance perpetual-compatible REST"
+    },
+    {
+      "method": "POST",
+      "path": "/fapi/v1/order",
+      "handler": "perp_place_order",
+      "source": "order_system/src/exchange_api.rs",
+      "line": 578,
+      "kind": "rest-binance-perp",
+      "kind_label": "REST · Binance Perpetual",
+      "note": "Binance perpetual-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/fapi/v1/positionRisk",
+      "handler": "perp_position_risk",
+      "source": "order_system/src/exchange_api.rs",
+      "line": 781,
+      "kind": "rest-binance-perp",
+      "kind_label": "REST · Binance Perpetual",
+      "note": "Binance perpetual-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/fapi/v1/premiumIndex",
+      "handler": "perp_premium_index",
+      "source": "order_system/src/market_data_api.rs",
+      "line": 1071,
+      "kind": "rest-binance-perp",
+      "kind_label": "REST · Binance Perpetual",
+      "note": "Binance perpetual-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/fapi/v1/rateLimit/order",
+      "handler": "perp_rate_limit_order",
+      "source": "order_system/src/exchange_api.rs",
+      "line": 1086,
+      "kind": "rest-binance-perp",
+      "kind_label": "REST · Binance Perpetual",
+      "note": "Binance perpetual-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/fapi/v1/ticker/24hr",
+      "handler": "perp_ticker_24hr",
+      "source": "order_system/src/market_data_api.rs",
+      "line": 1045,
+      "kind": "rest-binance-perp",
+      "kind_label": "REST · Binance Perpetual",
+      "note": "Binance perpetual-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/fapi/v1/ticker/bookTicker",
+      "handler": "perp_ticker_book",
+      "source": "order_system/src/market_data_api.rs",
+      "line": 1058,
+      "kind": "rest-binance-perp",
+      "kind_label": "REST · Binance Perpetual",
+      "note": "Binance perpetual-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/fapi/v1/trades",
+      "handler": "perp_trades",
+      "source": "order_system/src/market_data_api.rs",
+      "line": 941,
+      "kind": "rest-binance-perp",
+      "kind_label": "REST · Binance Perpetual",
+      "note": "Binance perpetual-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/fapi/v1/userTrades",
+      "handler": "perp_user_trades",
+      "source": "order_system/src/exchange_api.rs",
+      "line": 2916,
+      "kind": "rest-binance-perp",
+      "kind_label": "REST · Binance Perpetual",
+      "note": "Binance perpetual-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/eapi/v1/account",
+      "handler": "account_alias",
+      "source": "order_system/src/eapi.rs",
+      "line": 1689,
+      "kind": "rest-binance-options",
+      "kind_label": "REST · Binance Options",
+      "note": "Binance options-compatible REST"
+    },
+    {
+      "method": "POST",
+      "path": "/eapi/v1/batchOrders",
+      "handler": "batch_orders",
+      "source": "order_system/src/eapi.rs",
+      "line": 2563,
+      "kind": "rest-binance-options",
+      "kind_label": "REST · Binance Options",
+      "note": "Binance options-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/eapi/v1/bill",
+      "handler": "bill_handler",
+      "source": "order_system/src/eapi.rs",
+      "line": 3227,
+      "kind": "rest-binance-options",
+      "kind_label": "REST · Binance Options",
+      "note": "Binance options-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/eapi/v1/commission",
+      "handler": "commission",
+      "source": "order_system/src/eapi.rs",
+      "line": 2999,
+      "kind": "rest-binance-options",
+      "kind_label": "REST · Binance Options",
+      "note": "Binance options-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/eapi/v1/depth",
+      "handler": "depth_handler",
+      "source": "order_system/src/eapi.rs",
+      "line": 822,
+      "kind": "rest-binance-options",
+      "kind_label": "REST · Binance Options",
+      "note": "Binance options-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/eapi/v1/exchangeInfo",
+      "handler": "exchange_info_handler",
+      "source": "order_system/src/eapi.rs",
+      "line": 807,
+      "kind": "rest-binance-options",
+      "kind_label": "REST · Binance Options",
+      "note": "Binance options-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/eapi/v1/exerciseHistory",
+      "handler": "exercise_history",
+      "source": "order_system/src/eapi.rs",
+      "line": 1450,
+      "kind": "rest-binance-options",
+      "kind_label": "REST · Binance Options",
+      "note": "Binance options-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/eapi/v1/exerciseRecord",
+      "handler": "exercise_record",
+      "source": "order_system/src/eapi.rs",
+      "line": 3035,
+      "kind": "rest-binance-options",
+      "kind_label": "REST · Binance Options",
+      "note": "Binance options-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/eapi/v1/historicalTrades",
+      "handler": "historical_trades_handler",
+      "source": "order_system/src/eapi.rs",
+      "line": 948,
+      "kind": "rest-binance-options",
+      "kind_label": "REST · Binance Options",
+      "note": "Binance options-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/eapi/v1/historyOrders",
+      "handler": "history_orders",
+      "source": "order_system/src/eapi.rs",
+      "line": 2287,
+      "kind": "rest-binance-options",
+      "kind_label": "REST · Binance Options",
+      "note": "Binance options-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/eapi/v1/index",
+      "handler": "index_handler",
+      "source": "order_system/src/eapi.rs",
+      "line": 1228,
+      "kind": "rest-binance-options",
+      "kind_label": "REST · Binance Options",
+      "note": "Binance options-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/eapi/v1/klines",
+      "handler": "klines_handler",
+      "source": "order_system/src/eapi.rs",
+      "line": 1022,
+      "kind": "rest-binance-options",
+      "kind_label": "REST · Binance Options",
+      "note": "Binance options-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/eapi/v1/marginAccount",
+      "handler": "margin_account",
+      "source": "order_system/src/eapi.rs",
+      "line": 1680,
+      "kind": "rest-binance-options",
+      "kind_label": "REST · Binance Options",
+      "note": "Binance options-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/eapi/v1/mark",
+      "handler": "mark_handler",
+      "source": "order_system/src/eapi.rs",
+      "line": 1109,
+      "kind": "rest-binance-options",
+      "kind_label": "REST · Binance Options",
+      "note": "Binance options-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/eapi/v1/openInterest",
+      "handler": "open_interest",
+      "source": "order_system/src/eapi.rs",
+      "line": 1290,
+      "kind": "rest-binance-options",
+      "kind_label": "REST · Binance Options",
+      "note": "Binance options-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/eapi/v1/openOrders",
+      "handler": "open_orders",
+      "source": "order_system/src/eapi.rs",
+      "line": 2229,
+      "kind": "rest-binance-options",
+      "kind_label": "REST · Binance Options",
+      "note": "Binance options-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/eapi/v1/order",
+      "handler": "query_order",
+      "source": "order_system/src/eapi.rs",
+      "line": 2188,
+      "kind": "rest-binance-options",
+      "kind_label": "REST · Binance Options",
+      "note": "Binance options-compatible REST"
+    },
+    {
+      "method": "POST",
+      "path": "/eapi/v1/order",
+      "handler": "place_order",
+      "source": "order_system/src/eapi.rs",
+      "line": 1882,
+      "kind": "rest-binance-options",
+      "kind_label": "REST · Binance Options",
+      "note": "Binance options-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/eapi/v1/ping",
+      "handler": "ping",
+      "source": "order_system/src/eapi.rs",
+      "line": 788,
+      "kind": "rest-binance-options",
+      "kind_label": "REST · Binance Options",
+      "note": "Binance options-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/eapi/v1/position",
+      "handler": "position_handler",
+      "source": "order_system/src/eapi.rs",
+      "line": 1698,
+      "kind": "rest-binance-options",
+      "kind_label": "REST · Binance Options",
+      "note": "Binance options-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/eapi/v1/ticker",
+      "handler": "ticker_handler",
+      "source": "order_system/src/eapi.rs",
+      "line": 1147,
+      "kind": "rest-binance-options",
+      "kind_label": "REST · Binance Options",
+      "note": "Binance options-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/eapi/v1/time",
+      "handler": "time",
+      "source": "order_system/src/eapi.rs",
+      "line": 796,
+      "kind": "rest-binance-options",
+      "kind_label": "REST · Binance Options",
+      "note": "Binance options-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/eapi/v1/trades",
+      "handler": "trades_handler",
+      "source": "order_system/src/eapi.rs",
+      "line": 881,
+      "kind": "rest-binance-options",
+      "kind_label": "REST · Binance Options",
+      "note": "Binance options-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/eapi/v1/userTrades",
+      "handler": "user_trades",
+      "source": "order_system/src/eapi.rs",
+      "line": 2437,
+      "kind": "rest-binance-options",
+      "kind_label": "REST · Binance Options",
+      "note": "Binance options-compatible REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/depth",
+      "handler": "rest_depth_v3",
+      "source": "market_data_system/src/server.rs",
+      "line": 2496,
+      "kind": "rest-marketdata",
+      "kind_label": "REST · Market data",
+      "note": "Public market-data REST"
+    },
+    {
+      "method": "GET",
+      "path": "/bars",
+      "handler": "bars",
+      "source": "market_data_system/src/server.rs",
+      "line": 2544,
+      "kind": "rest-marketdata",
+      "kind_label": "REST · Market data",
+      "note": "Public market-data REST"
+    },
+    {
+      "method": "GET",
+      "path": "/fapi/v1/depth",
+      "handler": "rest_depth_fapi",
+      "source": "market_data_system/src/server.rs",
+      "line": 2501,
+      "kind": "rest-marketdata",
+      "kind_label": "REST · Market data",
+      "note": "Public market-data REST"
+    },
+    {
+      "method": "GET",
+      "path": "/fapi/v1/indexPriceKlines",
+      "handler": "index_price_klines",
+      "source": "market_data_system/src/server.rs",
+      "line": 2179,
+      "kind": "rest-marketdata",
+      "kind_label": "REST · Market data",
+      "note": "Public market-data REST"
+    },
+    {
+      "method": "GET",
+      "path": "/fapi/v1/markPriceKlines",
+      "handler": "mark_price_klines",
+      "source": "market_data_system/src/server.rs",
+      "line": 2188,
+      "kind": "rest-marketdata",
+      "kind_label": "REST · Market data",
+      "note": "Public market-data REST"
+    },
+    {
+      "method": "GET",
+      "path": "/fapi/v1/premiumIndex",
+      "handler": "premium_index",
+      "source": "market_data_system/src/server.rs",
+      "line": 2340,
+      "kind": "rest-marketdata",
+      "kind_label": "REST · Market data",
+      "note": "Public market-data REST"
+    },
+    {
+      "method": "GET",
+      "path": "/klines",
+      "handler": "klines",
+      "source": "market_data_system/src/server.rs",
+      "line": 1935,
+      "kind": "rest-marketdata",
+      "kind_label": "REST · Market data",
+      "note": "Public market-data REST"
+    },
+    {
+      "method": "GET",
+      "path": "/market/stream",
+      "handler": "market_stream",
+      "source": "market_data_system/src/server.rs",
+      "line": 2900,
+      "kind": "public-ws",
+      "kind_label": "Public WebSocket",
+      "note": "Binance-style market-data stream"
+    },
+    {
+      "method": "GET",
+      "path": "/public/stream",
+      "handler": "public_stream",
+      "source": "market_data_system/src/server.rs",
+      "line": 2911,
+      "kind": "public-ws",
+      "kind_label": "Public WebSocket",
+      "note": "Binance-style market-data stream"
+    },
+    {
+      "method": "GET",
+      "path": "/stream",
+      "handler": "ws_combined",
+      "source": "market_data_system/src/server.rs",
+      "line": 2967,
+      "kind": "public-ws",
+      "kind_label": "Public WebSocket",
+      "note": "Binance-style market-data stream"
+    },
+    {
+      "method": "GET",
+      "path": "/ws",
+      "handler": "ws_bare",
+      "source": "market_data_system/src/server.rs",
+      "line": 2881,
+      "kind": "public-ws",
+      "kind_label": "Public WebSocket",
+      "note": "Binance-style market-data stream"
+    },
+    {
+      "method": "GET",
+      "path": "/ws/{stream}",
+      "handler": "ws_single",
+      "source": "market_data_system/src/server.rs",
+      "line": 2944,
+      "kind": "public-ws",
+      "kind_label": "Public WebSocket",
+      "note": "Binance-style market-data stream"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/private/assets",
+      "handler": "private_assets",
+      "source": "order_system/src/private_assets.rs",
+      "line": 339,
+      "kind": "private-ws",
+      "kind_label": "Private WebSocket",
+      "note": "Private user-data socket"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/private/events",
+      "handler": "private_events",
+      "source": "order_system/src/private_events.rs",
+      "line": 43,
+      "kind": "private-ws",
+      "kind_label": "Private WebSocket",
+      "note": "Private user-data socket"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/private/stream",
+      "handler": "private_stream",
+      "source": "order_system/src/private_stream.rs",
+      "line": 368,
+      "kind": "private-ws",
+      "kind_label": "Private WebSocket",
+      "note": "Private user-data socket"
+    },
+    {
+      "method": "GET",
+      "path": "/demo/api/private/assets",
+      "handler": "private_assets",
+      "source": "order_system/src/private_assets.rs",
+      "line": 338,
+      "kind": "private-ws",
+      "kind_label": "Private WebSocket",
+      "note": "Private user-data socket"
+    },
+    {
+      "method": "GET",
+      "path": "/demo/api/private/events",
+      "handler": "private_events",
+      "source": "order_system/src/private_events.rs",
+      "line": 42,
+      "kind": "private-ws",
+      "kind_label": "Private WebSocket",
+      "note": "Private user-data socket"
+    },
+    {
+      "method": "GET",
+      "path": "/demo/api/private/stream",
+      "handler": "private_stream",
+      "source": "order_system/src/private_stream.rs",
+      "line": 367,
+      "kind": "private-ws",
+      "kind_label": "Private WebSocket",
+      "note": "Private user-data socket"
+    },
+    {
+      "method": "GET",
+      "path": "/private/stream",
+      "handler": "unified_private_stream",
+      "source": "order_system/src/private_stream.rs",
+      "line": 399,
+      "kind": "private-ws",
+      "kind_label": "Private WebSocket",
+      "note": "Private user-data socket"
+    },
+    {
+      "method": "GET",
+      "path": "/ws/{listenKey}",
+      "handler": "unified_stream_alias",
+      "source": "order_system/src/private_stream.rs",
+      "line": 430,
+      "kind": "private-ws",
+      "kind_label": "Private WebSocket",
+      "note": "Desktop / options listen-key socket"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v3/userDataStream",
+      "handler": "delete_spot_stream_key",
+      "source": "order_system/src/user_data.rs",
+      "line": 279,
+      "kind": "private-key",
+      "kind_label": "Private listen key",
+      "note": "HTTP listen-key lifecycle"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v3/userDataStream",
+      "handler": "create_spot_stream_key",
+      "source": "order_system/src/user_data.rs",
+      "line": 261,
+      "kind": "private-key",
+      "kind_label": "Private listen key",
+      "note": "HTTP listen-key lifecycle"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v3/userDataStream",
+      "handler": "keepalive_spot_stream_key",
+      "source": "order_system/src/user_data.rs",
+      "line": 270,
+      "kind": "private-key",
+      "kind_label": "Private listen key",
+      "note": "HTTP listen-key lifecycle"
+    },
+    {
+      "method": "POST",
+      "path": "/eapi/v1/listenKey",
+      "handler": "create_listen_key",
+      "source": "order_system/src/eapi.rs",
+      "line": 3405,
+      "kind": "private-key",
+      "kind_label": "Private listen key",
+      "note": "HTTP listen-key lifecycle"
+    },
+    {
+      "method": "DELETE",
+      "path": "/fapi/v1/listenKey",
+      "handler": "delete_perp_listen_key",
+      "source": "order_system/src/user_data.rs",
+      "line": 306,
+      "kind": "private-key",
+      "kind_label": "Private listen key",
+      "note": "HTTP listen-key lifecycle"
+    },
+    {
+      "method": "POST",
+      "path": "/fapi/v1/listenKey",
+      "handler": "create_perp_listen_key",
+      "source": "order_system/src/user_data.rs",
+      "line": 288,
+      "kind": "private-key",
+      "kind_label": "Private listen key",
+      "note": "HTTP listen-key lifecycle"
+    },
+    {
+      "method": "PUT",
+      "path": "/fapi/v1/listenKey",
+      "handler": "keepalive_perp_listen_key",
+      "source": "order_system/src/user_data.rs",
+      "line": 297,
+      "kind": "private-key",
+      "kind_label": "Private listen key",
+      "note": "HTTP listen-key lifecycle"
+    },
+    {
+      "method": "DELETE",
+      "path": "/options/v1/private/listen-key",
+      "handler": "delete_native_key",
+      "source": "order_system/src/options_private.rs",
+      "line": 2120,
+      "kind": "private-key",
+      "kind_label": "Private listen key",
+      "note": "HTTP listen-key lifecycle"
+    },
+    {
+      "method": "POST",
+      "path": "/options/v1/private/listen-key",
+      "handler": "create_native_key",
+      "source": "order_system/src/options_private.rs",
+      "line": 2082,
+      "kind": "private-key",
+      "kind_label": "Private listen key",
+      "note": "HTTP listen-key lifecycle"
+    },
+    {
+      "method": "PUT",
+      "path": "/options/v1/private/listen-key",
+      "handler": "keepalive_native_key",
+      "source": "order_system/src/options_private.rs",
+      "line": 2101,
+      "kind": "private-key",
+      "kind_label": "Private listen key",
+      "note": "HTTP listen-key lifecycle"
+    }
+  ]
+}

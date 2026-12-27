@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["DATA_BACKUP_FORMAT","DATA_CHECKSUMS_FILE","DATA_DIR","DATA_MANIFEST_FILE"],"fn":["create_data_backup","engine_state_digest","restore_data_backup","sha256_file","unique_backup_dir","verify_data_backup"],"struct":["DataBackupFile","DataBackupManifest","StateDigest"]};

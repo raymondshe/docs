@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["DECIMAL_MAX_RAW"],"enum":["BarRowValidationErrorKind"],"fn":["parse","to_sql","to_wire","validate_bar","zero_wire"],"struct":["BarRowValidationError"]};

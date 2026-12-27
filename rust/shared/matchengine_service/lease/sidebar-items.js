@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["LeaseProfile"],"fn":["can_take_over","lease_symbol"],"struct":["LeaseClient","LeaseConfig","LeaseHandle","LeaseManager","LeaseMeta","LeaseResource","LeaseSpec"]};

@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Binance compatibility — REST, public streams and user data — Matchengine Raft API</title>
+  <meta name="description" content="Matchengine Raft REST JSON, public WebSocket, private WebSocket and Binance-compatible API documentation.">
+  <meta name="theme-color" content="#05080f">
+  <style>
+:root {
+  --bg: #05080f;
+  --bg-2: #070d19;
+  --panel: rgba(13, 22, 38, .72);
+  --panel-strong: #0b1424;
+  --line: rgba(148, 163, 184, .16);
+  --line-strong: rgba(148, 163, 184, .3);
+  --text: #eef4fb;
+  --muted: #97a8c1;
+  --faint: #65758d;
+  --cyan: #22d3ee;
+  --teal: #2dd4bf;
+  --green: #34d399;
+  --green-soft: #86efac;
+  --amber: #fbbf24;
+  --orange: #fb923c;
+  --violet: #a78bfa;
+  --rose: #fb7185;
+  --grad: linear-gradient(120deg, #22d3ee 0%, #2dd4bf 42%, #86efac 100%);
+  --mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --shadow: 0 24px 80px rgba(0, 0, 0, .45);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(1000px 620px at 82% -8%, rgba(34, 211, 238, .11), transparent 62%),
+    radial-gradient(820px 560px at 2% 12%, rgba(52, 211, 153, .07), transparent 62%),
+    var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15.5px;
+  line-height: 1.68;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--cyan); text-decoration: none; }
+a:hover { text-decoration: underline; }
+img { max-width: 100%; height: auto; }
+code {
+  font-family: var(--mono);
+  font-size: .86em;
+  background: rgba(148, 163, 184, .1);
+  border: 1px solid rgba(148, 163, 184, .14);
+  padding: .1em .38em;
+  border-radius: 6px;
+  color: #cde9f5;
+}
+pre {
+  margin: 1.1rem 0;
+  padding: 16px 18px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #07101d;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025);
+}
+pre code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+  color: #d7e7f7;
+  font-size: .82rem;
+  line-height: 1.58;
+  white-space: pre;
+}
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(5, 8, 15, .84);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border-bottom: 1px solid var(--line);
+}
+.container { width: min(1180px, calc(100% - 48px)); margin: 0 auto; }
+.nav { display: flex; align-items: center; gap: 18px; min-height: 64px; padding: 10px 0; flex-wrap: wrap; }
+.brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 750; color: var(--text); white-space: nowrap; letter-spacing: -.02em; }
+.brand:hover { text-decoration: none; }
+.brand-mark {
+  width: 29px; height: 29px; border-radius: 9px; display: grid; place-items: center;
+  background: linear-gradient(135deg, rgba(34,211,238,.22), rgba(52,211,153,.14));
+  border: 1px solid rgba(34, 211, 238, .38); color: var(--cyan);
+}
+.brand-mark svg { width: 16px; height: 16px; }
+.site-nav { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.site-nav a { padding: 7px 10px; border-radius: 8px; color: var(--muted); font-size: .84rem; white-space: nowrap; }
+.site-nav a:hover, .site-nav a.active { color: var(--text); background: rgba(148, 163, 184, .09); text-decoration: none; }
+.nav-spacer { margin-left: auto; }
+.hero { padding: 58px 0 30px; }
+.eyebrow { display: inline-flex; align-items: center; gap: 9px; font-family: var(--mono); font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; color: var(--cyan); margin-bottom: 12px; }
+.eyebrow::before { content: ""; width: 22px; height: 1px; background: var(--cyan); opacity: .7; }
+h1, h2, h3, h4 { line-height: 1.16; letter-spacing: -.03em; }
+.hero h1 { font-size: clamp(2.2rem, 4.4vw, 3.4rem); margin: 0 0 14px; font-weight: 760; }
+.hero h1 .grad, .section-head h2 .grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lead { color: #b3c2d7; max-width: 820px; font-size: 1.02rem; line-height: 1.72; margin: 0; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.btn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line-strong); background: rgba(255,255,255,.03); color: var(--text); font-weight: 620; font-size: .86rem; }
+.btn:hover { border-color: rgba(34, 211, 238, .45); background: rgba(34, 211, 238, .07); text-decoration: none; }
+.btn-primary { border-color: transparent; color: #031016; background: var(--grad); }
+.btn-primary:hover { background: var(--grad); filter: brightness(1.05); }
+.section { padding: 28px 0 44px; }
+.section-head { margin-bottom: 20px; max-width: 780px; }
+.section-head h2 { margin: 0 0 8px; font-size: clamp(1.5rem, 2.6vw, 2.05rem); }
+.section-head p { margin: 0; color: var(--muted); }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
+.card { display: block; border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; background: linear-gradient(150deg, rgba(255,255,255,.035), rgba(255,255,255,.01)); color: var(--text); transition: border-color .2s ease, transform .2s ease; }
+.card:hover { border-color: rgba(34, 211, 238, .34); transform: translateY(-2px); text-decoration: none; }
+.card h3 { margin: 8px 0 7px; font-size: 1.08rem; letter-spacing: -.02em; }
+.card p { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.62; }
+.card .card-kicker { font-family: var(--mono); font-size: .64rem; letter-spacing: .13em; text-transform: uppercase; color: var(--cyan); }
+.card .card-links { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 14px; font-size: .8rem; }
+.card .card-links a { color: var(--teal); }
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.025); color: #b6c5d9; font-family: var(--mono); font-size: .66rem; white-space: nowrap; }
+.badge.info { border-color: rgba(34, 211, 238, .24); background: rgba(34, 211, 238, .06); color: #b6effa; }
+.badge.good { border-color: rgba(52, 211, 153, .25); background: rgba(52, 211, 153, .07); color: #b3f4d6; }
+.badge.warn { border-color: rgba(251, 191, 36, .24); background: rgba(251, 191, 36, .07); color: #fde7ad; }
+.badge.violet { border-color: rgba(167, 139, 250, .26); background: rgba(167, 139, 250, .08); color: #ddd0ff; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-top: 30px; }
+.stat { background: rgba(7, 13, 25, .88); padding: 16px 18px; }
+.stat .v { font-family: var(--mono); font-size: 1.45rem; letter-spacing: -.04em; color: #f4f9ff; }
+.stat .k { color: var(--muted); font-size: .76rem; margin-top: 2px; }
+.callout { border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; background: linear-gradient(135deg, rgba(34,211,238,.055), rgba(255,255,255,.015)); margin-top: 18px; }
+.callout h3 { margin: 0 0 8px; font-size: 1rem; }
+.callout p { margin: 0; color: var(--muted); font-size: .88rem; }
+.callout p + p { margin-top: 8px; }
+.doc-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 34px; padding-top: 30px; padding-bottom: 72px; }
+.doc-sidebar { position: sticky; top: 82px; align-self: start; max-height: calc(100vh - 102px); overflow: auto; padding-right: 4px; }
+.sidebar-block { margin-bottom: 22px; }
+.sidebar-title { margin: 0 0 8px; font-family: var(--mono); font-size: .64rem; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+.sidebar-list { list-style: none; margin: 0; padding: 0; }
+.sidebar-list li { margin: 2px 0; }
+.sidebar-list a { display: block; padding: 4px 8px; border-radius: 7px; color: var(--muted); font-size: .8rem; line-height: 1.4; }
+.sidebar-list a:hover { color: var(--text); background: rgba(148, 163, 184, .08); text-decoration: none; }
+.sidebar-list a.active { color: var(--text); background: rgba(34, 211, 238, .1); }
+.sidebar-list .toc-h3 a { padding-left: 18px; font-size: .76rem; color: #8293aa; }
+.doc-main { min-width: 0; }
+.markdown-body { min-width: 0; }
+.markdown-body h1 { font-size: clamp(1.85rem, 3.2vw, 2.5rem); margin: 0 0 18px; letter-spacing: -.04em; font-weight: 760; }
+.markdown-body h2 { font-size: clamp(1.35rem, 2.3vw, 1.75rem); margin: 2.2rem 0 .8rem; padding-bottom: .35rem; border-bottom: 1px solid var(--line); letter-spacing: -.03em; }
+.markdown-body h3 { font-size: 1.2rem; margin: 1.7rem 0 .55rem; }
+.markdown-body h4, .markdown-body h5, .markdown-body h6 { font-size: 1.02rem; margin: 1.3rem 0 .45rem; }
+.markdown-body p { margin: .75rem 0; color: #cbd7e8; }
+.markdown-body strong { color: #f2f8ff; font-weight: 650; }
+.markdown-body ul, .markdown-body ol { padding-left: 1.45rem; margin: .7rem 0; }
+.markdown-body li { margin: .28rem 0; color: #cbd7e8; }
+.markdown-body li > p { margin: .3rem 0; }
+.markdown-body hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
+.markdown-body blockquote { margin: 1rem 0; padding: 10px 16px; border-left: 3px solid rgba(34, 211, 238, .48); background: rgba(34, 211, 238, .045); color: var(--muted); border-radius: 0 10px 10px 0; }
+.markdown-body blockquote p { margin: .35rem 0; color: inherit; }
+.table-wrap { width: 100%; overflow-x: auto; margin: 1rem 0 1.3rem; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.markdown-body table, .route-table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+.markdown-body table th, .markdown-body table td, .route-table th, .route-table td { padding: 9px 11px; border-bottom: 1px solid rgba(148, 163, 184, .11); text-align: left; vertical-align: top; }
+.markdown-body table th, .route-table th { color: #e6f0fc; background: rgba(148, 163, 184, .07); font-weight: 650; white-space: nowrap; }
+.markdown-body table tr:last-child td, .route-table tr:last-child td { border-bottom: 0; }
+.markdown-body table tr:nth-child(even) td, .route-table tbody tr:nth-child(even) td { background: rgba(255, 255, 255, .014); }
+.markdown-body table code, .route-table code { white-space: nowrap; }
+.route-table code.path { white-space: normal; word-break: break-word; color: #d9ecfa; }
+.route-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 18px 0; }
+.route-controls input { min-width: 240px; flex: 1; max-width: 420px; padding: 9px 12px; border-radius: 9px; border: 1px solid var(--line-strong); background: rgba(255,255,255,.03); color: var(--text); font-family: var(--mono); font-size: .8rem; }
+.route-controls input:focus { outline: 2px solid rgba(34, 211, 238, .48); outline-offset: 1px; }
+.filter-pill { padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.025); color: var(--muted); font-size: .76rem; cursor: pointer; }
+.filter-pill:hover, .filter-pill.active { color: var(--text); border-color: rgba(34, 211, 238, .36); background: rgba(34, 211, 238, .08); }
+.method { display: inline-block; min-width: 54px; text-align: center; padding: 2px 7px; border-radius: 6px; font-family: var(--mono); font-size: .68rem; font-weight: 700; letter-spacing: .02em; }
+.method-GET { color: #8ff3c7; background: rgba(52, 211, 153, .12); border: 1px solid rgba(52, 211, 153, .25); }
+.method-POST { color: #b7e5ff; background: rgba(34, 211, 238, .12); border: 1px solid rgba(34, 211, 238, .25); }
+.method-DELETE { color: #ffc0c7; background: rgba(251, 113, 133, .12); border: 1px solid rgba(251, 113, 133, .25); }
+.method-PUT, .method-PATCH { color: #fde7ad; background: rgba(251, 191, 36, .12); border: 1px solid rgba(251, 191, 36, .25); }
+.method-HEAD, .method-ROUTE { color: #ddd0ff; background: rgba(167, 139, 250, .12); border: 1px solid rgba(167, 139, 250, .25); }
+.footer { border-top: 1px solid var(--line); padding: 24px 0 34px; color: var(--faint); font-size: .8rem; }
+.footer .container { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: space-between; }
+.footer a { color: var(--muted); }
+.notice { border: 1px solid rgba(251, 191, 36, .24); background: rgba(251, 191, 36, .06); color: #f6e8bd; border-radius: var(--radius-sm); padding: 12px 15px; font-size: .84rem; margin: 14px 0; }
+@media (max-width: 900px) {
+  .container { width: min(100% - 30px, 1180px); }
+  .doc-layout { grid-template-columns: 1fr; gap: 16px; padding-top: 18px; }
+  .doc-sidebar { position: static; max-height: none; }
+  .sidebar-block:first-child { margin-bottom: 14px; }
+  .site-nav a { font-size: .78rem; padding: 6px 8px; }
+  pre { font-size: .78rem; }
+}
+</style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="../index.html"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 2 5 13h5l-1 9 9-12h-5z"/></svg></span>Matchengine Raft</a>
+      <nav class="site-nav" aria-label="API documentation"><a class="" href="index.html">API docs</a>
+<a class="" href="rest-api.html">REST API</a>
+<a class="" href="public-websocket.html">Public WS</a>
+<a class="" href="private-websocket.html">Private WS</a>
+<a class="active" href="binance-compatibility.html">Binance</a>
+<a class="" href="api-reference.html">Full reference</a>
+<a class="" href="routes.html">Routes</a>
+<a class="" href="../rust/index.html">Rust docs</a></nav>
+    </div>
+  </header>
+  
+  <div class="container doc-layout">
+    <aside class="doc-sidebar"><div class="sidebar-block"><p class="sidebar-title">API documents</p><ul class="sidebar-list"><li><a class="" href="rest-api.html">REST API</a></li>
+<li><a class="" href="public-websocket.html">Public WebSocket API</a></li>
+<li><a class="" href="private-websocket.html">Private WebSocket API</a></li>
+<li><a class="active" href="binance-compatibility.html">Binance compatibility</a></li>
+<li><a class="" href="api-reference.html">Full product API reference</a></li></ul></div><div class="sidebar-block"><p class="sidebar-title">On this page</p><ul class="sidebar-list"><li class="toc-h2"><a href="#1-compatibility-contract">1. Compatibility contract</a></li>
+<li class="toc-h2"><a href="#2-service-topology-and-routing">2. Service topology and routing</a></li>
+<li class="toc-h3"><a href="#21-symbol-format">2.1 Symbol format</a></li>
+<li class="toc-h2"><a href="#3-authentication-and-authorization">3. Authentication and authorization</a></li>
+<li class="toc-h3"><a href="#31-request-signing">3.1 Request signing</a></li>
+<li class="toc-h3"><a href="#32-security-types">3.2 Security types</a></li>
+<li class="toc-h3"><a href="#33-errors">3.3 Errors</a></li>
+<li class="toc-h2"><a href="#4-common-conventions">4. Common conventions</a></li>
+<li class="toc-h2"><a href="#5-public-rest-api">5. Public REST API</a></li>
+<li class="toc-h3"><a href="#51-endpoint-map">5.1 Endpoint map</a></li>
+<li class="toc-h3"><a href="#52-get-eapiv1exchangeinfo">5.2 GET /eapi/v1/exchangeInfo</a></li>
+<li class="toc-h3"><a href="#53-depth-trades-and-klines">5.3 Depth, trades and klines</a></li>
+<li class="toc-h3"><a href="#54-mark-ticker-index-open-interest-exercises">5.4 Mark, ticker, index, open interest, exercises</a></li>
+<li class="toc-h3"><a href="#55-rate-weights">5.5 Rate weights</a></li>
+<li class="toc-h2"><a href="#6-private-rest-api">6. Private REST API</a></li>
+<li class="toc-h3"><a href="#61-endpoint-map">6.1 Endpoint map</a></li>
+<li class="toc-h3"><a href="#62-margin-account">6.2 Margin account</a></li>
+<li class="toc-h3"><a href="#63-position">6.3 Position</a></li>
+<li class="toc-h3"><a href="#64-new-order">6.4 New order</a></li>
+<li class="toc-h3"><a href="#65-cancel-and-query">6.5 Cancel and query</a></li>
+<li class="toc-h3"><a href="#66-listen-key">6.6 Listen key</a></li>
+<li class="toc-h2"><a href="#7-websocket-market-streams">7. WebSocket market streams</a></li>
+<li class="toc-h3"><a href="#71-connection-and-subscription">7.1 Connection and subscription</a></li>
+<li class="toc-h3"><a href="#72-market-streams-marketstream">7.2 Market streams (/market/stream)</a></li>
+<li class="toc-h3"><a href="#73-public-streams-publicstream">7.3 Public streams (/public/stream)</a></li>
+<li class="toc-h3"><a href="#74-compatibility-aliases">7.4 Compatibility aliases</a></li>
+<li class="toc-h2"><a href="#8-user-data-stream">8. User data stream</a></li>
+<li class="toc-h3"><a href="#81-events">8.1 Events</a></li>
+<li class="toc-h3"><a href="#82-listen-key-lifecycle">8.2 Listen-key lifecycle</a></li>
+<li class="toc-h3"><a href="#83-marginleverage-events">8.3 Margin/leverage events</a></li>
+<li class="toc-h2"><a href="#9-native-api-extensions">9. Native API extensions</a></li>
+<li class="toc-h2"><a href="#11-compatibility-matrix-and-deviations">11. Compatibility matrix and deviations</a></li>
+<li class="toc-h2"><a href="#12-rate-limits-and-admission">12. Rate limits and admission</a></li></ul></div></aside>
+    <main class="doc-main">
+      <article class="markdown-body">
+        <h1 id="binance-compatibility-contract">Binance compatibility contract</h1>
+<blockquote><p>How the local order-entry BFF and market-data hub map Binance&#x27;s Spot <code>/api/v3</code>, Perpetual <code>/fapi/v1</code> and Options <code>/eapi/v1</code> REST and WebSocket surfaces onto this platform.</p>
+<p>See also: <a href="rest-api.html">REST API</a> · <a href="public-websocket.html">Public WebSocket API</a> · <a href="private-websocket.html">Private WebSocket API</a> · <a href="api-reference.html">Full product API reference</a></p></blockquote>
+<p>Composed from <a href="https://github.com/raymondshe/matchengine-raft/blob/master/docs/options/OPTIONS_BINANCE_API.md" target="_blank" rel="noopener"><code>docs/options/OPTIONS_BINANCE_API.md</code></a> sections 1–9, 11 and 12 (contract, auth, REST, public/private WebSocket streams, deviations and rate limits).</p>
+<h2 id="1-compatibility-contract">1. Compatibility contract</h2>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Decision</th><th style="text-align:left">V1 shape</th></tr></thead><tbody><tr><td style="text-align:left">Reference instrument</td><td style="text-align:left"><strong>QQQ/USD</strong> ETF/fiat; 100 shares per contract; USD quote/settle (crypto/USDT uses the same model)</td></tr><tr><td style="text-align:left">Public REST</td><td style="text-align:left"><code>/eapi/v1/*</code> market-data subset served by <code>market_data_system</code>; <code>exchangeInfo</code>, <code>openInterest</code> and <code>exerciseHistory</code> served from the options read model</td></tr><tr><td style="text-align:left">Private REST</td><td style="text-align:left"><code>/eapi/v1/*</code> account/order/position/listenKey subset served by the options BFF</td></tr><tr><td style="text-align:left">Public WebSocket</td><td style="text-align:left"><code>/market/stream</code>, <code>/public/stream</code> (plus native <code>/ws</code> and <code>/stream</code>)</td></tr><tr><td style="text-align:left">Private WebSocket</td><td style="text-align:left"><code>/private/stream</code> with a <code>listenKey</code></td></tr><tr><td style="text-align:left">Auth</td><td style="text-align:left"><code>X-MBX-APIKEY</code> plus HMAC-SHA256 <code>signature</code>, <code>timestamp</code>, <code>recvWindow</code>; RSA/Ed25519 optional</td></tr><tr><td style="text-align:left">Wire format</td><td style="text-align:left">Binance field names, casing, decimal strings and millisecond timestamps</td></tr><tr><td style="text-align:left">Order types</td><td style="text-align:left"><code>LIMIT</code> (GTC/IOC/FOK/GTX) as the compatibility core; <code>MARKET</code> is an additive extension</td></tr><tr><td style="text-align:left">Margin/leverage</td><td style="text-align:left">Optional <code>leverage</code>/<code>marginMode</code> order extensions and additive account/position fields; native <code>/options/v1/margin/*</code> and <code>/options/v1/risk</code> reads</td></tr><tr><td style="text-align:left">Block trade / MMP / TradFi</td><td style="text-align:left">Not V1; endpoints return a typed <code>-1020 UNSUPPORTED_OPERATION</code></td></tr><tr><td style="text-align:left">User management</td><td style="text-align:left">API keys map to numeric users; KYC/withdrawals/sub-accounts remain postponed</td></tr><tr><td style="text-align:left">Versioning</td><td style="text-align:left"><code>/eapi/v1</code> is the compatibility surface; platform-native additions live under <code>/options/v1</code> or are additive fields</td></tr></tbody></table></div>
+<p>The goal is <strong>drop-in compatibility for the common options client</strong>: public market data, account and positions, LIMIT place/cancel/query, open/history orders, user trades and the user-data stream. Clients must ignore unknown additive fields; strict clients that reject them should use the native endpoints instead.</p>
+<hr>
+<hr>
+<h2 id="2-service-topology-and-routing">2. Service topology and routing</h2>
+<div class="code-block"><span class="code-lang">text</span><pre><code class="language-text">client
+  │
+  ├─ REST  /eapi/v1/ping|time|depth|trades|klines|mark|ticker|index
+  │          └──────────────► market-data service ──► engine / pricer / TDengine
+  │
+  ├─ REST  /eapi/v1/exchangeInfo|openInterest|exerciseHistory
+  │          └──────────────► options BFF / read model ──► options ledger / control plane
+  │
+  ├─ REST  /eapi/v1/account|position|order|openOrders|...
+  │          └──────────────► options BFF ──► options ledger ──► dispatcher ──► engine
+  │
+  ├─ WS    /market/stream, /public/stream
+  │          └──────────────► market-data service
+  │
+  └─ WS    /private/stream (listenKey)
+             └──────────────► options BFF ──► ledger/engine event projection</code></pre></div>
+<ul>
+<li>The edge gateway terminates TLS and routes by path. Public market-data paths can go directly to the market-data service; private paths go to the BFF.</li>
+<li>The BFF is stateless for trading. It creates a durable <code>PlaceOptionIntent</code>/<code>CancelOptionIntent</code> and returns the Binance-shaped order; the existing outbox/dispatcher remains the sole engine writer. The implementation is <code>order_system/src/eapi.rs</code>; <code>order_system/src/options_api.rs</code> carries the native reads and market-data projections.</li>
+<li>The market-data service remains the fan-out tier. It derives Binance payloads from the engine feed and the pricer&#x27;s mark/IV/Greeks view; it does not become the ledger.</li>
+<li><code>exchangeInfo</code> is generated from the options ledger/control-plane contract read model. The BFF caches it with an <code>ETag</code>; market data uses the same contract metadata for stream names.</li>
+</ul>
+<h3 id="21-symbol-format">2.1 Symbol format</h3>
+<p>Binance option symbols are <strong>uppercase</strong>: <code>QQQ-261225-500-C</code> (underlying <code>QQQUSD</code>, expiry <code>YYMMDD</code>, strike, <code>C</code>/<code>P</code>). Our internal contract id may be lowercase, e.g. <code>qqqusd-261225-500-c</code>; the API layer keeps an explicit mapping:</p>
+<div class="code-block"><span class="code-lang">text</span><pre><code class="language-text">apiSymbol       = QQQ-261225-500-C   (symbol in every exchangeInfo document)
+apiUnderlying   = QQQUSD
+right           = CALL | PUT         (side in shared terms metadata)
+strikePrice     = &quot;500&quot;
+expiryDate      = 1798185600000  (ms)
+unit            = 100            (shares per contract)
+multiplier      = &quot;100&quot;
+priceTick       = &quot;0.01&quot;  priceDecimals = 2
+quantityStep    = &quot;1&quot;     quantityDecimals = 0   quoteDecimals = 2
+targetId        = qqq-261225-500-c   (internal BFF target id; never the public symbol)
+contractId      = 1                  (options-ledger contract id)
+marketDataSymbol = qqq-261225-500-c  (the /md/ws feed/topic key)</code></pre></div>
+<p>The shared metadata names are the same across <code>/demo/api/backends</code>, <code>/demo/api/state</code>, all three <code>exchangeInfo</code> documents, the native <code>/options/v1</code> responses and market-data <code>/info</code>: <code>symbol</code>, <code>targetId</code>, <code>contractId</code>, <code>marketDataSymbol</code>, <code>priceDecimals</code>, <code>priceTick</code>, <code>quantityDecimals</code>, <code>quantityStep</code>/<code>stepSize</code>, <code>quoteDecimals</code> and <code>tradingStatus</code>, with option terms <code>underlying</code>/<code>underlyingCode</code>, <code>expiryDate</code>, <code>lastTradeTs</code>, <code>settlementTs</code>, <code>cutoffTime</code>, <code>strikePrice</code>, <code>side</code> and <code>multiplier</code>. Binance <code>filters</code> retain <code>tickSize</code>/<code>stepSize</code>; native <code>/options/v1/contract</code> also keeps <code>qtyStep</code>/<code>stepSize</code>, and <code>/eapi/v1/exchangeInfo</code> keeps <code>priceScale</code>/<code>quantityScale</code>. <code>/demo/api/*</code> keeps the legacy snake_case precision aliases. Market-data <code>/md/info</code> entries (service-internal; terminal discovery uses exchangeInfo) are keyed by their feed <code>symbol</code> (also <code>marketDataSymbol</code>) and publish <code>apiSymbol</code>, <code>targetId</code>, <code>contractId</code> and precision/terms so a client can bind the exchange symbol to the feed without guessing; <code>/md/info.symbol_id</code> is opaque and is <strong>not</strong> the contract id.</p>
+<p>QQQ/USD is an ETF/fiat pair: base <code>QQQ</code>, quote/settle <code>USD</code>, and <strong>100 shares per contract</strong>. API <code>quantity</code> is contracts; the ledger converts it to <code>quantity × unit</code> shares for the engine; <code>price</code> is USD per share; premium cash is <code>price × unit × contracts</code>. <code>contractType</code>/<code>underlyingType</code> are <code>ETF_OPTIONS</code>/<code>ETF</code> (opaque strings; Binance&#x27;s crypto options currently use <code>CRYPTO_OPTIONS</code>/<code>CRYPTO</code>).</p>
+<p>The mapping is stored in the contract read model and reused by REST, WebSocket stream names and user-data events. Public APIs use the Binance symbol; internal engine/symbol ids never leak into the compatibility surface.</p>
+<hr>
+<hr>
+<h2 id="3-authentication-and-authorization">3. Authentication and authorization</h2>
+<h3 id="31-request-signing">3.1 Request signing</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Item</th><th style="text-align:left">Value</th></tr></thead><tbody><tr><td style="text-align:left">API key header</td><td style="text-align:left"><code>X-MBX-APIKEY: &lt;key&gt;</code></td></tr><tr><td style="text-align:left">Signature</td><td style="text-align:left">HMAC-SHA256 over the exact query string (and body where applicable), hex-encoded</td></tr><tr><td style="text-align:left">Timestamp</td><td style="text-align:left"><code>timestamp=&lt;ms&gt;</code>; must be inside <code>recvWindow</code></td></tr><tr><td style="text-align:left">Receive window</td><td style="text-align:left"><code>recvWindow</code>, default 5000 ms, max 60000 ms</td></tr><tr><td style="text-align:left">Signature field</td><td style="text-align:left"><code>signature=&lt;hex&gt;</code></td></tr><tr><td style="text-align:left">Optional keys</td><td style="text-align:left">RSA/Ed25519 signatures; HMAC is the V1 default</td></tr></tbody></table></div>
+<ul>
+<li>Public market-data endpoints require no key.</li>
+<li><code>USER_DATA</code>, <code>TRADE</code> and <code>USER_STREAM</code> endpoints require a valid key and signature.</li>
+<li>A key maps to <code>{user_id, permissions, margin_tier, rate_limit_profile}</code>. The API never accepts a raw <code>userId</code> query parameter; that remains a demo-only BFF detail.</li>
+<li>The options BFF verifies the key/signature locally with a key cache from the control plane, or calls a key-introspection endpoint. The ledger sees only the authenticated numeric user.</li>
+<li>The user-facing auth/KYC work is postponed, but the wire contract is ready: a demo key can be issued by the control plane, and the same code path later uses real accounts.</li>
+<li>Internal calls from the BFF to the options ledger/dispatcher use service mTLS; the public edge never reaches the ledger directly.</li>
+</ul>
+<h3 id="32-security-types">3.2 Security types</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Type</th><th style="text-align:left">Endpoints</th></tr></thead><tbody><tr><td style="text-align:left"><code>MARKET_DATA</code></td><td style="text-align:left">ping, time, exchangeInfo, depth, trades, klines, mark, ticker, index, openInterest, exerciseHistory</td></tr><tr><td style="text-align:left"><code>USER_DATA</code></td><td style="text-align:left">marginAccount, bill, position, openOrders, userTrades, commission, exerciseRecord</td></tr><tr><td style="text-align:left"><code>TRADE</code></td><td style="text-align:left">order place/cancel/query/history, batch orders, allOpenOrders, allOpenOrdersByUnderlying</td></tr><tr><td style="text-align:left"><code>USER_STREAM</code></td><td style="text-align:left">listenKey create/keepalive/close</td></tr></tbody></table></div>
+<h3 id="33-errors">3.3 Errors</h3>
+<p>Every error is the shared BFF envelope with a Binance numeric <code>code</code>, human <code>msg</code>, BFF <code>kind</code>, <code>retryable</code>, <code>retryAfterMs</code> and <code>data</code> (#63i); <code>429</code> and <code>503</code> responses also carry <code>Retry-After: 1</code>:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;code&quot;: -1121, &quot;msg&quot;: &quot;Invalid symbol.&quot;, &quot;kind&quot;: &quot;invalid_symbol&quot;, &quot;retryable&quot;: false, &quot;retryAfterMs&quot;: null, &quot;data&quot;: null}</code></pre></div>
+<p>Additive <code>reason</code> is used for machine-readable margin/risk rejects:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;code&quot;: -2010, &quot;msg&quot;: &quot;Order rejected: margin risk checkpoint is stale.&quot;, &quot;kind&quot;: &quot;options_stale_risk&quot;, &quot;retryable&quot;: false, &quot;retryAfterMs&quot;: null, &quot;data&quot;: null, &quot;reason&quot;: &quot;risk_stale&quot;}</code></pre></div>
+<p>Ambiguous timeouts use <code>504</code> / <code>-1007</code> / <code>kind: &quot;timeout&quot;</code> / <code>retryable: true</code> and never report <code>REJECTED</code>. Native <code>/demo/api/*</code> and <code>/options/v1/*</code> expose the shared envelope at the top level and keep the legacy <code>error: {kind,message,leader_id,leader_addr,code,msg,retryable,retryAfterMs,data}</code> compatibility object.</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:right">Code</th><th style="text-align:left">Meaning</th><th style="text-align:right">HTTP</th></tr></thead><tbody><tr><td style="text-align:right"><code>-1000</code></td><td style="text-align:left">Unknown error</td><td style="text-align:right">500</td></tr><tr><td style="text-align:right"><code>-1001</code></td><td style="text-align:left">Service unavailable / dependency timeout</td><td style="text-align:right">503</td></tr><tr><td style="text-align:right"><code>-1002</code></td><td style="text-align:left">Unauthorized</td><td style="text-align:right">401</td></tr><tr><td style="text-align:right"><code>-1003</code></td><td style="text-align:left">Too many requests</td><td style="text-align:right">429</td></tr><tr><td style="text-align:right"><code>-1006</code></td><td style="text-align:left">Unexpected response</td><td style="text-align:right">503</td></tr><tr><td style="text-align:right"><code>-1007</code></td><td style="text-align:left">Timeout</td><td style="text-align:right">504</td></tr><tr><td style="text-align:right"><code>-1013</code></td><td style="text-align:left">Invalid message/filter failure</td><td style="text-align:right">400</td></tr><tr><td style="text-align:right"><code>-1015</code></td><td style="text-align:left">Too many orders</td><td style="text-align:right">429</td></tr><tr><td style="text-align:right"><code>-1020</code></td><td style="text-align:left">Unsupported operation</td><td style="text-align:right">400</td></tr><tr><td style="text-align:right"><code>-1021</code></td><td style="text-align:left">Invalid timestamp</td><td style="text-align:right">400</td></tr><tr><td style="text-align:right"><code>-1022</code></td><td style="text-align:left">Invalid signature</td><td style="text-align:right">401</td></tr><tr><td style="text-align:right"><code>-1100</code></td><td style="text-align:left">Illegal characters</td><td style="text-align:right">400</td></tr><tr><td style="text-align:right"><code>-1102</code></td><td style="text-align:left">Mandatory parameter empty/malformed</td><td style="text-align:right">400</td></tr><tr><td style="text-align:right"><code>-1103</code></td><td style="text-align:left">Unknown parameter</td><td style="text-align:right">400</td></tr><tr><td style="text-align:right"><code>-1115</code></td><td style="text-align:left">Invalid timeInForce</td><td style="text-align:right">400</td></tr><tr><td style="text-align:right"><code>-1116</code></td><td style="text-align:left">Invalid order type</td><td style="text-align:right">400</td></tr><tr><td style="text-align:right"><code>-1117</code></td><td style="text-align:left">Invalid side</td><td style="text-align:right">400</td></tr><tr><td style="text-align:right"><code>-1120</code></td><td style="text-align:left">Invalid interval</td><td style="text-align:right">400</td></tr><tr><td style="text-align:right"><code>-1121</code></td><td style="text-align:left">Invalid/retired symbol</td><td style="text-align:right">400</td></tr><tr><td style="text-align:right"><code>-1125</code></td><td style="text-align:left">Invalid listen key</td><td style="text-align:right">400</td></tr><tr><td style="text-align:right"><code>-1127</code></td><td style="text-align:left">Time range too large</td><td style="text-align:right">400</td></tr><tr><td style="text-align:right"><code>-1128</code></td><td style="text-align:left">Invalid underlying/contract</td><td style="text-align:right">400</td></tr><tr><td style="text-align:right"><code>-1130</code></td><td style="text-align:left">Invalid parameter</td><td style="text-align:right">400</td></tr><tr><td style="text-align:right"><code>-1131</code></td><td style="text-align:left">recvWindow too large</td><td style="text-align:right">400</td></tr><tr><td style="text-align:right"><code>-2010</code></td><td style="text-align:left">New order rejected (<code>reason</code> details)</td><td style="text-align:right">400</td></tr><tr><td style="text-align:right"><code>-2011</code></td><td style="text-align:left">Cancel rejected</td><td style="text-align:right">400</td></tr><tr><td style="text-align:right"><code>-2013</code></td><td style="text-align:left">No such order</td><td style="text-align:right">400</td></tr><tr><td style="text-align:right"><code>-2014</code></td><td style="text-align:left">Bad API key format</td><td style="text-align:right">401</td></tr><tr><td style="text-align:right"><code>-2015</code></td><td style="text-align:left">Rejected API key</td><td style="text-align:right">401</td></tr><tr><td style="text-align:right"><code>-2018</code></td><td style="text-align:left">Insufficient balance (long premium)</td><td style="text-align:right">400</td></tr><tr><td style="text-align:right"><code>-6073</code></td><td style="text-align:left">Search window restricted</td><td style="text-align:right">400</td></tr></tbody></table></div>
+<p>Extension reasons on <code>-2010</code>: <code>risk_stale</code>, <code>insufficient_margin</code>, <code>leverage_exceeds_cap</code>, <code>close_only</code>, <code>position_limit</code>, <code>open_interest_limit</code>, <code>price_band</code>, <code>contract_not_trading</code>. A contract that is not trading (draft/listed/expiry-halted), a close-only/settling/expired contract, or a placement after the last-trade cutoff is rejected with <code>-2010</code> (<code>reason: &quot;contract_not_trading&quot;</code> or the applicable margin reason); cancels and reduce-only orders still follow the replicated ledger gate.</p>
+<hr>
+<hr>
+<h2 id="4-common-conventions">4. Common conventions</h2>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Environment</th><th style="text-align:left">REST</th><th style="text-align:left">WebSocket</th></tr></thead><tbody><tr><td style="text-align:left">Production reference</td><td style="text-align:left"><code>https://eapi.binance.com</code></td><td style="text-align:left"><code>wss://fstream.binance.com</code> (current SDK <code>/market</code>, <code>/public</code>, <code>/private</code>)</td></tr><tr><td style="text-align:left">Legacy alias</td><td style="text-align:left">—</td><td style="text-align:left"><code>wss://nbstream.binance.com/eoptions</code> (gateway alias)</td></tr><tr><td style="text-align:left">Test/demo</td><td style="text-align:left">configurable host + <code>/eapi/v1</code></td><td style="text-align:left">configurable host + the same stream paths</td></tr></tbody></table></div>
+<ul>
+<li>JSON object/array; <code>Content-Type: application/json</code>.</li>
+<li>All timestamps are Unix milliseconds.</li>
+<li>Prices, quantities, margins and Greeks are <strong>decimal strings</strong>; never <code>f64</code> on the wire. Fees follow Binance&#x27;s endpoint shape: the order response <code>fee</code> is an integer, while <code>userTrades</code> and <code>commission</code> use exact decimal strings.</li>
+<li><code>priceScale</code> and <code>quantityScale</code> tell clients how to display prices/quantities; the additive <code>priceDecimals</code>/<code>quantityDecimals</code>/<code>priceTick</code>/<code>quantityStep</code>/<code>stepSize</code>/<code>quoteDecimals</code>/ <code>multiplier</code> fields match the other discovery surfaces, <code>targetId</code> is the internal BFF target id, and <code>marketDataSymbol</code> is the <code>/md/ws</code> feed key (<code>contractId</code> is the ledger contract id).</li>
+<li><code>status</code> is the raw replicated contract status (<code>PENDING</code>/<code>TRADING</code>/<code>CLOSE_ONLY</code>/<code>EXPIRY_HALT</code>/ <code>SETTLING</code>/<code>SETTLED</code>/<code>DELISTED</code>); the additive <code>tradingStatus</code> is the explicit canonical lifecycle (<code>TRADING</code>/<code>CLOSE_ONLY</code>/<code>SETTLING</code>/<code>EXPIRED</code>/<code>HALTED</code>) combining ledger status, the LiveContract phase and the expiry/cutoff window. The same contract-status resolution feeds <code>/api/v1/backends</code>, <code>/eapi/v1/exchangeInfo</code>, <code>/options/v1/contract</code> and <code>/options/v1/chain</code> (whose rows also carry the raw ledger <code>status</code>), so a <code>PENDING</code>/listed contract is <code>HALTED</code> everywhere. Native <code>/options/v1/margin/quote</code> and order entry reject a non-trading contract with <code>400 options_contract_not_trading</code> before quoting or creating an intent; reduce-only paths remain only while the ledger accepts reduction. <code>expiryDate</code>/<code>lastTradeTs</code>/<code>settlementTs</code> and <code>cutoffTime</code> (close-only cutoff = <code>lastTradeTs - cutoffMs</code>) are explicit millisecond timestamps.</li>
+<li>Order <code>quantity</code> is contracts; <code>price</code> is premium in the quote asset per contract; <code>unit</code> is the base quantity represented by one contract.</li>
+<li>Pagination: <code>startTime</code>, <code>endTime</code>, <code>limit</code>, <code>fromId</code>, <code>orderId</code>; default/max limits follow Binance; oversized windows fail with <code>-1127</code>/<code>-6073</code>.</li>
+<li><code>recvWindow</code> is at most 60,000 ms; <code>timestamp</code> must be inside it.</li>
+<li>Public rate limits are in <code>exchangeInfo.rateLimits</code>; the current Options profile is <code>REQUEST_WEIGHT</code> 2,400/minute. Weight is returned in <code>X-MBX-USED-WEIGHT-1M</code>; order counts in <code>X-MBX-ORDER-COUNT-1M</code>.</li>
+<li><code>429</code> includes <code>Retry-After</code>; repeated abuse may return <code>418</code>/IP ban.</li>
+<li><code>503</code> with an unknown execution result is <strong>not</strong> a failed order; clients must query <code>/eapi/v1/order</code> or rely on the user stream before retrying.</li>
+<li>Idempotency: <code>newClientOrderId</code>/<code>clientOrderId</code> is the retry key. A duplicate pending key returns the existing order; a key reused for a different intent is rejected.</li>
+</ul>
+<hr>
+<hr>
+<h2 id="5-public-rest-api">5. Public REST API</h2>
+<h3 id="51-endpoint-map">5.1 Endpoint map</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Binance endpoint</th><th style="text-align:left">Served by</th><th style="text-align:left">V1</th><th style="text-align:left">Notes</th></tr></thead><tbody><tr><td style="text-align:left"><code>GET /eapi/v1/ping</code></td><td style="text-align:left">market-data</td><td style="text-align:left">yes</td><td style="text-align:left"><code>{}</code>; no auth</td></tr><tr><td style="text-align:left"><code>GET /eapi/v1/time</code></td><td style="text-align:left">market-data/BFF</td><td style="text-align:left">yes</td><td style="text-align:left"><code>{serverTime}</code></td></tr><tr><td style="text-align:left"><code>GET /eapi/v1/exchangeInfo</code></td><td style="text-align:left">BFF/options read model</td><td style="text-align:left">yes</td><td style="text-align:left">contracts, assets, symbols, filters, margins, rate limits</td></tr><tr><td style="text-align:left"><code>GET /eapi/v1/depth</code></td><td style="text-align:left">market-data</td><td style="text-align:left">yes</td><td style="text-align:left"><code>limit</code> 10/20/50/100/500/1000</td></tr><tr><td style="text-align:left"><code>GET /eapi/v1/trades</code></td><td style="text-align:left">market-data</td><td style="text-align:left">yes</td><td style="text-align:left">recent trades; <code>limit</code> capped</td></tr><tr><td style="text-align:left"><code>GET /eapi/v1/historicalTrades</code></td><td style="text-align:left">BFF (engine event window)</td><td style="text-align:left">yes</td><td style="text-align:left"><code>fromId</code>/<code>limit</code>, oldest-first fills (retained window only)</td></tr><tr><td style="text-align:left"><code>GET /eapi/v1/klines</code></td><td style="text-align:left">market-data/TDengine</td><td style="text-align:left">yes</td><td style="text-align:left">Binance kline arrays; intervals below</td></tr><tr><td style="text-align:left"><code>GET /eapi/v1/mark</code></td><td style="text-align:left">market-data/pricer</td><td style="text-align:left">yes</td><td style="text-align:left">mark, bid/ask/mark IV, Greeks, limits</td></tr><tr><td style="text-align:left"><code>GET /eapi/v1/ticker</code></td><td style="text-align:left">market-data</td><td style="text-align:left">yes</td><td style="text-align:left">24 h rolling ticker</td></tr><tr><td style="text-align:left"><code>GET /eapi/v1/index</code></td><td style="text-align:left">market-data/pricer</td><td style="text-align:left">yes</td><td style="text-align:left">underlying index price</td></tr><tr><td style="text-align:left"><code>GET /eapi/v1/openInterest</code></td><td style="text-align:left">options ledger/pricer read model</td><td style="text-align:left">yes</td><td style="text-align:left">underlying + expiration</td></tr><tr><td style="text-align:left"><code>GET /eapi/v1/exerciseHistory</code></td><td style="text-align:left">options ledger/Postgres</td><td style="text-align:left">yes</td><td style="text-align:left">public historical exercises</td></tr><tr><td style="text-align:left"><code>GET /eapi/v1/blockTrades</code></td><td style="text-align:left">—</td><td style="text-align:left">later</td><td style="text-align:left">block/RFQ phase; <code>-1020</code></td></tr></tbody></table></div>
+<h3 id="52-get-eapiv1exchangeinfo">5.2 <code>GET /eapi/v1/exchangeInfo</code></h3>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{
+  &quot;timezone&quot;: &quot;UTC&quot;,
+  &quot;serverTime&quot;: 1765296000000,
+  &quot;optionContracts&quot;: [
+    {&quot;baseAsset&quot;: &quot;QQQ&quot;, &quot;quoteAsset&quot;: &quot;USD&quot;, &quot;underlying&quot;: &quot;QQQUSD&quot;, &quot;settleAsset&quot;: &quot;USD&quot;}
+  ],
+  &quot;optionAssets&quot;: [{&quot;name&quot;: &quot;USD&quot;}],
+  &quot;optionSymbols&quot;: [
+    {
+      &quot;symbol&quot;: &quot;QQQ-261225-500-C&quot;,
+      &quot;side&quot;: &quot;CALL&quot;,
+      &quot;strikePrice&quot;: &quot;500&quot;,
+      &quot;underlying&quot;: &quot;QQQUSD&quot;,
+      &quot;unit&quot;: 100,
+      &quot;liquidationFeeRate&quot;: &quot;0.0019&quot;,
+      &quot;minQty&quot;: &quot;1&quot;,
+      &quot;maxQty&quot;: &quot;1000&quot;,
+      &quot;initialMargin&quot;: &quot;0.20&quot;,
+      &quot;maintenanceMargin&quot;: &quot;0.16&quot;,
+      &quot;minInitialMargin&quot;: &quot;0.10&quot;,
+      &quot;minMaintenanceMargin&quot;: &quot;0.08&quot;,
+      &quot;priceScale&quot;: 2,
+      &quot;quantityScale&quot;: 0,
+      &quot;priceDecimals&quot;: 2,
+      &quot;priceTick&quot;: &quot;0.01&quot;,
+      &quot;quantityDecimals&quot;: 0,
+      &quot;quantityStep&quot;: &quot;1&quot;,
+      &quot;stepSize&quot;: &quot;1&quot;,
+      &quot;quoteDecimals&quot;: 2,
+      &quot;multiplier&quot;: &quot;100&quot;,
+      &quot;expiryDate&quot;: 1798185600000,
+      &quot;lastTradeTs&quot;: 1798070400000,
+      &quot;settlementTs&quot;: 1798243200000,
+      &quot;cutoffTime&quot;: 1797771900000,
+      &quot;quoteAsset&quot;: &quot;USD&quot;,
+      &quot;contractType&quot;: &quot;ETF_OPTIONS&quot;,
+      &quot;underlyingType&quot;: &quot;ETF&quot;,
+      &quot;nakedSell&quot;: true,
+      &quot;status&quot;: &quot;TRADING&quot;,
+      &quot;tradingStatus&quot;: &quot;TRADING&quot;,
+      &quot;targetId&quot;: &quot;qqq-261225-500-c&quot;,
+      &quot;marketDataSymbol&quot;: &quot;qqq-261225-500-c&quot;,
+      &quot;contractId&quot;: 1,
+      &quot;filters&quot;: [
+        {&quot;filterType&quot;: &quot;PRICE_FILTER&quot;, &quot;minPrice&quot;: &quot;0.01&quot;, &quot;maxPrice&quot;: &quot;10000&quot;, &quot;tickSize&quot;: &quot;0.01&quot;, &quot;minQty&quot;: &quot;1&quot;, &quot;maxQty&quot;: &quot;1000&quot;, &quot;stepSize&quot;: &quot;1&quot;}
+      ]
+    }
+  ],
+  &quot;rateLimits&quot;: [
+    {&quot;rateLimitType&quot;: &quot;REQUEST_WEIGHT&quot;, &quot;interval&quot;: &quot;MINUTE&quot;, &quot;intervalNum&quot;: 1, &quot;limit&quot;: 2400}
+  ]
+}</code></pre></div>
+<ul>
+<li><code>initialMargin</code>/<code>maintenanceMargin</code> are <strong>policy floors or current representative ratios</strong>, not the final stress requirement. The authoritative requirement is the margin quote and <code>/marginAccount</code>; this is a deliberate deviation because our margin is scenario-based. Clients that need exact size must use <code>/options/v1/margin/quote</code> or the additive account fields.</li>
+<li><code>status</code>: <code>PENDING</code>, <code>TRADING</code>, <code>CLOSE_ONLY</code>, <code>EXPIRY_HALT</code>, <code>SETTLING</code>, <code>SETTLED</code>, <code>DELISTED</code>; <code>tradingStatus</code> collapses this with the LiveContract phase and cutoffs into <code>TRADING</code>/<code>CLOSE_ONLY</code>/<code>SETTLING</code>/<code>EXPIRED</code>/<code>HALTED</code>.</li>
+<li><code>nakedSell</code> reflects whether margin writing is enabled for the contract; cash-secured puts may still be allowed.</li>
+<li><code>filters</code> follow the Binance <code>PRICE_FILTER</code> shape; tick/lot are enforced before the ledger intent.</li>
+</ul>
+<h3 id="53-depth-trades-and-klines">5.3 Depth, trades and klines</h3>
+<p><code>GET /eapi/v1/depth?symbol=QQQ-261225-500-C&amp;limit=100</code></p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{
+  &quot;bids&quot;: [[&quot;10.00&quot;, &quot;10&quot;]],
+  &quot;asks&quot;: [[&quot;10.10&quot;, &quot;20&quot;]],
+  &quot;T&quot;: 1765296000123,
+  &quot;lastUpdateId&quot;: 361
+}</code></pre></div>
+<p><code>GET /eapi/v1/trades</code> returns an array:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">[{&quot;id&quot;: 2323857420768529000, &quot;tradeId&quot;: 1, &quot;symbol&quot;: &quot;QQQ-261225-500-C&quot;,
+  &quot;price&quot;: &quot;10.00&quot;, &quot;qty&quot;: &quot;1&quot;, &quot;quoteQty&quot;: &quot;1000&quot;, &quot;side&quot;: -1, &quot;time&quot;: 1765296000123}]</code></pre></div>
+<p><code>side</code> is <code>1</code> for buy, <code>-1</code> for sell. <code>tradeId</code> is the deterministic public trade id derived from <code>(market_seq, sub_seq)</code>; it is stable across replicas and replay.</p>
+<p><code>GET /eapi/v1/historicalTrades?symbol=...&amp;fromId=...&amp;limit=...</code> returns fills from the retained engine event window at or after <code>fromId</code> in oldest-first order (same row shape as <code>/trades</code>); <code>limit</code> defaults to 100 and is capped at 1,000. It is the REST snapshot/backfill fallback for the public/private options streams.</p>
+<p><code>GET /eapi/v1/klines?symbol=...&amp;interval=1m&amp;startTime=...&amp;endTime=...&amp;limit=...</code> returns Binance arrays:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">[[1765296000000, &quot;10.0&quot;, &quot;10.2&quot;, &quot;9.8&quot;, &quot;10.1&quot;, &quot;5&quot;,
+  1765296059999, &quot;5050.0&quot;, 12, &quot;2&quot;, &quot;2020.0&quot;, &quot;0&quot;]]</code></pre></div>
+<p>Supported intervals: <code>1m</code>, <code>3m</code>, <code>5m</code>, <code>15m</code>, <code>30m</code>, <code>1h</code>, <code>2h</code>, <code>4h</code>, <code>6h</code>, <code>8h</code>, <code>12h</code>, <code>1d</code>, <code>3d</code>, <code>1w</code>, <code>1M</code>; <code>1s</code> remains a native extension. Bars are trade-derived and gap-aware; the market-data history design applies.</p>
+<h3 id="54-mark-ticker-index-open-interest-exercises">5.4 Mark, ticker, index, open interest, exercises</h3>
+<p><code>GET /eapi/v1/mark</code> (array):</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">[{&quot;symbol&quot;: &quot;QQQ-261225-500-C&quot;, &quot;markPrice&quot;: &quot;10.00&quot;,
+  &quot;bidIV&quot;: &quot;0.24&quot;, &quot;askIV&quot;: &quot;0.26&quot;, &quot;markIV&quot;: &quot;0.25&quot;,
+  &quot;delta&quot;: &quot;0.50&quot;, &quot;theta&quot;: &quot;-0.05&quot;, &quot;gamma&quot;: &quot;0.01&quot;, &quot;vega&quot;: &quot;0.10&quot;,
+  &quot;highPriceLimit&quot;: &quot;12.00&quot;, &quot;lowPriceLimit&quot;: &quot;8.00&quot;, &quot;riskFreeInterest&quot;: &quot;0.04&quot;}]</code></pre></div>
+<p><code>GET /eapi/v1/ticker</code> (array; a single-element array when <code>symbol</code> is supplied):</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">[{&quot;symbol&quot;: &quot;QQQ-261225-500-C&quot;, &quot;priceChange&quot;: &quot;-0.20&quot;, &quot;priceChangePercent&quot;: &quot;-0.0196&quot;,
+  &quot;lastPrice&quot;: &quot;10.00&quot;, &quot;lastQty&quot;: &quot;1&quot;, &quot;open&quot;: &quot;10.20&quot;, &quot;high&quot;: &quot;10.30&quot;, &quot;low&quot;: &quot;9.80&quot;,
+  &quot;volume&quot;: &quot;5&quot;, &quot;amount&quot;: &quot;5000&quot;, &quot;bidPrice&quot;: &quot;9.95&quot;, &quot;askPrice&quot;: &quot;10.05&quot;,
+  &quot;openTime&quot;: 1765209600000, &quot;closeTime&quot;: 1765296000000, &quot;firstTradeId&quot;: 1, &quot;tradeCount&quot;: 5,
+  &quot;strikePrice&quot;: &quot;500&quot;, &quot;exercisePrice&quot;: &quot;500.00&quot;}]</code></pre></div>
+<p><code>GET /eapi/v1/index?underlying=QQQUSD</code> → <code>{&quot;time&quot;: 1765296000000, &quot;indexPrice&quot;: &quot;500.00&quot;}</code>.</p>
+<p><code>GET /eapi/v1/openInterest?underlyingAsset=QQQ&amp;expiration=261225</code> → array:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">[{&quot;symbol&quot;: &quot;QQQ-261225-500-C&quot;, &quot;sumOpenInterest&quot;: &quot;401&quot;,
+  &quot;sumOpenInterestUsd&quot;: &quot;20050000.00&quot;, &quot;timestamp&quot;: &quot;1765296000000&quot;}]</code></pre></div>
+<p><code>GET /eapi/v1/exerciseHistory</code> → array:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">[{&quot;symbol&quot;: &quot;QQQ-250121-400-P&quot;, &quot;strikePrice&quot;: &quot;400&quot;,
+  &quot;realStrikePrice&quot;: &quot;388.44&quot;, &quot;expiryDate&quot;: 1737417600000,
+  &quot;strikeResult&quot;: &quot;REALISTIC_VALUE_STRICKEN&quot;}]</code></pre></div>
+<p><code>strikeResult</code>: <code>REALISTIC_VALUE_STRICKEN</code> (exercised) or <code>EXTRINSIC_VALUE_EXPIRED</code> (expired OTM).</p>
+<h3 id="55-rate-weights">5.5 Rate weights</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Endpoint</th><th style="text-align:right">Weight</th></tr></thead><tbody><tr><td style="text-align:left">ping, time, exchangeInfo, klines, index</td><td style="text-align:right">1</td></tr><tr><td style="text-align:left">depth</td><td style="text-align:right">1 (5/10/20/50), 5 (100), 10 (500), 20 (1000)</td></tr><tr><td style="text-align:left">mark</td><td style="text-align:right">5</td></tr><tr><td style="text-align:left">trades</td><td style="text-align:right">5</td></tr><tr><td style="text-align:left">ticker</td><td style="text-align:right">1 single; 40 all</td></tr><tr><td style="text-align:left">openInterest</td><td style="text-align:right">0</td></tr><tr><td style="text-align:left">exerciseHistory</td><td style="text-align:right">3</td></tr></tbody></table></div>
+<hr>
+<hr>
+<h2 id="6-private-rest-api">6. Private REST API</h2>
+<h3 id="61-endpoint-map">6.1 Endpoint map</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Binance endpoint</th><th style="text-align:left">Method</th><th style="text-align:left">V1</th><th style="text-align:left">Internal path</th></tr></thead><tbody><tr><td style="text-align:left"><code>/eapi/v1/marginAccount</code></td><td style="text-align:left">GET</td><td style="text-align:left">yes</td><td style="text-align:left">options ledger account/margin</td></tr><tr><td style="text-align:left"><code>/eapi/v1/account</code></td><td style="text-align:left">GET</td><td style="text-align:left">alias</td><td style="text-align:left">legacy alias for <code>marginAccount</code></td></tr><tr><td style="text-align:left"><code>/eapi/v1/bill</code></td><td style="text-align:left">GET</td><td style="text-align:left">yes</td><td style="text-align:left">funding flow</td></tr><tr><td style="text-align:left"><code>/eapi/v1/position</code></td><td style="text-align:left">GET</td><td style="text-align:left">yes</td><td style="text-align:left">positions</td></tr><tr><td style="text-align:left"><code>/eapi/v1/order</code></td><td style="text-align:left">POST</td><td style="text-align:left">yes</td><td style="text-align:left"><code>PlaceOptionIntent</code> + outbox</td></tr><tr><td style="text-align:left"><code>/eapi/v1/order</code></td><td style="text-align:left">DELETE</td><td style="text-align:left">yes</td><td style="text-align:left"><code>CancelOptionIntent</code></td></tr><tr><td style="text-align:left"><code>/eapi/v1/order</code></td><td style="text-align:left">GET</td><td style="text-align:left">yes</td><td style="text-align:left">intent/order projection</td></tr><tr><td style="text-align:left"><code>/eapi/v1/openOrders</code></td><td style="text-align:left">GET</td><td style="text-align:left">yes</td><td style="text-align:left">open intents/orders</td></tr><tr><td style="text-align:left"><code>/eapi/v1/historyOrders</code></td><td style="text-align:left">GET</td><td style="text-align:left">yes</td><td style="text-align:left">ledger order history (all lifecycle states in the retention window)</td></tr><tr><td style="text-align:left"><code>/eapi/v1/userTrades</code></td><td style="text-align:left">GET</td><td style="text-align:left">yes</td><td style="text-align:left">replicated fill records (keyed by <code>(log_index, ordinal)</code>), with realized PnL/fees</td></tr><tr><td style="text-align:left"><code>/eapi/v1/batchOrders</code></td><td style="text-align:left">POST</td><td style="text-align:left">yes</td><td style="text-align:left">up to 100 intents</td></tr><tr><td style="text-align:left"><code>/eapi/v1/batchOrders</code></td><td style="text-align:left">DELETE</td><td style="text-align:left">yes</td><td style="text-align:left">batch cancel (up to 100)</td></tr><tr><td style="text-align:left"><code>/eapi/v1/allOpenOrders</code></td><td style="text-align:left">DELETE</td><td style="text-align:left">yes</td><td style="text-align:left">cancel by symbol; <code>{cancelled,pending,errors}</code> per-order outcomes</td></tr><tr><td style="text-align:left"><code>/eapi/v1/allOpenOrdersByUnderlying</code></td><td style="text-align:left">DELETE</td><td style="text-align:left">yes</td><td style="text-align:left">cancel by underlying; <code>{cancelled,pending,errors}</code> per-order outcomes</td></tr><tr><td style="text-align:left"><code>/eapi/v1/commission</code></td><td style="text-align:left">GET</td><td style="text-align:left">yes</td><td style="text-align:left">fee schedule</td></tr><tr><td style="text-align:left"><code>/eapi/v1/exerciseRecord</code></td><td style="text-align:left">GET</td><td style="text-align:left">yes</td><td style="text-align:left">user exercises</td></tr><tr><td style="text-align:left"><code>/eapi/v1/listenKey</code></td><td style="text-align:left">POST/PUT/DELETE</td><td style="text-align:left">yes</td><td style="text-align:left">user stream session</td></tr><tr><td style="text-align:left"><code>/eapi/v1/transfer</code></td><td style="text-align:left">POST</td><td style="text-align:left">no</td><td style="text-align:left">collateral transfer is <code>/demo/api/wallet/transfer</code> only</td></tr><tr><td style="text-align:left"><code>/eapi/v1/stock/contract</code></td><td style="text-align:left">POST</td><td style="text-align:left">later</td><td style="text-align:left">TradFi only; <code>-1020</code></td></tr><tr><td style="text-align:left"><code>/eapi/v1/mmp*</code>, <code>/countdownCancelAll*</code></td><td style="text-align:left">—</td><td style="text-align:left">later</td><td style="text-align:left">MM protection; <code>-1020</code></td></tr><tr><td style="text-align:left"><code>/eapi/v1/block/*</code>, <code>/blockTrades</code></td><td style="text-align:left">—</td><td style="text-align:left">later</td><td style="text-align:left">block/RFQ phase; <code>-1020</code></td></tr></tbody></table></div>
+<h3 id="62-margin-account">6.2 Margin account</h3>
+<p><code>GET /eapi/v1/marginAccount</code></p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{
+  &quot;asset&quot;: [{
+    &quot;asset&quot;: &quot;USD&quot;,
+    &quot;marginBalance&quot;: &quot;100000.00&quot;,
+    &quot;equity&quot;: &quot;99995.00&quot;,
+    &quot;available&quot;: &quot;90000.00&quot;,
+    &quot;initialMargin&quot;: &quot;10000.00&quot;,
+    &quot;maintMargin&quot;: &quot;6911.00&quot;,
+    &quot;unrealizedPNL&quot;: &quot;-5.00&quot;,
+    &quot;adjustedEquity&quot;: &quot;100000.00&quot;
+  }],
+  &quot;greek&quot;: [{&quot;underlying&quot;: &quot;QQQUSD&quot;, &quot;delta&quot;: &quot;0.50&quot;, &quot;gamma&quot;: &quot;0.01&quot;, &quot;theta&quot;: &quot;-0.05&quot;, &quot;vega&quot;: &quot;0.10&quot;}],
+  &quot;time&quot;: 1765296000000,
+  &quot;canTrade&quot;: true,
+  &quot;canDeposit&quot;: true,
+  &quot;canWithdraw&quot;: false,
+  &quot;reduceOnly&quot;: false,
+  &quot;tradeGroupId&quot;: -1
+}</code></pre></div>
+<p>Additive extension fields (safe for clients that ignore unknown keys):</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;marginMode&quot;: &quot;MARGIN&quot;, &quot;leverage&quot;: &quot;5.00&quot;, &quot;health&quot;: &quot;1.45&quot;, &quot;freeMargin&quot;: &quot;0.00&quot;}</code></pre></div>
+<ul>
+<li><code>initialMargin</code>/<code>maintMargin</code> are the current total <code>IM</code>/<code>MM</code> across margin-mode shorts.</li>
+<li><code>equity</code> is the Binance account equity; our <code>margin_equity</code> (cash minus short liability) is exposed as <code>health</code>/<code>freeMargin</code> in the extension. Long option value is excluded from margin in V1.</li>
+<li><code>reduceOnly</code> becomes true when the account is close-only.</li>
+</ul>
+<h3 id="63-position">6.3 Position</h3>
+<p><code>GET /eapi/v1/position?symbol=...</code></p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">[{
+  &quot;entryPrice&quot;: &quot;10.00&quot;,
+  &quot;symbol&quot;: &quot;QQQ-261225-500-C&quot;,
+  &quot;side&quot;: &quot;SHORT&quot;,
+  &quot;quantity&quot;: &quot;-1&quot;,
+  &quot;markValue&quot;: &quot;-1000.00&quot;,
+  &quot;unrealizedPNL&quot;: &quot;0.00&quot;,
+  &quot;markPrice&quot;: &quot;10.00&quot;,
+  &quot;strikePrice&quot;: &quot;500&quot;,
+  &quot;expiryDate&quot;: 1798185600000,
+  &quot;priceScale&quot;: 2,
+  &quot;quantityScale&quot;: 0,
+  &quot;optionSide&quot;: &quot;CALL&quot;,
+  &quot;quoteAsset&quot;: &quot;USD&quot;,
+  &quot;time&quot;: 1765296000000,
+  &quot;bidQuantity&quot;: &quot;10&quot;,
+  &quot;askQuantity&quot;: &quot;20&quot;,
+  &quot;leverage&quot;: &quot;5.00&quot;,
+  &quot;initialMargin&quot;: &quot;10000.00&quot;,
+  &quot;maintenanceMargin&quot;: &quot;6911.00&quot;,
+  &quot;health&quot;: &quot;1.45&quot;,
+  &quot;liquidationPrice&quot;: &quot;620.00&quot;
+}]</code></pre></div>
+<p>Additive extension fields: <code>marginMode</code>, <code>leverage</code>, <code>initialMargin</code>, <code>maintenanceMargin</code>, <code>health</code>, <code>liquidationPrice</code> (indicative; null for multi-position accounts).</p>
+<h3 id="64-new-order">6.4 New order</h3>
+<p><code>POST /eapi/v1/order</code> (signed, form/query or JSON body):</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Parameter</th><th style="text-align:left">Required</th><th style="text-align:left">Notes</th></tr></thead><tbody><tr><td style="text-align:left"><code>symbol</code></td><td style="text-align:left">yes</td><td style="text-align:left">Binance option symbol</td></tr><tr><td style="text-align:left"><code>side</code></td><td style="text-align:left">yes</td><td style="text-align:left"><code>BUY</code> or <code>SELL</code></td></tr><tr><td style="text-align:left"><code>type</code></td><td style="text-align:left">yes</td><td style="text-align:left"><code>LIMIT</code>; <code>MARKET</code> is an extension</td></tr><tr><td style="text-align:left"><code>quantity</code></td><td style="text-align:left">yes</td><td style="text-align:left">contracts (integer for QQQ/USD), decimal string</td></tr><tr><td style="text-align:left"><code>price</code></td><td style="text-align:left">LIMIT</td><td style="text-align:left">premium per share in the quote asset (USD)</td></tr><tr><td style="text-align:left"><code>timeInForce</code></td><td style="text-align:left">LIMIT</td><td style="text-align:left"><code>GTC</code>, <code>IOC</code>, <code>FOK</code>, <code>GTX</code></td></tr><tr><td style="text-align:left"><code>reduceOnly</code></td><td style="text-align:left">no</td><td style="text-align:left">close/reduce only</td></tr><tr><td style="text-align:left"><code>postOnly</code></td><td style="text-align:left">no</td><td style="text-align:left">equivalent to GTX</td></tr><tr><td style="text-align:left"><code>newOrderRespType</code></td><td style="text-align:left">no</td><td style="text-align:left"><code>ACK</code>, <code>RESULT</code> or <code>FULL</code> (default <code>ACK</code>)</td></tr><tr><td style="text-align:left"><code>waitMs</code></td><td style="text-align:left">no</td><td style="text-align:left">Optional bounded wait for <code>RESULT</code>/<code>FULL</code>/cancel (<code>0..=2000</code>; default 0 for <code>ACK</code>, 1000 ms for <code>RESULT</code>/<code>FULL</code>)</td></tr><tr><td style="text-align:left"><code>newClientOrderId</code></td><td style="text-align:left">no</td><td style="text-align:left">retry key; <code>clientOrderId</code> alias</td></tr><tr><td style="text-align:left"><code>isMmp</code></td><td style="text-align:left">no</td><td style="text-align:left">later (MMP); <code>-1020</code></td></tr><tr><td style="text-align:left"><code>selfTradePreventionMode</code></td><td style="text-align:left">no</td><td style="text-align:left"><code>NONE</code>, <code>EXPIRE_TAKER</code>, <code>EXPIRE_MAKER</code>, <code>EXPIRE_BOTH</code></td></tr><tr><td style="text-align:left"><code>leverage</code></td><td style="text-align:left">no</td><td style="text-align:left"><strong>extension</strong>; 1..policy cap</td></tr><tr><td style="text-align:left"><code>marginMode</code></td><td style="text-align:left">no</td><td style="text-align:left"><strong>extension</strong>; <code>CASH_SECURED</code> or <code>MARGIN</code></td></tr><tr><td style="text-align:left"><code>expectedRiskEpoch</code></td><td style="text-align:left">no</td><td style="text-align:left"><strong>extension</strong>; quoted risk epoch; a short accepts it within 5 checkpoint epochs of the current epoch (<code>risk_stale</code> otherwise)</td></tr></tbody></table></div>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{
+  &quot;orderId&quot;: 4611875134427365000,
+  &quot;symbol&quot;: &quot;QQQ-261225-500-C&quot;,
+  &quot;price&quot;: &quot;10.00&quot;,
+  &quot;quantity&quot;: &quot;1&quot;,
+  &quot;executedQty&quot;: &quot;0&quot;,
+  &quot;fee&quot;: 0,
+  &quot;side&quot;: &quot;SELL&quot;,
+  &quot;type&quot;: &quot;LIMIT&quot;,
+  &quot;timeInForce&quot;: &quot;GTC&quot;,
+  &quot;reduceOnly&quot;: false,
+  &quot;postOnly&quot;: false,
+  &quot;createTime&quot;: 1765296000123,
+  &quot;updateTime&quot;: 1765296000123,
+  &quot;status&quot;: &quot;NEW&quot;,
+  &quot;avgPrice&quot;: &quot;0&quot;,
+  &quot;source&quot;: &quot;API&quot;,
+  &quot;clientOrderId&quot;: &quot;mm-quote-1&quot;,
+  &quot;priceScale&quot;: 2,
+  &quot;quantityScale&quot;: 0,
+  &quot;optionSide&quot;: &quot;CALL&quot;,
+  &quot;quoteAsset&quot;: &quot;USD&quot;,
+  &quot;mmp&quot;: false,
+  &quot;selfTradePreventionMode&quot;: &quot;NONE&quot;,
+  &quot;leverage&quot;: &quot;5.00&quot;,
+  &quot;marginMode&quot;: &quot;MARGIN&quot;
+}</code></pre></div>
+<p>Order flow:</p>
+<ol>
+<li>Verify key/signature, contract status, precision, <code>reduceOnly</code>, STP and margin.</li>
+<li>For <code>SELL</code>, call <code>QuoteOptionMargin</code> with the requested leverage/margin mode; the ledger recomputes the quote at apply and accepts an <code>expectedRiskEpoch</code> within 5 epochs of the current checkpoint; reject with <code>-2010</code> + <code>reason</code> if stale/insufficient/over cap.</li>
+<li>Write <code>PlaceOptionIntent</code> + outbox; return HTTP <code>200</code> with the Binance-shaped order, <code>orderId</code> = ledger intent/order id, <code>status = NEW</code>/<code>ACCEPTED</code>.</li>
+<li><code>ACK</code> returns after the intent is durable (<code>PENDING_NEW</code> until bound). <code>RESULT</code>/<code>FULL</code> wait for the dispatcher bind and first engine response up to <code>waitMs</code> (default 1000 ms, capped at 2 s); if still unresolved after the wait the response is <code>202</code> with the explicit pending status. <code>FULL</code> includes <code>fills</code> rows from engine events (<code>tradeId</code>, <code>price</code>, <code>qty</code>, <code>commission</code>, <code>commissionAsset</code>, <code>maker</code>). The native <code>202</code> intent-status URL and <code>intentId</code> are additive headers/fields for clients that want the internal handoff.</li>
+<li><code>cancel</code> writes <code>CancelOptionIntent</code>; <code>DELETE</code> waits up to <code>waitMs</code> (default 1000 ms, capped at 2 s), returns <code>200</code> with the terminal projection, <code>202</code> with <code>PENDING_CANCEL</code> while unresolved, or <code>409</code> if the engine rejected the cancel (the order stays open and <code>cancel_pending</code> is cleared). <code>DELETE</code> is idempotent.</li>
+<li>Native <code>/options/v1/orders/{id}</code> amend waits up to <code>wait_ms</code> (cap 2 s): <code>200</code> with <code>NEW</code> when the new terms are confirmed, <code>202</code> with <code>PENDING_AMEND</code> while unresolved, or <code>409</code> when the engine rejects the amend and the previous terms remain.</li>
+<li><code>clientOrderId</code> duplicates return the existing order; a different intent with the same key is rejected.</li>
+<li>Lifecycle statuses are explicit: <code>PENDING_NEW</code>, <code>NEW</code>, <code>PARTIALLY_FILLED</code>, <code>FILLED</code>, <code>PENDING_CANCEL</code>, <code>PENDING_AMEND</code>, <code>CANCELED</code>, <code>REJECTED</code>, <code>EXPIRED</code>. Timeouts never report <code>REJECTED</code>.</li>
+</ol>
+<p><strong>Deviations:</strong> Binance&#x27;s current enum is LIMIT-only; <code>MARKET</code> is our extension and is implemented as an IOC-style order at the price band edge. <code>leverage</code>/<code>marginMode</code> are extensions. Our lifecycle uses <code>PENDING_NEW</code> for a durable unbound intent and <code>NEW</code> for a bound open order (no separate <code>ACCEPTED</code> state); clients treat both as open/pending. The <code>RESULT</code>/<code>FULL</code> wait is bounded at 2 s instead of unbounded and an unresolved wait returns <code>202</code> with the explicit pending status.</p>
+<h3 id="65-cancel-and-query">6.5 Cancel and query</h3>
+<p><code>DELETE /eapi/v1/order?symbol=...&amp;orderId=...|origClientOrderId=...</code></p>
+<ul>
+<li><code>orderId</code> or <code>origClientOrderId</code> (also <code>clientOrderId</code>) required.</li>
+<li>Cancel is idempotent: canceling a terminal order returns its terminal projection or <code>-2011</code> when the order never existed.</li>
+<li><code>DELETE /eapi/v1/allOpenOrders?symbol=...</code></li>
+<li><code>DELETE /eapi/v1/allOpenOrdersByUnderlying?underlying=...[&amp;group=...&amp;side=...&amp;expiryTs=...]</code></li>
+<li><code>DELETE /eapi/v1/batchOrders?symbol=...&amp;orderIds=[...]&amp;clientOrderIds=[...]</code> (max 100)</li>
+<li><code>GET /eapi/v1/order?symbol=...&amp;orderId=...|origClientOrderId=...</code></li>
+<li><code>GET /eapi/v1/openOrders</code> (optional symbol; status <code>NEW</code>/<code>ACCEPTED</code>/<code>PARTIALLY_FILLED</code>)</li>
+<li><code>GET /eapi/v1/historyOrders</code> (all user orders on the symbol within the retention window, including open/partially-filled lifecycle states; supports <code>orderId</code>, <code>startTime</code>, <code>endTime</code> and <code>limit</code> filters)</li>
+<li><code>GET /eapi/v1/userTrades</code> (replicated fill-level records per user/contract: each engine fill is stored once per side with <code>tradeId</code>/<code>orderId</code>/<code>intentId</code>/<code>clientOrderId</code>, price/quantity, quote notional, signed <code>fee</code> + <code>feeAsset</code>, <code>liquidity</code> (<code>MAKER</code>/<code>TAKER</code>), <code>realizedProfit</code> and replicated fill <code>time</code>; supports <code>orderId</code>, <code>fromId</code> (inclusive trade id floor), <code>startTime</code>, <code>endTime</code> and <code>limit</code>)</li>
+<li><code>GET /eapi/v1/commission</code> (<code>underlying</code>, <code>makerFee</code>, <code>takerFee</code>)</li>
+<li><code>GET /eapi/v1/exerciseRecord</code> (one row per replicated <code>OptionSettlement</code> across all contracts on the ledger, with the expiry settlement&#x27;s real timestamp/seq; supports the filters above and cursor pagination)</li>
+<li><code>GET /eapi/v1/bill</code> (<code>id</code>, <code>recordId</code>, <code>asset</code>, signed <code>amount</code>, <code>symbol</code>, <code>type</code>, <code>direction</code>, <code>createDate</code>, <code>updateDate</code>, <code>state</code>, <code>reason</code>, <code>seq</code>; the BFF reads the ledger-wide transfer table once per user and dedupes by transfer id rather than copying rows per contract target)</li>
+</ul>
+<p><code>POST /eapi/v1/batchOrders</code> accepts at most <strong>100</strong> orders. Binance processes them concurrently and does not guarantee response order; our BFF preserves request order and returns one result per order, which is a strict superset for clients that only read the array. The BFF builds every valid command first and groups them by options ledger, so a batch crossing several contracts on one ledger reserves every valid intent in one <code>SubmitBatch</code> Raft entry while malformed rows get per-item errors. <code>DELETE /eapi/v1/batchOrders</code> and the scoped mass-cancel routes (<code>allOpenOrders</code>, <code>allOpenOrdersByUnderlying</code>, native <code>DELETE /options/v1/orders</code>, <code>POST /options/v1/orders/cancel-all</code>) also batch their cancel intents through <code>SubmitBatch</code> and return <code>{cancelled,pending,errors}</code> arrays of <code>{code,msg,orderId,intentId,clientOrderId,status,engineSequence}</code> outcomes; mass cancel cursor-pages all matching open orders, so more than 128 open orders are fully processed without touching another symbol or underlying. <code>POST /options/v1/orders/cancel/batch</code> is the explicit id-list server-side batch cancel: it groups orders across contracts on one options ledger, sends one ledger <code>SubmitBatch</code> and one dispatcher engine batch per target, and with a positive <code>wait_ms</code> waits on one <code>WaitOrders</code> watch for terminal or cancel-dead outcomes, returning per-item <code>BatchOrderResult</code> rows in request order (unknown/foreign/symbol-mismatched rows stay item-local). Batch amend is not provided; use batch cancel + batch placement to replace a ladder (single-order amend remains available).</p>
+<p>Query parameters for the read endpoints:</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Endpoint</th><th style="text-align:left">Parameters</th></tr></thead><tbody><tr><td style="text-align:left"><code>openOrders</code></td><td style="text-align:left"><code>symbol?</code>, <code>orderId?</code>, <code>startTime?</code>, <code>endTime?</code>, <code>recvWindow?</code> (cursor-walks all matching open orders across contracts; no 128-row truncation)</td></tr><tr><td style="text-align:left"><code>historyOrders</code></td><td style="text-align:left"><code>symbol</code> (required), <code>orderId?</code>, <code>fromId?</code> (created-seq floor), <code>startTime?</code>, <code>endTime?</code>, <code>limit?</code> (1..=512), <code>cursor?</code>/<code>before?</code> (exclusive created-seq), <code>recvWindow?</code>; returns <code>X-Next-Cursor</code>/<code>X-Has-More</code></td></tr><tr><td style="text-align:left"><code>userTrades</code></td><td style="text-align:left"><code>symbol</code> (required), <code>orderId?</code>, <code>fromId?</code> (inclusive trade-id floor), <code>startTime?</code>, <code>endTime?</code>, <code>limit?</code> (1..=1000), <code>cursor?</code>/<code>before?</code> (exclusive trade-id ceiling), <code>recvWindow?</code>; returns <code>X-Next-Cursor</code>/<code>X-Has-More</code></td></tr><tr><td style="text-align:left"><code>order</code> GET</td><td style="text-align:left"><code>symbol</code>, <code>orderId?</code> or <code>origClientOrderId?</code>, <code>recvWindow?</code></td></tr><tr><td style="text-align:left"><code>batchOrders</code> DELETE</td><td style="text-align:left"><code>symbol</code>, <code>orderIds?</code>, <code>clientOrderIds?</code>, <code>recvWindow?</code></td></tr><tr><td style="text-align:left"><code>allOpenOrders</code></td><td style="text-align:left"><code>symbol</code>, <code>recvWindow?</code></td></tr><tr><td style="text-align:left"><code>allOpenOrdersByUnderlying</code></td><td style="text-align:left"><code>underlying</code>, <code>recvWindow?</code></td></tr><tr><td style="text-align:left"><code>commission</code></td><td style="text-align:left"><code>recvWindow?</code></td></tr><tr><td style="text-align:left"><code>exerciseRecord</code></td><td style="text-align:left"><code>symbol?</code>, <code>startTime?</code>, <code>endTime?</code>, <code>fromId?</code> (settlement seq floor), <code>cursor?</code>/<code>before?</code> (exclusive seq), <code>recordId?</code>, <code>limit?</code> (1..=1000), <code>recvWindow?</code>; returns <code>X-Next-Cursor</code>/<code>X-Has-More</code></td></tr><tr><td style="text-align:left"><code>bill</code></td><td style="text-align:left"><code>currency</code>/<code>asset</code> (e.g. <code>USD</code>), <code>recordId?</code>, <code>fromId?</code> (transfer-id floor), <code>startTime?</code>, <code>endTime?</code>, <code>limit?</code> (1..=1000), opaque <code>cursor?</code>/<code>before?</code>, <code>recvWindow?</code>; returns <code>X-Next-Cursor</code>/<code>X-Has-More</code></td></tr><tr><td style="text-align:left"><code>position</code></td><td style="text-align:left"><code>symbol?</code>, <code>recvWindow?</code></td></tr><tr><td style="text-align:left"><code>marginAccount</code></td><td style="text-align:left"><code>recvWindow?</code></td></tr></tbody></table></div>
+<p>Field subsets returned by the read endpoints:</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Endpoint</th><th style="text-align:left">Fields</th></tr></thead><tbody><tr><td style="text-align:left"><code>userTrades</code></td><td style="text-align:left"><code>id, tradeId, orderId, intentId, clientOrderId, symbol, price, quantity, quoteQty, fee, feeAsset, realizedProfit, side, type, liquidity, time, priceScale, quantityScale, optionSide, quoteAsset</code></td></tr><tr><td style="text-align:left"><code>commission</code></td><td style="text-align:left"><code>commissions:[{underlying, makerFee, takerFee}]</code></td></tr><tr><td style="text-align:left"><code>exerciseRecord</code></td><td style="text-align:left"><code>id, recordId, currency, symbol, exercisePrice, quantity, amount, fee, shortfall, createDate, settlementTs, seq, priceScale, quantityScale, optionSide, positionSide, quoteAsset</code></td></tr><tr><td style="text-align:left"><code>bill</code></td><td style="text-align:left"><code>id, recordId, asset, currency, amount, symbol, type, direction, createDate, updateDate, state, reason, seq</code></td></tr></tbody></table></div>
+<p><code>fee</code> is negative for a charge and positive for a rebate. <code>liquidity</code> is <code>MAKER</code> or <code>TAKER</code>. <code>realizedProfit</code> is the closing PnL for the fill, if any.</p>
+<h3 id="66-listen-key">6.6 Listen key</h3>
+<p><code>POST /eapi/v1/listenKey</code> → <code>{&quot;listenKey&quot;:&quot;...&quot;}</code> <code>PUT /eapi/v1/listenKey</code> (keepalive, same key, extends 60 minutes) <code>DELETE /eapi/v1/listenKey</code> <code>POST /options/v1/private/listen-key</code> <code>{&quot;userId&quot;:7}</code> → <code>{&quot;listenKey&quot;:&quot;...&quot;}</code> (native terminal route) <code>PUT /options/v1/private/listen-key?userId=7</code> (keepalive) <code>DELETE /options/v1/private/listen-key?listenKey=...</code> (or <code>?userId=...</code>)</p>
+<p>Spot and perp expose the same shared key lifecycle on <code>POST/PUT/DELETE /api/v3/userDataStream</code> and <code>POST/PUT/DELETE /fapi/v1/listenKey</code> (<code>userId</code>/<code>listenKey</code> query, form or JSON parameter).</p>
+<ul>
+<li><code>POST</code> returns <code>{&quot;listenKey&quot;:&quot;...&quot;}</code>; <code>PUT</code>/<code>DELETE</code> return <code>{}</code> (the native keepalive echoes the key).</li>
+<li>The key is valid for 60 minutes after creation/keepalive.</li>
+<li>The private WS URL is <code>/private/stream</code> with <code>?listenKey=...</code> (and the native <code>/ws/&lt;listenKey&gt;</code> alias), or <code>/demo/api/private/stream</code>; the target/product alias selects the options or desk protocol. A shared key validates on every product&#x27;s socket.</li>
+<li>Expiry/delete sends <code>{&quot;e&quot;:&quot;listenKeyExpired&quot;,&quot;E&quot;:...,&quot;u&quot;:&lt;user&gt;,&quot;reason&quot;:...}</code> and closes the socket; the same revocation hook closes matching desk sockets.</li>
+<li>Keys live in the shared <code>ListenKeyStore</code>: a NATS JetStream KV bucket when <code>--nats-url</code> is set (any BFF replica validates and cross-replica deletes publish a revocation notification), with a process-local fallback for a single-replica lab. Trading state remains on the ledger.</li>
+</ul>
+<hr>
+<hr>
+<h2 id="7-websocket-market-streams">7. WebSocket market streams</h2>
+<h3 id="71-connection-and-subscription">7.1 Connection and subscription</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Item</th><th style="text-align:left">Value</th></tr></thead><tbody><tr><td style="text-align:left">Base (current SDK)</td><td style="text-align:left"><code>wss://fstream.binance.com</code> with <code>/market</code>, <code>/public</code>, <code>/private</code> paths</td></tr><tr><td style="text-align:left">Stream paths</td><td style="text-align:left"><code>/market/stream</code>, <code>/public/stream</code>, <code>/private/stream</code></td></tr><tr><td style="text-align:left">Native aliases</td><td style="text-align:left"><code>/ws</code> and <code>/stream</code> (existing market-data hub)</td></tr><tr><td style="text-align:left">Legacy alias</td><td style="text-align:left"><code>/eoptions</code> accepted by the gateway if clients still use the old base</td></tr><tr><td style="text-align:left">Subscribe</td><td style="text-align:left"><code>{&quot;method&quot;:&quot;SUBSCRIBE&quot;,&quot;params&quot;:[&quot;qqqusd@optionMarkPrice&quot;],&quot;id&quot;:1}</code></td></tr><tr><td style="text-align:left">Unsubscribe</td><td style="text-align:left"><code>{&quot;method&quot;:&quot;UNSUBSCRIBE&quot;,&quot;params&quot;:[...],&quot;id&quot;:2}</code></td></tr><tr><td style="text-align:left">List</td><td style="text-align:left"><code>{&quot;method&quot;:&quot;LIST_SUBSCRIPTIONS&quot;,&quot;id&quot;:3}</code></td></tr><tr><td style="text-align:left">Limits</td><td style="text-align:left">1,024 streams/connection, 5 control messages/s, 24 h connection lifetime</td></tr><tr><td style="text-align:left">Keepalive</td><td style="text-align:left">server ping every 3 min; pong within 10 min; client ping gets pong</td></tr><tr><td style="text-align:left">Payload cap</td><td style="text-align:left">1 MiB in/out; oversized closes <code>1009</code></td></tr><tr><td style="text-align:left">Combined streams</td><td style="text-align:left"><code>/&lt;path&gt;/stream?streams=a/b</code>; payloads wrapped as <code>{&quot;stream&quot;:&quot;...&quot;,&quot;data&quot;:{...}}</code></td></tr><tr><td style="text-align:left">Slow consumer</td><td style="text-align:left">queue overflow closes <code>1013</code>; client reconnects and re-snapshots</td></tr></tbody></table></div>
+<p>The existing market-data hub already implements the subscription protocol, combined streams, conflation, queue budgets and close codes; the options API adds the Binance stream names and payloads.</p>
+<h3 id="72-market-streams-marketstream">7.2 Market streams (<code>/market/stream</code>)</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Binance stream</th><th style="text-align:left">Update</th><th style="text-align:left">Our source</th><th style="text-align:left">Payload</th></tr></thead><tbody><tr><td style="text-align:left"><code>!index@arr</code></td><td style="text-align:left">1 s</td><td style="text-align:left">pricer/index</td><td style="text-align:left">array of index events</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@kline_&lt;interval&gt;</code></td><td style="text-align:left">1 s</td><td style="text-align:left">engine bars / TDengine</td><td style="text-align:left">kline event</td></tr><tr><td style="text-align:left"><code>!optionSymbol</code></td><td style="text-align:left">phase change</td><td style="text-align:left">discovery registration phase</td><td style="text-align:left">symbol phase event</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@optionTicker</code></td><td style="text-align:left">per trade/BBO</td><td style="text-align:left">engine rolling 24 h state</td><td style="text-align:left">ticker event</td></tr><tr><td style="text-align:left"><code>&lt;underlying&gt;@optionOpenInterest@&lt;expirationDate&gt;</code></td><td style="text-align:left">60 s</td><td style="text-align:left">BFF <code>/eapi/v1/openInterest</code> poll</td><td style="text-align:left">open interest (cached latest batch replays on subscribe)</td></tr><tr><td style="text-align:left"><code>&lt;underlying&gt;@optionMarkPrice</code></td><td style="text-align:left">1 s</td><td style="text-align:left">pricer mark view</td><td style="text-align:left">mark/IV/Greeks (one frame per contract; legacy fan-out)</td></tr><tr><td style="text-align:left"><code>&lt;underlying&gt;@optionMarkPrice@batch</code></td><td style="text-align:left">1 s</td><td style="text-align:left">pricer mark view</td><td style="text-align:left">additive batched frame carrying every contract mark; preferred by the terminal when advertised</td></tr></tbody></table></div>
+<p>Current <code>optionMarkPrice</code> payload:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;e&quot;:&quot;optionMarkPrice&quot;,&quot;E&quot;:1762867543321,&quot;s&quot;:&quot;qqq-261225-500-c&quot;,&quot;contract&quot;:1,
+ &quot;mp&quot;:&quot;10.00&quot;,&quot;mark&quot;:&quot;10.00&quot;,&quot;last&quot;:&quot;10.00&quot;,&quot;volume&quot;:&quot;5&quot;,&quot;i&quot;:&quot;500.00&quot;,&quot;u&quot;:&quot;QQQ&quot;,
+ &quot;iv&quot;:&quot;0.24&quot;,&quot;bidIv&quot;:&quot;0.23&quot;,&quot;askIv&quot;:&quot;0.26&quot;,
+ &quot;delta&quot;:&quot;0.50&quot;,&quot;gamma&quot;:&quot;0.01&quot;,&quot;vega&quot;:&quot;0.10&quot;,&quot;theta&quot;:&quot;-0.05&quot;,&quot;rho&quot;:&quot;0.02&quot;,
+ &quot;bo&quot;:&quot;9.90&quot;,&quot;ao&quot;:&quot;10.10&quot;,&quot;bq&quot;:&quot;10&quot;,&quot;aq&quot;:&quot;20&quot;,
+ &quot;im&quot;:&quot;4000.00&quot;,&quot;mm&quot;:&quot;3000.00&quot;,&quot;epoch&quot;:42,&quot;h&quot;:true}</code></pre></div>
+<p>The additive <code>optionMarkPrice@batch</code> frame moves the shared <code>E</code>/<code>i</code>/<code>u</code>/<code>epoch</code>/<code>h</code>/<code>reason</code> fields to the envelope and puts the per-contract fields in <code>marks: [...]</code>, reducing a 500-strike chain from ~500 frames/s to one frame per tick.</p>
+<blockquote><p><strong>Compatibility gap:</strong> Binance&#x27;s SDK uses short fields in this stream (<code>e:&quot;markPrice&quot;</code>, <code>b</code>/<code>a</code> for bid/ask IV, <code>d</code>/<code>t</code>/<code>g</code>/<code>v</code> for delta/theta/gamma/vega, and <code>hl</code>/<code>ll</code>/<code>vo</code>/<code>rf</code>/<code>P</code> for price limits, volatility and estimated settlement). The current wire emits the long field names above; an alias layer is not implemented yet. See the compatibility matrix below.</p></blockquote>
+<p><code>!optionSymbol</code> is emitted from the registration&#x27;s additive, time-derived <code>phase</code> (and again on every 30 s refresh). Payload:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;e&quot;:&quot;optionSymbol&quot;,&quot;E&quot;:1765296000000,&quot;s&quot;:&quot;qqq-261225-500-c&quot;,&quot;ps&quot;:&quot;TRADING&quot;,&quot;t&quot;:1765296000000}</code></pre></div>
+<p><code>optionOpenInterest</code> payload:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;e&quot;:&quot;openInterest&quot;,&quot;E&quot;:1765296000000,&quot;s&quot;:&quot;QQQ-261225-500-C&quot;,&quot;o&quot;:&quot;401&quot;,&quot;h&quot;:&quot;20050000.00&quot;}</code></pre></div>
+<h3 id="73-public-streams-publicstream">7.3 Public streams (<code>/public/stream</code>)</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Binance stream</th><th style="text-align:left">Update</th><th style="text-align:left">Our source</th><th style="text-align:left">Payload</th></tr></thead><tbody><tr><td style="text-align:left"><code>&lt;symbol&gt;@optionTrade</code></td><td style="text-align:left">real-time</td><td style="text-align:left">engine TRADE</td><td style="text-align:left">trade event</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@depth@&lt;speed&gt;</code></td><td style="text-align:left">100/500 ms</td><td style="text-align:left">engine depth</td><td style="text-align:left">diff depth</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@depth&lt;levels&gt;@&lt;speed&gt;</code></td><td style="text-align:left">100/500 ms</td><td style="text-align:left">engine depth</td><td style="text-align:left">partial depth</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@bookTicker</code></td><td style="text-align:left">real-time</td><td style="text-align:left">engine BBO</td><td style="text-align:left">best bid/ask</td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@optionTicker&lt;expirationDate&gt;</code></td><td style="text-align:left">1 s</td><td style="text-align:left">engine 24 h stats</td><td style="text-align:left">ticker</td></tr></tbody></table></div>
+<p><code>&lt;speed&gt;</code> is <code>100ms</code> or <code>500ms</code>; <code>&lt;levels&gt;</code> is <code>5</code>, <code>10</code> or <code>20</code>. The current Binance SDK renders the ticker stream as <code>&lt;symbol&gt;@optionTicker&lt;expirationDate&gt;</code> with no separator. Our gateway also accepts <code>&lt;symbol&gt;@optionTicker@&lt;expirationDate&gt;</code> and a missing expiration (all expiries), so clients can use either spelling.</p>
+<p><code>optionTrade</code>:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;e&quot;:&quot;trade&quot;,&quot;E&quot;:1762856064204,&quot;T&quot;:1762856064203,&quot;s&quot;:&quot;QQQ-261225-500-C&quot;,
+ &quot;t&quot;:4,&quot;p&quot;:&quot;10.00&quot;,&quot;q&quot;:&quot;1&quot;,&quot;S&quot;:&quot;BUY&quot;,&quot;m&quot;:false}</code></pre></div>
+<p><code>depthUpdate</code>:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;e&quot;:&quot;depthUpdate&quot;,&quot;E&quot;:1762866729459,&quot;T&quot;:1762866729358,&quot;s&quot;:&quot;QQQ-261225-500-C&quot;,
+ &quot;U&quot;:465,&quot;u&quot;:465,&quot;pu&quot;:464,&quot;b&quot;:[[&quot;10.00&quot;,&quot;10&quot;]],&quot;a&quot;:[[&quot;10.10&quot;,&quot;20&quot;]]}</code></pre></div>
+<p><code>bookTicker</code>:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;e&quot;:&quot;bookTicker&quot;,&quot;u&quot;:2472,&quot;s&quot;:&quot;QQQ-261225-500-C&quot;,&quot;b&quot;:&quot;9.95&quot;,&quot;B&quot;:&quot;10&quot;,
+ &quot;a&quot;:&quot;10.05&quot;,&quot;A&quot;:&quot;20&quot;,&quot;T&quot;:1763041762942,&quot;E&quot;:1763041762942}</code></pre></div>
+<p><code>kline</code>:</p>
+<div class="code-block"><span class="code-lang">json</span><pre><code class="language-json">{&quot;e&quot;:&quot;kline&quot;,&quot;E&quot;:1762866729459,&quot;s&quot;:&quot;QQQ-261225-500-C&quot;,
+ &quot;k&quot;:{&quot;t&quot;:1762866720000,&quot;T&quot;:1762866779999,&quot;s&quot;:&quot;QQQ-261225-500-C&quot;,&quot;i&quot;:&quot;1m&quot;,
+      &quot;f&quot;:0,&quot;L&quot;:0,&quot;o&quot;:&quot;10.00&quot;,&quot;c&quot;:&quot;10.10&quot;,&quot;h&quot;:&quot;10.20&quot;,&quot;l&quot;:&quot;9.80&quot;,&quot;v&quot;:&quot;5&quot;,&quot;n&quot;:12,
+      &quot;x&quot;:false,&quot;q&quot;:&quot;5000&quot;,&quot;V&quot;:&quot;2&quot;,&quot;Q&quot;:&quot;2020&quot;}}</code></pre></div>
+<p><code>optionTicker</code> fields match the REST ticker: <code>e,E,s,p,P,w,c,Q,o,h,l,v,q,O,C,F,L,n</code>.</p>
+<h3 id="74-compatibility-aliases">7.4 Compatibility aliases</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Legacy/old name</th><th style="text-align:left">Accepted alias</th></tr></thead><tbody><tr><td style="text-align:left"><code>&lt;underlying&gt;@markPrice</code></td><td style="text-align:left"><code>&lt;underlying&gt;@optionMarkPrice</code></td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@trade</code></td><td style="text-align:left"><code>&lt;symbol&gt;@optionTrade</code></td></tr><tr><td style="text-align:left"><code>&lt;symbol&gt;@ticker</code></td><td style="text-align:left"><code>&lt;symbol&gt;@optionTicker</code></td></tr><tr><td style="text-align:left"><code>&lt;underlying&gt;@openInterest@&lt;exp&gt;</code></td><td style="text-align:left"><code>&lt;underlying&gt;@optionOpenInterest@&lt;exp&gt;</code></td></tr><tr><td style="text-align:left"><code>!symbol</code></td><td style="text-align:left"><code>!optionSymbol</code></td></tr><tr><td style="text-align:left"><code>!index</code></td><td style="text-align:left"><code>!index@arr</code></td></tr></tbody></table></div>
+<p>The hub normalizes aliases before routing; the native <code>/ws</code> clients keep the existing names.</p>
+<hr>
+<hr>
+<h2 id="8-user-data-stream">8. User data stream</h2>
+<h3 id="81-events">8.1 Events</h3>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Event <code>e</code></th><th style="text-align:left">Payload</th><th style="text-align:left">Our source</th></tr></thead><tbody><tr><td style="text-align:left"><code>ORDER_TRADE_UPDATE</code></td><td style="text-align:left"><code>{E,T,o:{s,c,S,o,f,q,p,ap,x,X,i,l,z,L,N,n,T,t,b,a,m,R,ot,rp,V}}</code></td><td style="text-align:left">ledger order/fill projection</td></tr><tr><td style="text-align:left"><code>ACCOUNT_UPDATE</code></td><td style="text-align:left"><code>{E,T,eq,aeq,b,m,u,i,M}</code></td><td style="text-align:left">ledger account/margin</td></tr><tr><td style="text-align:left"><code>OVERVIEW_PATCH</code></td><td style="text-align:left"><code>{E,seq,account?,risk?,positions?,removedPositions?,orders?,removedOrders?,transfers?,settlements?}</code></td><td style="text-align:left">native diff after the connect <code>SNAPSHOT</code>; unknown to Binance clients and safely ignored</td></tr><tr><td style="text-align:left"><code>GREEK_UPDATE</code></td><td style="text-align:left"><code>{E,T,G:[{u,d,g,t,v}]}</code></td><td style="text-align:left">pricer Greeks</td></tr><tr><td style="text-align:left"><code>RISK_LEVEL_CHANGE</code></td><td style="text-align:left"><code>{E,s,mb,mm}</code></td><td style="text-align:left">risk worker (<code>REDUCE_ONLY</code>, etc.)</td></tr><tr><td style="text-align:left"><code>listenKeyExpired</code></td><td style="text-align:left"><code>{E,listen_key}</code></td><td style="text-align:left">BFF session</td></tr></tbody></table></div>
+<p><code>ORDER_TRADE_UPDATE.o</code> fields:</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Field</th><th style="text-align:left">Meaning</th></tr></thead><tbody><tr><td style="text-align:left"><code>s</code></td><td style="text-align:left">option symbol</td></tr><tr><td style="text-align:left"><code>c</code></td><td style="text-align:left">client order id</td></tr><tr><td style="text-align:left"><code>S</code></td><td style="text-align:left">order side (<code>BUY</code>/<code>SELL</code>)</td></tr><tr><td style="text-align:left"><code>o</code></td><td style="text-align:left">order type</td></tr><tr><td style="text-align:left"><code>f</code></td><td style="text-align:left">time in force</td></tr><tr><td style="text-align:left"><code>q</code></td><td style="text-align:left">original quantity</td></tr><tr><td style="text-align:left"><code>p</code></td><td style="text-align:left">original price</td></tr><tr><td style="text-align:left"><code>ap</code></td><td style="text-align:left">average price</td></tr><tr><td style="text-align:left"><code>x</code></td><td style="text-align:left">execution type (<code>NEW</code>, <code>TRADE</code>, <code>CANCELED</code>, <code>EXPIRED</code>, <code>REJECTED</code>, <code>AMENDMENT</code>)</td></tr><tr><td style="text-align:left"><code>X</code></td><td style="text-align:left">order status</td></tr><tr><td style="text-align:left"><code>i</code></td><td style="text-align:left">order id</td></tr><tr><td style="text-align:left"><code>l</code></td><td style="text-align:left">last filled quantity</td></tr><tr><td style="text-align:left"><code>z</code></td><td style="text-align:left">cumulative filled quantity</td></tr><tr><td style="text-align:left"><code>L</code></td><td style="text-align:left">last filled price</td></tr><tr><td style="text-align:left"><code>N</code></td><td style="text-align:left">commission asset</td></tr><tr><td style="text-align:left"><code>n</code></td><td style="text-align:left">commission (negative = charge)</td></tr><tr><td style="text-align:left"><code>T</code></td><td style="text-align:left">trade time</td></tr><tr><td style="text-align:left"><code>t</code></td><td style="text-align:left">trade id</td></tr><tr><td style="text-align:left"><code>b</code>/<code>a</code></td><td style="text-align:left">bid/ask quantity at fill</td></tr><tr><td style="text-align:left"><code>m</code></td><td style="text-align:left">maker side</td></tr><tr><td style="text-align:left"><code>R</code></td><td style="text-align:left">reduce only</td></tr><tr><td style="text-align:left"><code>ot</code></td><td style="text-align:left">original order type</td></tr><tr><td style="text-align:left"><code>rp</code></td><td style="text-align:left">realized profit</td></tr><tr><td style="text-align:left"><code>V</code></td><td style="text-align:left">STP mode</td></tr></tbody></table></div>
+<p><code>ACCOUNT_UPDATE</code> is the aggregate account snapshot (equity, adjusted equity, wallet balance, position value, unrealized PnL, initial margin, maintenance margin). The BFF no longer emits the duplicate <code>BALANCE_POSITION_UPDATE</code>; the native <code>OVERVIEW_PATCH</code> is the precise delta, and <code>ACCOUNT_UPDATE.P</code> carries only the contracts touched by the applied batch.</p>
+<h3 id="82-listen-key-lifecycle">8.2 Listen-key lifecycle</h3>
+<ol>
+<li><code>POST /eapi/v1/listenKey</code> (or the spot/perp/native routes, one shared store) creates a key for the authenticated user; one active key per user.</li>
+<li>Connect to <code>/private/stream?listenKey=...</code> (or <code>/ws/&lt;listenKey&gt;</code>, or the unified <code>/demo/api/private/stream</code> alias; pass <code>afterSeq=</code>/<code>cursor=</code> to replay a retained options cursor).</li>
+<li><code>PUT /eapi/v1/listenKey</code> every ≤60 min; the key expiry resets.</li>
+<li><code>DELETE</code> closes; local options and desk sockets carrying the key receive <code>listenKeyExpired</code> and a normal close, and the next handshake fails. An expired key also receives <code>listenKeyExpired</code> and closes.</li>
+<li>The BFF maps ledger events to Binance events once per key with <code>seq</code>/<code>fid</code> dedupe. Options reconnects replay a bounded per-user ring strictly after the cursor (512 frames, then <code>SNAPSHOT</code>; a cursor outside the ring gets <code>RESYNC</code> + <code>SNAPSHOT</code>); desk reconnects backfill raw events from <code>after_log_index</code>/<code>after_ordinal</code> with exact-once semantics. The REST reads remain the authoritative full resync path when a cursor is stale.</li>
+</ol>
+<h3 id="83-marginleverage-events">8.3 Margin/leverage events</h3>
+<p>The ledger emits a <code>RISK_LEVEL_CHANGE</code> when an account crosses close-only or liquidation thresholds, and a <code>GREEK_UPDATE</code> when the pricer publishes a new Greek view. <code>ACCOUNT_UPDATE</code> includes <code>i</code>/<code>M</code> (initial/maintenance margin). The BFF may add <code>leverage</code>/<code>marginMode</code> inside <code>ACCOUNT_UPDATE</code> as additive fields; clients must ignore unknown fields.</p>
+<hr>
+<hr>
+<h2 id="9-native-api-extensions">9. Native API extensions</h2>
+<p>These are not Binance endpoints. They expose the options product without pretending to be Binance:</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Endpoint</th><th style="text-align:left">Purpose</th></tr></thead><tbody><tr><td style="text-align:left"><code>GET /options/v1/chain?symbol=…&amp;limit=…&amp;offset=…&amp;expiry_ts=…&amp;right=…</code></td><td style="text-align:left">bounded chain snapshot: strikes, BBO, last, mark, IV, Greeks, OI, volume, per-row <code>status</code>/<code>tradingStatus</code>/expiry/cutoff/terms/precision, page <code>revision</code>/<code>updatedSince</code>, <code>ETag</code> and <code>If-None-Match</code> → <code>304</code></td></tr><tr><td style="text-align:left"><code>GET /options/v1/contract?symbol=…</code></td><td style="text-align:left">contract metadata with internal ids, tick/lot, fees and API symbol mapping</td></tr><tr><td style="text-align:left"><code>GET /options/v1/contracts?underlying=…</code></td><td style="text-align:left">retained contract metadata for historical order/exercise labels, including retired contracts no longer in the live target catalog; <code>symbol=</code>/<code>target=</code> scopes one contract</td></tr><tr><td style="text-align:left"><code>GET /options/v1/mark?symbol=…</code></td><td style="text-align:left">mark/IV/Greeks/limits plus additive <code>underlyingPrice</code>, <code>underlyingTsMs</code> and <code>healthy</code></td></tr><tr><td style="text-align:left"><code>GET /options/v1/state?symbol=…&amp;user_id=…</code></td><td style="text-align:left">one contract&#x27;s account/position context (compatibility and focused reads)</td></tr><tr><td style="text-align:left"><code>GET /options/v1/overview?user_id=…</code></td><td style="text-align:left"><strong>one ledger-wide snapshot</strong>: account, every position, orders, transfers, settlements and aggregate risk; the terminal uses this instead of a per-target state fan-out</td></tr><tr><td style="text-align:left"><code>GET /options/v1/account?user_id=…&amp;underlying=QQQ</code> / <code>GET /options/v1/positions?user_id=…&amp;underlying=QQQ</code></td><td style="text-align:left">underlying-wide account/aggregate margin and positions across contracts without selecting a target; <code>symbol=</code>/<code>target=</code> keeps the focused per-contract projection</td></tr><tr><td style="text-align:left"><code>GET /options/v1/margin/quote?symbol=…&amp;user_id=…&amp;side=…&amp;price=…&amp;volume=…&amp;leverage=…&amp;margin_mode=…</code></td><td style="text-align:left">premium/IM/MM, effective leverage, max contracts, required hold and risk epoch</td></tr><tr><td style="text-align:left"><code>GET /options/v1/orders?user_id=…&amp;open=…&amp;symbol=…&amp;underlying=…&amp;group=…&amp;side=…&amp;expiry_ts=…&amp;limit=…&amp;before=…</code></td><td style="text-align:left">scoped order history or open orders; filters intersect, <code>limit</code> 1–512, cursor (<code>before</code>/<code>cursor</code>) with <code>X-Options-Next-Before</code>/<code>X-Options-Has-More</code>; <code>underlying=</code> includes retained contracts after their live target retires</td></tr><tr><td style="text-align:left"><code>POST /options/v1/orders</code></td><td style="text-align:left">durable <code>PlaceOptionIntent</code>; <code>202</code> with the intent status URL</td></tr><tr><td style="text-align:left"><code>POST /options/v1/orders/batch</code></td><td style="text-align:left">batch durable <code>PlaceOptionIntent</code> (1–64 tickets, optionally across contracts); valid commands are grouped per options ledger into one <code>SubmitBatch</code>, malformed/rejected rows stay item-local, response is the shared per-item batch envelope (<code>schema_version:3</code>, <code>product:&quot;options&quot;</code>)</td></tr><tr><td style="text-align:left"><code>GET /options/v1/orders/{id}?symbol=…</code></td><td style="text-align:left">order/intent state, outbox state and engine sequence</td></tr><tr><td style="text-align:left"><code>DELETE /options/v1/orders/{id}?symbol=…</code></td><td style="text-align:left">replicated <code>CancelOptionIntent</code>; <code>202</code></td></tr><tr><td style="text-align:left"><code>POST /options/v1/orders/{id}/amend?symbol=…</code></td><td style="text-align:left">replicated <code>AmendOptionIntent</code>; <code>202</code></td></tr><tr><td style="text-align:left"><code>POST /options/v1/orders/cancel/batch</code></td><td style="text-align:left">explicit server-side batch cancel (<code>orders:[{order_id,symbol?/target?}]</code>, 1–128 unique ids, optional <code>wait_ms</code> ≤2 s); one <code>GetOrders</code> read and one <code>SubmitBatch</code> of <code>CancelOptionIntent</code> per ledger followed by one <code>WaitOrders</code> terminal wait per ledger, per-item <code>BatchOrderResult</code> results in request order, item-local unknown/foreign/mismatch errors, idempotent terminal rows, allowed in close-only</td></tr></tbody></table></div>
+<p>Every options target is addressed by its canonical Binance symbol (<code>QQQ-261225-600-C</code>). The lowercase engine/CR target id (<code>qqq-600c</code>) is internal: the BFF still accepts <code>target=</code> for operator scripts and target files, but the terminal and status URLs use <code>symbol=</code>, and the <code>target</code> field in a response carries the public symbol, never the internal id.</p>
+<p>The terminal&#x27;s options page mirrors Binance&#x27;s stream-first model: one <code>/options/v1/overview</code> snapshot on load, a refresh when the private user-data stream pushes an order/account change (250 ms debounce), and a 30 s reconciliation; the public <code>&lt;underlying&gt;@optionMarkPrice</code> stream patches chain rows/tickets every 500 ms; the chain structure is read once every 30 s. It does not poll <code>/options/v1/state</code>, <code>/options/v1/orders</code> or <code>/options/v1/chain</code> per second.</p>
+<p>All native reads are bounded and paginated; no endpoint clones the full chain or every position. The terminal uses the native chain/contract/mark/state/orders/margin-quote reads; exercise history and transactions come from <code>state.settlement</code> and <code>state.transfers</code> until the private user-data stream lands. Order reads are contract-scoped by <code>symbol</code>/<code>target</code> and family-scoped by <code>underlying</code>/<code>group</code>/<code>expiry_ts</code>, with <code>side</code> filtering and cursor pagination; <code>/options/v1/account</code> and <code>/options/v1/positions</code> accept <code>underlying=</code> alone so expiry-rotation snapshots do not require selecting a contract target.</p>
+<hr>
+<hr>
+<h2 id="11-compatibility-matrix-and-deviations">11. Compatibility matrix and deviations</h2>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">Area</th><th style="text-align:left">Binance</th><th style="text-align:left">Our V1</th></tr></thead><tbody><tr><td style="text-align:left">Contract type</td><td style="text-align:left"><code>CRYPTO_OPTIONS</code>/<code>CRYPTO</code></td><td style="text-align:left"><code>ETF_OPTIONS</code>/<code>ETF</code> for QQQ/USD; opaque strings</td></tr><tr><td style="text-align:left">Contract unit</td><td style="text-align:left"><code>unit</code> base units per contract</td><td style="text-align:left">QQQ/USD <code>unit=100</code>; API quantity is contracts; engine quantity is contracts × 100 shares</td></tr><tr><td style="text-align:left">Order types</td><td style="text-align:left"><code>LIMIT</code> (GTC/IOC/FOK/GTX)</td><td style="text-align:left"><code>LIMIT</code> + <code>MARKET</code> extension</td></tr><tr><td style="text-align:left"><code>postOnly</code></td><td style="text-align:left"><code>postOnly</code>/GTX</td><td style="text-align:left">mapped to GTX/post-only</td></tr><tr><td style="text-align:left">STP</td><td style="text-align:left"><code>selfTradePreventionMode</code></td><td style="text-align:left">mapped to engine STP; <code>NONE</code> default</td></tr><tr><td style="text-align:left">MMP</td><td style="text-align:left"><code>isMmp</code>, <code>/mmp*</code></td><td style="text-align:left">later; <code>-1020</code></td></tr><tr><td style="text-align:left">Block trades</td><td style="text-align:left"><code>/block/*</code></td><td style="text-align:left">later; <code>-1020</code></td></tr><tr><td style="text-align:left">TradFi contract</td><td style="text-align:left"><code>/stock/contract</code></td><td style="text-align:left">later; <code>-1020</code></td></tr><tr><td style="text-align:left">Margin ratios</td><td style="text-align:left">fixed <code>initialMargin</code>/<code>maintenanceMargin</code></td><td style="text-align:left">policy floors; dynamic stress quote is authoritative</td></tr><tr><td style="text-align:left">Leverage</td><td style="text-align:left">no order leverage</td><td style="text-align:left"><code>leverage</code>/<code>marginMode</code> extension; 5×/8× policy</td></tr><tr><td style="text-align:left">Order status</td><td style="text-align:left"><code>NEW</code>/<code>ACCEPTED</code>/<code>PARTIALLY_FILLED</code>/...; FAQ spells <code>CANCELLED</code></td><td style="text-align:left"><code>NEW</code>/<code>ACCEPTED</code> both open; standard <code>CANCELED</code>; clients accept both spellings</td></tr><tr><td style="text-align:left">Batch order</td><td style="text-align:left">max 10, concurrent, unordered response</td><td style="text-align:left">max 10, request order preserved</td></tr><tr><td style="text-align:left">Order ID</td><td style="text-align:left">int64</td><td style="text-align:left">ledger id mapped to int64; <code>engineSequence</code> extension</td></tr><tr><td style="text-align:left">Fees</td><td style="text-align:left"><code>fee</code> negative/positive; SDK order <code>fee</code> is int</td><td style="text-align:left">order <code>fee</code> int for compatibility; exact fees in <code>userTrades</code>/<code>commission</code>; negative charge</td></tr><tr><td style="text-align:left">History windows</td><td style="text-align:left">5 days orders, 3 months trades</td><td style="text-align:left">configurable retention; default matches or exceeds</td></tr><tr><td style="text-align:left">listenKey</td><td style="text-align:left">opaque, 60 min</td><td style="text-align:left">BFF session store, 60 min, same protocol</td></tr><tr><td style="text-align:left"><code>optionMarkPrice</code> fields</td><td style="text-align:left"><code>e:&quot;markPrice&quot;</code>, <code>b/a</code>, <code>d/t/g/v</code>, <code>hl/ll/vo/rf/P</code></td><td style="text-align:left">long fields <code>iv/bidIv/askIv</code>, <code>delta/theta/gamma/vega/rho</code>, <code>im/mm</code>; alias adapter pending</td></tr><tr><td style="text-align:left">User auth</td><td style="text-align:left">API key scopes/KYC</td><td style="text-align:left">API key + numeric user; KYC/withdrawals postponed</td></tr><tr><td style="text-align:left">Withdrawals</td><td style="text-align:left">wallet API</td><td style="text-align:left">not in options BFF; spot bridge/deposit only</td></tr><tr><td style="text-align:left">Sub-accounts</td><td style="text-align:left">supported</td><td style="text-align:left">later</td></tr><tr><td style="text-align:left">Portfolio margin</td><td style="text-align:left">supported</td><td style="text-align:left">later</td></tr></tbody></table></div>
+<p>Clients that require an exact Binance enum/field can use the compatibility subset; clients that need leverage/chain/health use the native extensions.</p>
+<hr>
+<hr>
+<h2 id="12-rate-limits-and-admission">12. Rate limits and admission</h2>
+<ul>
+<li><code>exchangeInfo.rateLimits</code> is authoritative for the Options profile (<code>REQUEST_WEIGHT</code> 2,400/minute). The BFF&#x27;s unified per-identity limiter shares the same counters across spot (<code>/api/v3/*</code>), perp (<code>/fapi/v1/*</code>), options (<code>/eapi/v1/*</code>) and public market-data REST: request weight (2,400/min) and order counts (300/10 seconds, 1,200/minute). Every response (success and error) carries <code>X-MBX-USED-WEIGHT-1M</code>, <code>X-MBX-ORDER-COUNT-10S</code> and <code>X-MBX-ORDER-COUNT-1M</code>. The first over-limit request returns <code>429</code> (<code>-1003</code> weight or <code>-1015</code> order count) with <code>Retry-After: 1</code> and <code>retryAfterMs: 1000</code>; repeated violations while still over limit escalate to <code>418</code> with the same envelope/headers. <code>GET /api/v3/rateLimit/order</code> and <code>/fapi/v1/rateLimit/order</code> expose the current 10-second/1-minute <code>ORDERS</code> counts and limits.</li>
+<li>Per-key/IP weights use the table in §5.5. <code>ticker</code> without <code>symbol</code> is 40; <code>depth</code> depends on <code>limit</code>; <code>openOrders</code> without <code>symbol</code> is 40. Order count covers order-mutating requests (<code>POST</code>/<code>DELETE /eapi/v1/order</code>, <code>/eapi/v1/batchOrders</code>, <code>/allOpenOrders</code>, <code>/allOpenOrdersByUnderlying</code>) and the equivalent spot/perp routes.</li>
+<li>Private weights: <code>marginAccount</code> 3, <code>bill</code> 1, <code>position</code> 5, <code>order</code> POST 0, <code>order</code> GET/DELETE 1, <code>openOrders</code> 1/40, <code>historyOrders</code> 3, <code>userTrades</code> 5, <code>batchOrders</code> 5, <code>allOpenOrders</code> 1, <code>allOpenOrdersByUnderlying</code> 5, <code>commission</code> 5, <code>exerciseRecord</code> 5, <code>listenKey</code> 1.</li>
+<li>Order rates are enforced per account/identity; excess returns <code>429</code>/<code>418</code> with <code>-1015</code> and the order-count headers (the limiter counts order-mutating requests rather than decrementing on fills).</li>
+<li>The BFF admission gate (existing <code>--max-inflight-writes</code>) returns <code>429</code>/<code>-1003</code> before the ledger.</li>
+<li>Public market-data reads are bounded by the existing history query semaphores and response caps.</li>
+</ul>
+<hr>
+      </article>
+    </main>
+  </div>
+
+  <footer class="footer">
+    <div class="container">
+      <span>Generated from source by <code>scripts/generate-rust-docs.py</code>.</span>
+      <span><a href="index.html">API docs</a> · <a href="../rust/index.html">Rust docs</a> · <a href="https://github.com/raymondshe/matchengine-raft" target="_blank" rel="noopener">GitHub</a></span>
+    </div>
+  </footer>
+</body>
+</html>

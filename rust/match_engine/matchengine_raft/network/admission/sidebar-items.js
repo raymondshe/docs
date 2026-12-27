@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["DEFAULT_MAX_INFLIGHT_EVENT_WAITS","DEFAULT_MAX_INFLIGHT_WRITES","DEFAULT_MAX_INFLIGHT_WRITE_ORDERS"],"struct":["AdmissionControl","AdmissionGuard","AdmissionStatus"]};

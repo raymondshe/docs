@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["DEFAULT_MAX_INFLIGHT_REQUESTS"],"fn":["drain_middleware","exempt_path","load_shed_middleware"],"struct":["LoadShed","LoadShedGuard","LoadShedStats"]};

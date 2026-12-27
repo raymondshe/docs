@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["CRD_GROUP","CRD_VERSION","DEFAULT_IMAGE"],"mod":["api","audit","backup","billboard","bundle","crd","delivery_chain","delivery_plan","dryrun","error","feed","gui","images","metrics","model","observe","operator","options_chain","options_plan","provision","reconcile","render","request_id","store","validate"]};

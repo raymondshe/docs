@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["GAP_REASON_FEED","GAP_REASON_IMPORT","GAP_REASON_LOCAL"],"fn":["append_gap","append_revision","is_degenerate_gap","load_gaps","load_gaps_overlapping","prune_gaps_before","prune_state_keep_latest","read_state","write_state"],"struct":["BarGap","BarState"]};

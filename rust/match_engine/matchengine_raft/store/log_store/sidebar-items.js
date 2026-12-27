@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["DEFAULT_SEGMENT_SIZE"],"enum":["WalRecord"],"fn":["read_wal_bytes","read_wal_file"],"struct":["LogStore"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["DELIVERY_CATALOG_TIMEOUT"],"fn":["compact_symbol","contract_json","invalid_symbol","resolve_delivery_backend","resolve_query_backend"],"struct":["DeliveryQuery","account","contracts","mark","orders","positions","settlements"]};

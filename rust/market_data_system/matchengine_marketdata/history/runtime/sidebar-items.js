@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["HistoryControl"],"fn":["start"],"struct":["HistoryRuntime","HistoryStatus","HistorySymbolStatus"]};

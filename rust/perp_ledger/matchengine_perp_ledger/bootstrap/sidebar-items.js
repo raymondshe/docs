@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["apply","load"],"struct":["BootstrapInstrument"]};

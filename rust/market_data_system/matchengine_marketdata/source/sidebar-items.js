@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["SourceErrorKind"],"fn":["channel_source","jsonl_source"],"struct":["SnapshotRequester","SourceError"],"trait":["FrameSource"],"type":["BoxedSource","Item"]};

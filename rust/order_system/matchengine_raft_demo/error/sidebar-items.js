@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["RETRY_AFTER_MS","RETRY_AFTER_SECS"],"fn":["api_error_envelope_kind","apply_retry_headers","binance_code_for_api","binance_kind_for_code","retry_after_ms_for","retryable_status","simple_error_response"],"struct":["ErrorEnvelope"]};

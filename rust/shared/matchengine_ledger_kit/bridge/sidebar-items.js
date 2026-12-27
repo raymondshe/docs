@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["AdvanceOutcome","BackingOutcome","CollateralOutcome","SpotMoveOutcome"],"fn":["now_ms"],"struct":["BridgeBeginOutcome","BridgeReconcile","BridgeSpotAccount","BridgeStatsView","BridgeWorker","BridgeWorkerStats"],"trait":["BridgeAmount","BridgeProductClient","SpotBridgeClient"]};

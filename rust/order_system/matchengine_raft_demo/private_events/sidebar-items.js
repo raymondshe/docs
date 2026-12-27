@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["EVENTS_LIMIT","EVENT_QUEUE","MAX_EVENTS_LIMIT"],"struct":["PrivateEventsQuery","private_events"]};

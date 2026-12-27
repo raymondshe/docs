@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["MatchEventKind"],"struct":["EventId","FileLogSink","MatchEvent","MemorySink","NoopSink"],"trait":["MatchResultSink"]};

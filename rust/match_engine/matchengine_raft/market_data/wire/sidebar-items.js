@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["HEADER_LEN","MAGIC","VERSION"],"enum":["MessageType","WireError"],"fn":["decode","encode"]};

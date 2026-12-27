@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["DEFAULT_MAX_INFLIGHT_READS","DEFAULT_MAX_INFLIGHT_READ_UNITS","DEFAULT_READ_UNITS_PER_SEC","READ_UNIT_ROWS"],"enum":["ReadBudgetRejectionKind"],"fn":["page_cost","read_key_cost","user_state_cost"],"struct":["ReadBudget","ReadBudgetConfig","ReadBudgetRejection","ReadBudgetSnapshot","ReadPermit"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["DEFAULT_ENTRIES_PER_WRITE","MAX_BATCH_COMMANDS","MAX_BATCH_WEIGHT"],"fn":["command_weight"],"static":["SUBMIT_BATCHES","SUBMIT_COMMANDS","SUBMIT_MAX_ENTRIES","SUBMIT_MAX_WRITE_COMMANDS","SUBMIT_WRITES"],"struct":["SubmitBatcher"],"trait":["SubmitCommand","SubmitResponse"]};

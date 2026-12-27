@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["WIRE_VERSION"],"fn":["decode_command","decode_response","decode_value","encode_command","encode_command_pooled","encode_response","encode_response_pooled","encode_value","encode_value_pooled"],"struct":["BufferPool","Bytes"],"type":["WireError"]};

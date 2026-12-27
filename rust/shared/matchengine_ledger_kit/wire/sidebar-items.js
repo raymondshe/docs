@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["DEFAULT_POOLED_BUFFERS","DEFAULT_POOLED_CAPACITY"],"enum":["WireError"],"struct":["BufferPool","Bytes","WireCodec"]};

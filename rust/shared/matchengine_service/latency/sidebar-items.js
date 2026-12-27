@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["BUCKET_COUNT"],"enum":["Hop"],"fn":["bucket_index","bucket_upper_ns"],"struct":["HopSnapshot","HopSummary","LatencyMetrics","LatencySnapshot","LatencySummary"]};

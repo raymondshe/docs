@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["RETRY_DELAYS","WAIT_DELAYS"],"fn":["coalesce_user_state","new_user_state_flights","retry_delay","wait_delay","wait_millis","wait_single_flight","wait_user_state_flight"],"static":["NEXT_SINGLE_FLIGHT","NEXT_USER_STATE_FLIGHT"],"struct":["SingleFlight","SingleFlightEntry","SingleFlightGuard","UserStateFlight"],"type":["UserStateFlights"]};

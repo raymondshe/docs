@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["ENCODED_LEN","MAGIC","MAX_DEPTH_LEVELS","STREAM_OFFSET","VERSION"],"struct":["SnapshotRequest"]};

@@ -1,0 +1,9 @@
+(function() {
+    const implementors = Object.fromEntries([["matchengine_raft",[["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.100.1/core/cmp/trait.Ord.html\" title=\"trait core::cmp::Ord\">Ord</a> for <a class=\"struct\" href=\"matchengine_raft/order_book/struct.AskKey.html\" title=\"struct matchengine_raft::order_book::AskKey\">AskKey</a>",0],["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.100.1/core/cmp/trait.Ord.html\" title=\"trait core::cmp::Ord\">Ord</a> for <a class=\"struct\" href=\"matchengine_raft/order_book/struct.BidKey.html\" title=\"struct matchengine_raft::order_book::BidKey\">BidKey</a>",0],["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.100.1/core/cmp/trait.Ord.html\" title=\"trait core::cmp::Ord\">Ord</a> for <a class=\"struct\" href=\"matchengine_raft/match_result/struct.EventId.html\" title=\"struct matchengine_raft::match_result::EventId\">EventId</a>",0],["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.100.1/core/cmp/trait.Ord.html\" title=\"trait core::cmp::Ord\">Ord</a> for <a class=\"struct\" href=\"matchengine_raft/order_book/fixed/struct.Fixed.html\" title=\"struct matchengine_raft::order_book::fixed::Fixed\">Fixed</a>",0],["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.100.1/core/cmp/trait.Ord.html\" title=\"trait core::cmp::Ord\">Ord</a> for <a class=\"struct\" href=\"matchengine_raft/struct.MatchEngineTypeConfig.html\" title=\"struct matchengine_raft::MatchEngineTypeConfig\">MatchEngineTypeConfig</a>",0]]]]);
+    if (window.register_implementors) {
+        window.register_implementors(implementors);
+    } else {
+        window.pending_implementors = implementors;
+    }
+})()
+//{"start":59,"fragment_lengths":[1466]}
