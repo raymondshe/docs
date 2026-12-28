@@ -2996,575 +2996,737 @@
 <a href=#2996 id=2996 data-nosnippet>2996</a>    finish_rate(usage, response)
 <a href=#2997 id=2997 data-nosnippet>2997</a>}
 <a href=#2998 id=2998 data-nosnippet>2998</a>
-<a href=#2999 id=2999 data-nosnippet>2999</a><span class="doccomment">/// A legacy numeric cursor excludes the whole trade. At a boundary inside
-<a href=#3000 id=3000 data-nosnippet>3000</a>/// a trade, carry the last order sequence too, matching the descending sort.
-<a href=#3001 id=3001 data-nosnippet>3001</a></span><span class="kw">fn </span>trade_cursor(value: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Result</span>&lt;(u64, u64), ExchangeError&gt; {
-<a href=#3002 id=3002 data-nosnippet>3002</a>    <span class="kw">let </span>(trade, order) = value.split_once(<span class="string">':'</span>).unwrap_or((value, <span class="string">"0"</span>));
-<a href=#3003 id=3003 data-nosnippet>3003</a>    <span class="kw">let </span>parse = |part: <span class="kw-2">&amp;</span>str| {
-<a href=#3004 id=3004 data-nosnippet>3004</a>        part.parse::&lt;u64&gt;()
-<a href=#3005 id=3005 data-nosnippet>3005</a>            .map_err(|<span class="kw">_</span>| ExchangeError::new(<span class="number">400</span>, -<span class="number">1130</span>, <span class="string">"Invalid trade cursor."</span>))
-<a href=#3006 id=3006 data-nosnippet>3006</a>    };
-<a href=#3007 id=3007 data-nosnippet>3007</a>    <span class="prelude-val">Ok</span>((parse(trade)<span class="question-mark">?</span>, parse(order)<span class="question-mark">?</span>))
-<a href=#3008 id=3008 data-nosnippet>3008</a>}
-<a href=#3009 id=3009 data-nosnippet>3009</a>
-<a href=#3010 id=3010 data-nosnippet>3010</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">async fn </span>trades_history_inner(
-<a href=#3011 id=3011 data-nosnippet>3011</a>    app: <span class="kw-2">&amp;</span>DemoApp,
-<a href=#3012 id=3012 data-nosnippet>3012</a>    params: TradeHistoryParams,
-<a href=#3013 id=3013 data-nosnippet>3013</a>    perp: bool,
-<a href=#3014 id=3014 data-nosnippet>3014</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(Vec&lt;serde_json::Value&gt;, <span class="prelude-ty">Option</span>&lt;String&gt;), ExchangeError&gt; {
-<a href=#3015 id=3015 data-nosnippet>3015</a>    <span class="kw">let </span>backend = resolve_exchange_backend(app, <span class="kw-2">&amp;</span>params.symbol, perp)<span class="question-mark">?</span>;
-<a href=#3016 id=3016 data-nosnippet>3016</a>    <span class="kw">let </span>user = params.user_id.unwrap_or(<span class="number">0</span>);
-<a href=#3017 id=3017 data-nosnippet>3017</a>    <span class="kw">let </span>limit = history_limit(params.limit, <span class="number">500</span>)<span class="question-mark">?</span>;
-<a href=#3018 id=3018 data-nosnippet>3018</a>    <span class="kw">let </span>rows = collect_trade_rows(<span class="kw-2">&amp;</span>backend, perp, user, params.order_id).<span class="kw">await</span><span class="question-mark">?</span>;
-<a href=#3019 id=3019 data-nosnippet>3019</a>    <span class="kw">let </span>cursor = params.cursor.or(params.before);
-<a href=#3020 id=3020 data-nosnippet>3020</a>    <span class="kw">let </span>cursor = cursor.as_deref().map(trade_cursor).transpose()<span class="question-mark">?</span>;
-<a href=#3021 id=3021 data-nosnippet>3021</a>    <span class="kw">let </span><span class="kw-2">mut </span>filtered: Vec&lt;TradeHistoryRow&gt; = rows
-<a href=#3022 id=3022 data-nosnippet>3022</a>        .into_iter()
-<a href=#3023 id=3023 data-nosnippet>3023</a>        .filter(|row| {
-<a href=#3024 id=3024 data-nosnippet>3024</a>            params
-<a href=#3025 id=3025 data-nosnippet>3025</a>                .order_id
-<a href=#3026 id=3026 data-nosnippet>3026</a>                .is_none_or(|order_id| row.order_sequence == order_id)
-<a href=#3027 id=3027 data-nosnippet>3027</a>                &amp;&amp; params.from_id.is_none_or(|from_id| row.trade_id &gt;= from_id)
-<a href=#3028 id=3028 data-nosnippet>3028</a>                &amp;&amp; cursor.is_none_or(|cursor| (row.trade_id, row.order_sequence) &lt; cursor)
-<a href=#3029 id=3029 data-nosnippet>3029</a>                &amp;&amp; params.start_time.is_none_or(|start| row.time &gt;= start)
-<a href=#3030 id=3030 data-nosnippet>3030</a>                &amp;&amp; params.end_time.is_none_or(|end| row.time &lt;= end)
-<a href=#3031 id=3031 data-nosnippet>3031</a>        })
-<a href=#3032 id=3032 data-nosnippet>3032</a>        .collect();
-<a href=#3033 id=3033 data-nosnippet>3033</a>    filtered.sort_by_key(|row| std::cmp::Reverse((row.trade_id, row.order_sequence)));
-<a href=#3034 id=3034 data-nosnippet>3034</a>    <span class="kw">let </span>next_cursor = filtered.get(limit).map(|next| {
-<a href=#3035 id=3035 data-nosnippet>3035</a>        <span class="kw">let </span>last = <span class="kw-2">&amp;</span>filtered[limit - <span class="number">1</span>];
-<a href=#3036 id=3036 data-nosnippet>3036</a>        <span class="kw">if </span>next.trade_id == last.trade_id {
-<a href=#3037 id=3037 data-nosnippet>3037</a>            <span class="macro">format!</span>(<span class="string">"{}:{}"</span>, last.trade_id, last.order_sequence)
-<a href=#3038 id=3038 data-nosnippet>3038</a>        } <span class="kw">else </span>{
-<a href=#3039 id=3039 data-nosnippet>3039</a>            last.trade_id.to_string()
-<a href=#3040 id=3040 data-nosnippet>3040</a>        }
-<a href=#3041 id=3041 data-nosnippet>3041</a>    });
-<a href=#3042 id=3042 data-nosnippet>3042</a>    filtered.truncate(limit);
-<a href=#3043 id=3043 data-nosnippet>3043</a>    <span class="kw">let </span>output = filtered
-<a href=#3044 id=3044 data-nosnippet>3044</a>        .into_iter()
-<a href=#3045 id=3045 data-nosnippet>3045</a>        .map(|row| {
-<a href=#3046 id=3046 data-nosnippet>3046</a>            <span class="kw">if </span>perp {
-<a href=#3047 id=3047 data-nosnippet>3047</a>                <span class="macro">serde_json::json!</span>({
-<a href=#3048 id=3048 data-nosnippet>3048</a>                    <span class="string">"symbol"</span>: row.symbol,
-<a href=#3049 id=3049 data-nosnippet>3049</a>                    <span class="string">"id"</span>: row.trade_id,
-<a href=#3050 id=3050 data-nosnippet>3050</a>                    <span class="string">"tradeId"</span>: row.trade_id,
-<a href=#3051 id=3051 data-nosnippet>3051</a>                    <span class="string">"orderId"</span>: row.order_sequence,
-<a href=#3052 id=3052 data-nosnippet>3052</a>                    <span class="string">"intentId"</span>: row.intent_id.to_string(),
-<a href=#3053 id=3053 data-nosnippet>3053</a>                    <span class="string">"clientOrderId"</span>: row.client_order_id.unwrap_or_default(),
-<a href=#3054 id=3054 data-nosnippet>3054</a>                    <span class="string">"side"</span>: side_upper(row.side),
-<a href=#3055 id=3055 data-nosnippet>3055</a>                    <span class="string">"buyer"</span>: row.side == OrderSide::Buy,
-<a href=#3056 id=3056 data-nosnippet>3056</a>                    <span class="string">"maker"</span>: row.is_maker,
-<a href=#3057 id=3057 data-nosnippet>3057</a>                    <span class="string">"price"</span>: row.price,
-<a href=#3058 id=3058 data-nosnippet>3058</a>                    <span class="string">"qty"</span>: row.qty,
-<a href=#3059 id=3059 data-nosnippet>3059</a>                    <span class="string">"quoteQty"</span>: row.quote_qty,
-<a href=#3060 id=3060 data-nosnippet>3060</a>                    <span class="string">"realizedPnl"</span>: row.realized_pnl,
-<a href=#3061 id=3061 data-nosnippet>3061</a>                    <span class="string">"commission"</span>: row.fee,
-<a href=#3062 id=3062 data-nosnippet>3062</a>                    <span class="string">"commissionAsset"</span>: row.fee_asset,
-<a href=#3063 id=3063 data-nosnippet>3063</a>                    <span class="string">"time"</span>: row.time,
-<a href=#3064 id=3064 data-nosnippet>3064</a>                    <span class="string">"positionSide"</span>: <span class="string">"BOTH"</span>,
-<a href=#3065 id=3065 data-nosnippet>3065</a>                    <span class="string">"marginAsset"</span>: row.quote_asset,
-<a href=#3066 id=3066 data-nosnippet>3066</a>                })
-<a href=#3067 id=3067 data-nosnippet>3067</a>            } <span class="kw">else </span>{
-<a href=#3068 id=3068 data-nosnippet>3068</a>                <span class="macro">serde_json::json!</span>({
-<a href=#3069 id=3069 data-nosnippet>3069</a>                    <span class="string">"symbol"</span>: row.symbol,
-<a href=#3070 id=3070 data-nosnippet>3070</a>                    <span class="string">"id"</span>: row.trade_id,
-<a href=#3071 id=3071 data-nosnippet>3071</a>                    <span class="string">"tradeId"</span>: row.trade_id,
-<a href=#3072 id=3072 data-nosnippet>3072</a>                    <span class="string">"orderId"</span>: row.order_sequence,
-<a href=#3073 id=3073 data-nosnippet>3073</a>                    <span class="string">"orderListId"</span>: ORDER_LIST_ID,
-<a href=#3074 id=3074 data-nosnippet>3074</a>                    <span class="string">"intentId"</span>: row.intent_id.to_string(),
-<a href=#3075 id=3075 data-nosnippet>3075</a>                    <span class="string">"clientOrderId"</span>: row.client_order_id.unwrap_or_default(),
-<a href=#3076 id=3076 data-nosnippet>3076</a>                    <span class="string">"price"</span>: row.price,
-<a href=#3077 id=3077 data-nosnippet>3077</a>                    <span class="string">"qty"</span>: row.qty,
-<a href=#3078 id=3078 data-nosnippet>3078</a>                    <span class="string">"quoteQty"</span>: row.quote_qty,
-<a href=#3079 id=3079 data-nosnippet>3079</a>                    <span class="string">"commission"</span>: row.fee,
-<a href=#3080 id=3080 data-nosnippet>3080</a>                    <span class="string">"commissionAsset"</span>: row.fee_asset,
-<a href=#3081 id=3081 data-nosnippet>3081</a>                    <span class="string">"time"</span>: row.time,
-<a href=#3082 id=3082 data-nosnippet>3082</a>                    <span class="string">"isBuyer"</span>: row.side == OrderSide::Buy,
-<a href=#3083 id=3083 data-nosnippet>3083</a>                    <span class="string">"isMaker"</span>: row.is_maker,
-<a href=#3084 id=3084 data-nosnippet>3084</a>                    <span class="string">"isBestMatch"</span>: <span class="bool-val">true</span>,
-<a href=#3085 id=3085 data-nosnippet>3085</a>                })
-<a href=#3086 id=3086 data-nosnippet>3086</a>            }
-<a href=#3087 id=3087 data-nosnippet>3087</a>        })
-<a href=#3088 id=3088 data-nosnippet>3088</a>        .collect();
-<a href=#3089 id=3089 data-nosnippet>3089</a>    <span class="prelude-val">Ok</span>((output, next_cursor))
-<a href=#3090 id=3090 data-nosnippet>3090</a>}
-<a href=#3091 id=3091 data-nosnippet>3091</a>
-<a href=#3092 id=3092 data-nosnippet>3092</a><span class="attr">#[get(<span class="string">"/fapi/v1/income"</span>)]
-<a href=#3093 id=3093 data-nosnippet>3093</a></span><span class="kw">pub async fn </span>perp_income(
-<a href=#3094 id=3094 data-nosnippet>3094</a>    app: web::Data&lt;DemoApp&gt;,
-<a href=#3095 id=3095 data-nosnippet>3095</a>    request: actix_web::HttpRequest,
-<a href=#3096 id=3096 data-nosnippet>3096</a>    query: web::Query&lt;IncomeParams&gt;,
-<a href=#3097 id=3097 data-nosnippet>3097</a>) -&gt; HttpResponse {
-<a href=#3098 id=3098 data-nosnippet>3098</a>    <span class="kw">let </span>params = query.into_inner();
-<a href=#3099 id=3099 data-nosnippet>3099</a>    <span class="kw">let </span>usage = <span class="kw">match </span>rate_charge(<span class="kw-2">&amp;</span>app, <span class="kw-2">&amp;</span>request, params.user_id, <span class="number">5</span>, <span class="number">0</span>).<span class="kw">await </span>{
-<a href=#3100 id=3100 data-nosnippet>3100</a>        <span class="prelude-val">Ok</span>(usage) =&gt; usage,
-<a href=#3101 id=3101 data-nosnippet>3101</a>        <span class="prelude-val">Err</span>(response) =&gt; <span class="kw">return </span>response,
-<a href=#3102 id=3102 data-nosnippet>3102</a>    };
-<a href=#3103 id=3103 data-nosnippet>3103</a>    <span class="kw">let </span>response = <span class="kw">match </span>income_inner(<span class="kw-2">&amp;</span>app, params).<span class="kw">await </span>{
-<a href=#3104 id=3104 data-nosnippet>3104</a>        <span class="prelude-val">Ok</span>((rows, next_cursor)) =&gt; {
-<a href=#3105 id=3105 data-nosnippet>3105</a>            <span class="kw">let </span><span class="kw-2">mut </span>response = HttpResponse::Ok();
-<a href=#3106 id=3106 data-nosnippet>3106</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>(next) = next_cursor {
-<a href=#3107 id=3107 data-nosnippet>3107</a>                response.insert_header((<span class="string">"X-Next-Cursor"</span>, next));
-<a href=#3108 id=3108 data-nosnippet>3108</a>                response.insert_header((<span class="string">"X-Has-More"</span>, <span class="string">"true"</span>));
-<a href=#3109 id=3109 data-nosnippet>3109</a>            } <span class="kw">else </span>{
-<a href=#3110 id=3110 data-nosnippet>3110</a>                response.insert_header((<span class="string">"X-Has-More"</span>, <span class="string">"false"</span>));
-<a href=#3111 id=3111 data-nosnippet>3111</a>            }
-<a href=#3112 id=3112 data-nosnippet>3112</a>            response.json(rows)
-<a href=#3113 id=3113 data-nosnippet>3113</a>        }
-<a href=#3114 id=3114 data-nosnippet>3114</a>        <span class="prelude-val">Err</span>(error) =&gt; error.response(),
-<a href=#3115 id=3115 data-nosnippet>3115</a>    };
-<a href=#3116 id=3116 data-nosnippet>3116</a>    finish_rate(usage, response)
-<a href=#3117 id=3117 data-nosnippet>3117</a>}
-<a href=#3118 id=3118 data-nosnippet>3118</a>
-<a href=#3119 id=3119 data-nosnippet>3119</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">async fn </span>income_inner(
-<a href=#3120 id=3120 data-nosnippet>3120</a>    app: <span class="kw-2">&amp;</span>DemoApp,
-<a href=#3121 id=3121 data-nosnippet>3121</a>    params: IncomeParams,
-<a href=#3122 id=3122 data-nosnippet>3122</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(Vec&lt;serde_json::Value&gt;, <span class="prelude-ty">Option</span>&lt;String&gt;), ExchangeError&gt; {
-<a href=#3123 id=3123 data-nosnippet>3123</a>    <span class="kw">let </span>backends: Vec&lt;std::sync::Arc&lt;<span class="kw">crate</span>::state::EngineBackend&gt;&gt; = <span class="kw">match </span>params.symbol.as_deref()
-<a href=#3124 id=3124 data-nosnippet>3124</a>    {
-<a href=#3125 id=3125 data-nosnippet>3125</a>        <span class="prelude-val">Some</span>(symbol) =&gt; <span class="macro">vec!</span>[perp_backend_by_symbol(app, symbol)<span class="question-mark">?</span>],
-<a href=#3126 id=3126 data-nosnippet>3126</a>        <span class="prelude-val">None </span>=&gt; app
-<a href=#3127 id=3127 data-nosnippet>3127</a>            .targets()
-<a href=#3128 id=3128 data-nosnippet>3128</a>            .into_iter()
-<a href=#3129 id=3129 data-nosnippet>3129</a>            .filter(|backend| backend.product == <span class="kw">crate</span>::freeze::Product::Perpetual)
-<a href=#3130 id=3130 data-nosnippet>3130</a>            .collect(),
-<a href=#3131 id=3131 data-nosnippet>3131</a>    };
-<a href=#3132 id=3132 data-nosnippet>3132</a>    <span class="kw">let </span>user = params.user_id.unwrap_or(<span class="number">0</span>);
-<a href=#3133 id=3133 data-nosnippet>3133</a>    <span class="kw">let </span>limit = history_limit(params.limit, <span class="number">100</span>)<span class="question-mark">?</span>;
-<a href=#3134 id=3134 data-nosnippet>3134</a>    <span class="kw">let </span><span class="kw-2">mut </span>rows: Vec&lt;(serde_json::Value, String)&gt; = Vec::new();
-<a href=#3135 id=3135 data-nosnippet>3135</a>    <span class="kw">let </span><span class="kw-2">mut </span>seen_transfers = std::collections::HashSet::new();
-<a href=#3136 id=3136 data-nosnippet>3136</a>    <span class="kw">for </span>backend <span class="kw">in </span>backends {
-<a href=#3137 id=3137 data-nosnippet>3137</a>        <span class="kw">let </span>filled = collect_trade_rows(<span class="kw-2">&amp;</span>backend, <span class="bool-val">true</span>, user, <span class="prelude-val">None</span>).<span class="kw">await</span><span class="question-mark">?</span>;
-<a href=#3138 id=3138 data-nosnippet>3138</a>        <span class="kw">for </span>row <span class="kw">in </span>filled {
-<a href=#3139 id=3139 data-nosnippet>3139</a>            <span class="kw">if </span>row.realized_pnl != Fixed::ZERO {
-<a href=#3140 id=3140 data-nosnippet>3140</a>                <span class="kw">let </span>value = <span class="macro">serde_json::json!</span>({
-<a href=#3141 id=3141 data-nosnippet>3141</a>                    <span class="string">"symbol"</span>: row.symbol,
-<a href=#3142 id=3142 data-nosnippet>3142</a>                    <span class="string">"incomeType"</span>: <span class="string">"REALIZED_PNL"</span>,
-<a href=#3143 id=3143 data-nosnippet>3143</a>                    <span class="string">"income"</span>: row.realized_pnl,
-<a href=#3144 id=3144 data-nosnippet>3144</a>                    <span class="string">"asset"</span>: row.quote_asset,
-<a href=#3145 id=3145 data-nosnippet>3145</a>                    <span class="string">"time"</span>: row.time,
-<a href=#3146 id=3146 data-nosnippet>3146</a>                    <span class="string">"tradeId"</span>: row.trade_id,
-<a href=#3147 id=3147 data-nosnippet>3147</a>                    <span class="string">"orderId"</span>: row.order_sequence,
-<a href=#3148 id=3148 data-nosnippet>3148</a>                    <span class="string">"intentId"</span>: row.intent_id.to_string(),
-<a href=#3149 id=3149 data-nosnippet>3149</a>                    <span class="string">"info"</span>: <span class="string">"fill"</span>,
-<a href=#3150 id=3150 data-nosnippet>3150</a>                });
-<a href=#3151 id=3151 data-nosnippet>3151</a>                rows.push((value, <span class="macro">format!</span>(<span class="string">"{}:{:020}"</span>, row.time, row.trade_id)));
-<a href=#3152 id=3152 data-nosnippet>3152</a>            }
-<a href=#3153 id=3153 data-nosnippet>3153</a>            <span class="kw">if </span>row.fee != Fixed::ZERO {
-<a href=#3154 id=3154 data-nosnippet>3154</a>                <span class="kw">let </span>value = <span class="macro">serde_json::json!</span>({
-<a href=#3155 id=3155 data-nosnippet>3155</a>                    <span class="string">"symbol"</span>: row.symbol,
-<a href=#3156 id=3156 data-nosnippet>3156</a>                    <span class="string">"incomeType"</span>: <span class="string">"COMMISSION"</span>,
-<a href=#3157 id=3157 data-nosnippet>3157</a>                    <span class="string">"income"</span>: -row.fee,
-<a href=#3158 id=3158 data-nosnippet>3158</a>                    <span class="string">"asset"</span>: row.fee_asset,
-<a href=#3159 id=3159 data-nosnippet>3159</a>                    <span class="string">"time"</span>: row.time,
-<a href=#3160 id=3160 data-nosnippet>3160</a>                    <span class="string">"tradeId"</span>: row.trade_id,
-<a href=#3161 id=3161 data-nosnippet>3161</a>                    <span class="string">"orderId"</span>: row.order_sequence,
-<a href=#3162 id=3162 data-nosnippet>3162</a>                    <span class="string">"intentId"</span>: row.intent_id.to_string(),
-<a href=#3163 id=3163 data-nosnippet>3163</a>                    <span class="string">"info"</span>: <span class="string">"fill"</span>,
-<a href=#3164 id=3164 data-nosnippet>3164</a>                });
-<a href=#3165 id=3165 data-nosnippet>3165</a>                rows.push((value, <span class="macro">format!</span>(<span class="string">"{}:{:020}"</span>, row.time, row.trade_id)));
-<a href=#3166 id=3166 data-nosnippet>3166</a>            }
-<a href=#3167 id=3167 data-nosnippet>3167</a>        }
-<a href=#3168 id=3168 data-nosnippet>3168</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(perp) = backend.perp() {
-<a href=#3169 id=3169 data-nosnippet>3169</a>            <span class="kw">let </span>symbol_config = backend.symbol_config().<span class="kw">await</span><span class="question-mark">?</span>;
-<a href=#3170 id=3170 data-nosnippet>3170</a>            <span class="kw">let </span>quote_id = matchengine_ledger::types::asset_id(<span class="kw-2">&amp;</span>symbol_config.quote_asset.code);
-<a href=#3171 id=3171 data-nosnippet>3171</a>            <span class="kw">let </span>base_id = matchengine_ledger::types::asset_id(<span class="kw-2">&amp;</span>symbol_config.base_asset.code);
-<a href=#3172 id=3172 data-nosnippet>3172</a>            <span class="kw">let </span>quote_code = symbol_config.quote_asset.code.clone();
-<a href=#3173 id=3173 data-nosnippet>3173</a>            <span class="kw">let </span>base_code = symbol_config.base_asset.code.clone();
-<a href=#3174 id=3174 data-nosnippet>3174</a>            <span class="kw">let </span>symbol = symbol_name(<span class="kw-2">&amp;</span>backend.id);
-<a href=#3175 id=3175 data-nosnippet>3175</a>            <span class="kw">if let </span><span class="prelude-val">Ok</span>(transfers) = perp.bridge_transfers_for_user(user, <span class="number">4_096</span>).<span class="kw">await </span>{
-<a href=#3176 id=3176 data-nosnippet>3176</a>                <span class="kw">for </span>transfer <span class="kw">in </span>transfers {
-<a href=#3177 id=3177 data-nosnippet>3177</a>                    <span class="kw">if </span>transfer.state != matchengine_perp_ledger::types::BridgeState::Complete {
-<a href=#3178 id=3178 data-nosnippet>3178</a>                        <span class="kw">continue</span>;
-<a href=#3179 id=3179 data-nosnippet>3179</a>                    }
-<a href=#3180 id=3180 data-nosnippet>3180</a>                    <span class="kw">if </span>!seen_transfers.insert(transfer.transfer_id) {
-<a href=#3181 id=3181 data-nosnippet>3181</a>                        <span class="kw">continue</span>;
-<a href=#3182 id=3182 data-nosnippet>3182</a>                    }
-<a href=#3183 id=3183 data-nosnippet>3183</a>                    <span class="kw">let </span>asset = <span class="kw">if </span>transfer.asset == quote_id {
-<a href=#3184 id=3184 data-nosnippet>3184</a>                        quote_code.clone()
-<a href=#3185 id=3185 data-nosnippet>3185</a>                    } <span class="kw">else if </span>transfer.asset == base_id {
-<a href=#3186 id=3186 data-nosnippet>3186</a>                        base_code.clone()
-<a href=#3187 id=3187 data-nosnippet>3187</a>                    } <span class="kw">else </span>{
-<a href=#3188 id=3188 data-nosnippet>3188</a>                        transfer.asset.to_string()
-<a href=#3189 id=3189 data-nosnippet>3189</a>                    };
-<a href=#3190 id=3190 data-nosnippet>3190</a>                    <span class="kw">let </span>signed = <span class="kw">match </span>transfer.direction {
-<a href=#3191 id=3191 data-nosnippet>3191</a>                        matchengine_perp_ledger::types::BridgeDirection::Deposit =&gt; transfer.amount,
-<a href=#3192 id=3192 data-nosnippet>3192</a>                        matchengine_perp_ledger::types::BridgeDirection::Withdraw =&gt; {
-<a href=#3193 id=3193 data-nosnippet>3193</a>                            -transfer.amount
-<a href=#3194 id=3194 data-nosnippet>3194</a>                        }
-<a href=#3195 id=3195 data-nosnippet>3195</a>                    };
-<a href=#3196 id=3196 data-nosnippet>3196</a>                    <span class="kw">let </span>value = <span class="macro">serde_json::json!</span>({
-<a href=#3197 id=3197 data-nosnippet>3197</a>                        <span class="string">"symbol"</span>: symbol,
-<a href=#3198 id=3198 data-nosnippet>3198</a>                        <span class="string">"incomeType"</span>: <span class="string">"TRANSFER"</span>,
-<a href=#3199 id=3199 data-nosnippet>3199</a>                        <span class="string">"income"</span>: signed,
-<a href=#3200 id=3200 data-nosnippet>3200</a>                        <span class="string">"asset"</span>: asset,
-<a href=#3201 id=3201 data-nosnippet>3201</a>                        <span class="string">"time"</span>: transfer.created_ms,
-<a href=#3202 id=3202 data-nosnippet>3202</a>                        <span class="string">"transactionId"</span>: transfer.transfer_id.to_string(),
-<a href=#3203 id=3203 data-nosnippet>3203</a>                        <span class="string">"info"</span>: transfer.state.as_str(),
-<a href=#3204 id=3204 data-nosnippet>3204</a>                        <span class="string">"reason"</span>: transfer.reason,
-<a href=#3205 id=3205 data-nosnippet>3205</a>                    });
-<a href=#3206 id=3206 data-nosnippet>3206</a>                    rows.push((
-<a href=#3207 id=3207 data-nosnippet>3207</a>                        value,
-<a href=#3208 id=3208 data-nosnippet>3208</a>                        <span class="macro">format!</span>(<span class="string">"{}:{}"</span>, transfer.created_ms, transfer.transfer_id),
-<a href=#3209 id=3209 data-nosnippet>3209</a>                    ));
-<a href=#3210 id=3210 data-nosnippet>3210</a>                }
-<a href=#3211 id=3211 data-nosnippet>3211</a>            }
-<a href=#3212 id=3212 data-nosnippet>3212</a>        }
-<a href=#3213 id=3213 data-nosnippet>3213</a>    }
-<a href=#3214 id=3214 data-nosnippet>3214</a>    <span class="kw">let </span>wanted_types: <span class="prelude-ty">Option</span>&lt;Vec&lt;String&gt;&gt; = params.income_type.as_deref().map(|raw| {
-<a href=#3215 id=3215 data-nosnippet>3215</a>        raw.split(<span class="string">','</span>)
-<a href=#3216 id=3216 data-nosnippet>3216</a>            .map(|part| part.trim().to_ascii_uppercase())
-<a href=#3217 id=3217 data-nosnippet>3217</a>            .filter(|part| !part.is_empty())
-<a href=#3218 id=3218 data-nosnippet>3218</a>            .collect()
-<a href=#3219 id=3219 data-nosnippet>3219</a>    });
-<a href=#3220 id=3220 data-nosnippet>3220</a>    <span class="kw">let </span>cursor = params.cursor.or(params.before);
-<a href=#3221 id=3221 data-nosnippet>3221</a>    rows.retain(|(value, key)| {
-<a href=#3222 id=3222 data-nosnippet>3222</a>        <span class="kw">let </span>income_type = value[<span class="string">"incomeType"</span>].as_str().unwrap_or_default();
-<a href=#3223 id=3223 data-nosnippet>3223</a>        <span class="kw">let </span>time = value[<span class="string">"time"</span>].as_u64().unwrap_or(<span class="number">0</span>);
-<a href=#3224 id=3224 data-nosnippet>3224</a>        wanted_types.as_ref().is_none_or(|types| {
-<a href=#3225 id=3225 data-nosnippet>3225</a>            types.is_empty() || types.iter().any(|wanted| wanted == income_type)
-<a href=#3226 id=3226 data-nosnippet>3226</a>        }) &amp;&amp; params.start_time.is_none_or(|start| time &gt;= start)
-<a href=#3227 id=3227 data-nosnippet>3227</a>            &amp;&amp; params.end_time.is_none_or(|end| time &lt;= end)
-<a href=#3228 id=3228 data-nosnippet>3228</a>            &amp;&amp; cursor
-<a href=#3229 id=3229 data-nosnippet>3229</a>                .as_ref()
-<a href=#3230 id=3230 data-nosnippet>3230</a>                .is_none_or(|cursor| key.as_str() &lt; cursor.as_str())
-<a href=#3231 id=3231 data-nosnippet>3231</a>    });
-<a href=#3232 id=3232 data-nosnippet>3232</a>    rows.sort_by(|left, right| right.<span class="number">1</span>.cmp(<span class="kw-2">&amp;</span>left.<span class="number">1</span>));
-<a href=#3233 id=3233 data-nosnippet>3233</a>    <span class="kw">let </span>has_more = rows.len() &gt; limit;
-<a href=#3234 id=3234 data-nosnippet>3234</a>    <span class="kw">let </span>next_cursor = <span class="kw">if </span>has_more {
-<a href=#3235 id=3235 data-nosnippet>3235</a>        rows.get(limit.saturating_sub(<span class="number">1</span>))
-<a href=#3236 id=3236 data-nosnippet>3236</a>            .map(|(<span class="kw">_</span>, key)| key.clone())
-<a href=#3237 id=3237 data-nosnippet>3237</a>    } <span class="kw">else </span>{
-<a href=#3238 id=3238 data-nosnippet>3238</a>        <span class="prelude-val">None
-<a href=#3239 id=3239 data-nosnippet>3239</a>    </span>};
-<a href=#3240 id=3240 data-nosnippet>3240</a>    rows.truncate(limit);
-<a href=#3241 id=3241 data-nosnippet>3241</a>    <span class="prelude-val">Ok</span>((
-<a href=#3242 id=3242 data-nosnippet>3242</a>        rows.into_iter().map(|(value, <span class="kw">_</span>)| value).collect(),
-<a href=#3243 id=3243 data-nosnippet>3243</a>        next_cursor,
-<a href=#3244 id=3244 data-nosnippet>3244</a>    ))
-<a href=#3245 id=3245 data-nosnippet>3245</a>}
-<a href=#3246 id=3246 data-nosnippet>3246</a>
-<a href=#3247 id=3247 data-nosnippet>3247</a><span class="attr">#[cfg(test)]
-<a href=#3248 id=3248 data-nosnippet>3248</a></span><span class="kw">mod </span>tests {
-<a href=#3249 id=3249 data-nosnippet>3249</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
-<a href=#3250 id=3250 data-nosnippet>3250</a>    <span class="kw">use </span>std::time::Duration;
-<a href=#3251 id=3251 data-nosnippet>3251</a>
-<a href=#3252 id=3252 data-nosnippet>3252</a>    <span class="kw">use </span>actix_web::App;
-<a href=#3253 id=3253 data-nosnippet>3253</a>    <span class="kw">use </span>actix_web::test <span class="kw">as </span>actix_test;
-<a href=#3254 id=3254 data-nosnippet>3254</a>
-<a href=#3255 id=3255 data-nosnippet>3255</a>    <span class="kw">use </span><span class="kw">crate</span>::state::OrderEntryMode;
-<a href=#3256 id=3256 data-nosnippet>3256</a>    <span class="kw">use </span><span class="kw">crate</span>::state::TargetSpec;
-<a href=#3257 id=3257 data-nosnippet>3257</a>
-<a href=#3258 id=3258 data-nosnippet>3258</a>    <span class="attr">#[test]
-<a href=#3259 id=3259 data-nosnippet>3259</a>    </span><span class="kw">fn </span>executed_quote_includes_both_sides_and_fills_before_repricing() {
-<a href=#3260 id=3260 data-nosnippet>3260</a>        <span class="kw">let </span>order = Order::new(
-<a href=#3261 id=3261 data-nosnippet>3261</a>            OrderSide::Buy,
-<a href=#3262 id=3262 data-nosnippet>3262</a>            Fixed::from_units(<span class="number">105</span>),
-<a href=#3263 id=3263 data-nosnippet>3263</a>            Fixed::from_units(<span class="number">3</span>),
-<a href=#3264 id=3264 data-nosnippet>3264</a>            <span class="number">12</span>,
-<a href=#3265 id=3265 data-nosnippet>3265</a>        );
-<a href=#3266 id=3266 data-nosnippet>3266</a>        <span class="kw">let </span><span class="kw-2">mut </span>row = exchange_order_from_engine(<span class="string">"btcusdt"</span>, <span class="kw-2">&amp;</span>order);
-<a href=#3267 id=3267 data-nosnippet>3267</a>        row.executed_qty = Fixed::from_units(<span class="number">2</span>);
-<a href=#3268 id=3268 data-nosnippet>3268</a>        <span class="kw">let </span><span class="kw-2">mut </span>first = MatchEvent::for_cancel(<span class="number">1</span>, <span class="kw-2">&amp;</span>order);
-<a href=#3269 id=3269 data-nosnippet>3269</a>        first.kind = MatchEventKind::Fill;
-<a href=#3270 id=3270 data-nosnippet>3270</a>        first.order_sequence = <span class="number">10</span>;
-<a href=#3271 id=3271 data-nosnippet>3271</a>        first.price = Fixed::from_units(<span class="number">100</span>);
-<a href=#3272 id=3272 data-nosnippet>3272</a>        first.volume = Fixed::from_units(<span class="number">1</span>);
-<a href=#3273 id=3273 data-nosnippet>3273</a>        first.quote_volume = first.price;
-<a href=#3274 id=3274 data-nosnippet>3274</a>        <span class="kw">let </span><span class="kw-2">mut </span>amend = MatchEvent::for_cancel(<span class="number">2</span>, <span class="kw-2">&amp;</span>order);
-<a href=#3275 id=3275 data-nosnippet>3275</a>        amend.kind = MatchEventKind::Amended;
-<a href=#3276 id=3276 data-nosnippet>3276</a>        amend.previous_sequence = <span class="prelude-val">Some</span>(<span class="number">10</span>);
-<a href=#3277 id=3277 data-nosnippet>3277</a>        <span class="kw">let </span><span class="kw-2">mut </span>last = first;
-<a href=#3278 id=3278 data-nosnippet>3278</a>        last.order_sequence = <span class="number">13</span>;
-<a href=#3279 id=3279 data-nosnippet>3279</a>        last.counterparty_sequence = <span class="prelude-val">Some</span>(<span class="number">12</span>);
-<a href=#3280 id=3280 data-nosnippet>3280</a>        last.price = Fixed::from_units(<span class="number">105</span>);
-<a href=#3281 id=3281 data-nosnippet>3281</a>        last.quote_volume = last.price;
-<a href=#3282 id=3282 data-nosnippet>3282</a>        project_spot_quotes(std::slice::from_mut(<span class="kw-2">&amp;mut </span>row), <span class="kw-2">&amp;</span>[first, amend, last]);
-<a href=#3283 id=3283 data-nosnippet>3283</a>        <span class="macro">assert_eq!</span>(row.cummulative_quote_qty, Fixed::from_units(<span class="number">205</span>));
-<a href=#3284 id=3284 data-nosnippet>3284</a>        project_spot_quotes(std::slice::from_mut(<span class="kw-2">&amp;mut </span>row), <span class="kw-2">&amp;</span>[amend, last]);
-<a href=#3285 id=3285 data-nosnippet>3285</a>        <span class="macro">assert_eq!</span>(row.cummulative_quote_qty, Fixed::from_units(-<span class="number">1</span>));
+<a href=#2999 id=2999 data-nosnippet>2999</a><span class="doccomment">/// Opaque trade-history cursor. New responses use a time key
+<a href=#3000 id=3000 data-nosnippet>3000</a>/// (`time:tradeId:orderId`) so paging follows the chronological sort even when
+<a href=#3001 id=3001 data-nosnippet>3001</a>/// trade ids and intake timestamps are interleaved. Legacy numeric and
+<a href=#3002 id=3002 data-nosnippet>3002</a>/// `tradeId:orderId` cursors keep their original trade-id semantics.
+<a href=#3003 id=3003 data-nosnippet>3003</a></span><span class="attr">#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+<a href=#3004 id=3004 data-nosnippet>3004</a></span><span class="kw">enum </span>TradeCursor {
+<a href=#3005 id=3005 data-nosnippet>3005</a>    TradeOnly {
+<a href=#3006 id=3006 data-nosnippet>3006</a>        trade_id: u64,
+<a href=#3007 id=3007 data-nosnippet>3007</a>    },
+<a href=#3008 id=3008 data-nosnippet>3008</a>    TiedTrade {
+<a href=#3009 id=3009 data-nosnippet>3009</a>        trade_id: u64,
+<a href=#3010 id=3010 data-nosnippet>3010</a>        order_sequence: u64,
+<a href=#3011 id=3011 data-nosnippet>3011</a>    },
+<a href=#3012 id=3012 data-nosnippet>3012</a>    TimeKey {
+<a href=#3013 id=3013 data-nosnippet>3013</a>        time: u64,
+<a href=#3014 id=3014 data-nosnippet>3014</a>        trade_id: u64,
+<a href=#3015 id=3015 data-nosnippet>3015</a>        order_sequence: u64,
+<a href=#3016 id=3016 data-nosnippet>3016</a>    },
+<a href=#3017 id=3017 data-nosnippet>3017</a>}
+<a href=#3018 id=3018 data-nosnippet>3018</a>
+<a href=#3019 id=3019 data-nosnippet>3019</a><span class="kw">impl </span>TradeCursor {
+<a href=#3020 id=3020 data-nosnippet>3020</a>    <span class="kw">fn </span>parse(value: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="self">Self</span>, ExchangeError&gt; {
+<a href=#3021 id=3021 data-nosnippet>3021</a>        <span class="kw">let </span>invalid = || ExchangeError::new(<span class="number">400</span>, -<span class="number">1130</span>, <span class="string">"Invalid trade cursor."</span>);
+<a href=#3022 id=3022 data-nosnippet>3022</a>        <span class="kw">let </span>parse = |part: <span class="kw-2">&amp;</span>str| part.parse::&lt;u64&gt;().map_err(|<span class="kw">_</span>| invalid());
+<a href=#3023 id=3023 data-nosnippet>3023</a>        <span class="kw">let </span><span class="kw-2">mut </span>parts = value.split(<span class="string">':'</span>);
+<a href=#3024 id=3024 data-nosnippet>3024</a>        <span class="kw">let </span>first = parts.next().unwrap_or(<span class="string">""</span>);
+<a href=#3025 id=3025 data-nosnippet>3025</a>        <span class="kw">match </span>(first, parts.next(), parts.next(), parts.next()) {
+<a href=#3026 id=3026 data-nosnippet>3026</a>            (trade, <span class="prelude-val">None</span>, <span class="prelude-val">None</span>, <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">Ok</span>(<span class="self">Self</span>::TradeOnly {
+<a href=#3027 id=3027 data-nosnippet>3027</a>                trade_id: parse(trade)<span class="question-mark">?</span>,
+<a href=#3028 id=3028 data-nosnippet>3028</a>            }),
+<a href=#3029 id=3029 data-nosnippet>3029</a>            (trade, <span class="prelude-val">Some</span>(order), <span class="prelude-val">None</span>, <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">Ok</span>(<span class="self">Self</span>::TiedTrade {
+<a href=#3030 id=3030 data-nosnippet>3030</a>                trade_id: parse(trade)<span class="question-mark">?</span>,
+<a href=#3031 id=3031 data-nosnippet>3031</a>                order_sequence: parse(order)<span class="question-mark">?</span>,
+<a href=#3032 id=3032 data-nosnippet>3032</a>            }),
+<a href=#3033 id=3033 data-nosnippet>3033</a>            (time, <span class="prelude-val">Some</span>(trade), <span class="prelude-val">Some</span>(order), <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">Ok</span>(<span class="self">Self</span>::TimeKey {
+<a href=#3034 id=3034 data-nosnippet>3034</a>                time: parse(time)<span class="question-mark">?</span>,
+<a href=#3035 id=3035 data-nosnippet>3035</a>                trade_id: parse(trade)<span class="question-mark">?</span>,
+<a href=#3036 id=3036 data-nosnippet>3036</a>                order_sequence: parse(order)<span class="question-mark">?</span>,
+<a href=#3037 id=3037 data-nosnippet>3037</a>            }),
+<a href=#3038 id=3038 data-nosnippet>3038</a>            <span class="kw">_ </span>=&gt; <span class="prelude-val">Err</span>(invalid()),
+<a href=#3039 id=3039 data-nosnippet>3039</a>        }
+<a href=#3040 id=3040 data-nosnippet>3040</a>    }
+<a href=#3041 id=3041 data-nosnippet>3041</a>
+<a href=#3042 id=3042 data-nosnippet>3042</a>    <span class="kw">fn </span>after(row: <span class="kw-2">&amp;</span>TradeHistoryRow) -&gt; <span class="self">Self </span>{
+<a href=#3043 id=3043 data-nosnippet>3043</a>        <span class="self">Self</span>::TimeKey {
+<a href=#3044 id=3044 data-nosnippet>3044</a>            time: row.time,
+<a href=#3045 id=3045 data-nosnippet>3045</a>            trade_id: row.trade_id,
+<a href=#3046 id=3046 data-nosnippet>3046</a>            order_sequence: row.order_sequence,
+<a href=#3047 id=3047 data-nosnippet>3047</a>        }
+<a href=#3048 id=3048 data-nosnippet>3048</a>    }
+<a href=#3049 id=3049 data-nosnippet>3049</a>
+<a href=#3050 id=3050 data-nosnippet>3050</a>    <span class="kw">fn </span>to_key(<span class="self">self</span>) -&gt; String {
+<a href=#3051 id=3051 data-nosnippet>3051</a>        <span class="kw">match </span><span class="self">self </span>{
+<a href=#3052 id=3052 data-nosnippet>3052</a>            <span class="self">Self</span>::TradeOnly { trade_id } =&gt; trade_id.to_string(),
+<a href=#3053 id=3053 data-nosnippet>3053</a>            <span class="self">Self</span>::TiedTrade {
+<a href=#3054 id=3054 data-nosnippet>3054</a>                trade_id,
+<a href=#3055 id=3055 data-nosnippet>3055</a>                order_sequence,
+<a href=#3056 id=3056 data-nosnippet>3056</a>            } =&gt; <span class="macro">format!</span>(<span class="string">"{trade_id}:{order_sequence}"</span>),
+<a href=#3057 id=3057 data-nosnippet>3057</a>            <span class="self">Self</span>::TimeKey {
+<a href=#3058 id=3058 data-nosnippet>3058</a>                time,
+<a href=#3059 id=3059 data-nosnippet>3059</a>                trade_id,
+<a href=#3060 id=3060 data-nosnippet>3060</a>                order_sequence,
+<a href=#3061 id=3061 data-nosnippet>3061</a>            } =&gt; <span class="macro">format!</span>(<span class="string">"{time}:{trade_id}:{order_sequence}"</span>),
+<a href=#3062 id=3062 data-nosnippet>3062</a>        }
+<a href=#3063 id=3063 data-nosnippet>3063</a>    }
+<a href=#3064 id=3064 data-nosnippet>3064</a>
+<a href=#3065 id=3065 data-nosnippet>3065</a>    <span class="kw">fn </span>allows(<span class="self">self</span>, row: <span class="kw-2">&amp;</span>TradeHistoryRow) -&gt; bool {
+<a href=#3066 id=3066 data-nosnippet>3066</a>        <span class="kw">match </span><span class="self">self </span>{
+<a href=#3067 id=3067 data-nosnippet>3067</a>            <span class="self">Self</span>::TradeOnly { trade_id } =&gt; row.trade_id &lt; trade_id,
+<a href=#3068 id=3068 data-nosnippet>3068</a>            <span class="self">Self</span>::TiedTrade {
+<a href=#3069 id=3069 data-nosnippet>3069</a>                trade_id,
+<a href=#3070 id=3070 data-nosnippet>3070</a>                order_sequence,
+<a href=#3071 id=3071 data-nosnippet>3071</a>            } =&gt; (row.trade_id, row.order_sequence) &lt; (trade_id, order_sequence),
+<a href=#3072 id=3072 data-nosnippet>3072</a>            <span class="self">Self</span>::TimeKey {
+<a href=#3073 id=3073 data-nosnippet>3073</a>                time,
+<a href=#3074 id=3074 data-nosnippet>3074</a>                trade_id,
+<a href=#3075 id=3075 data-nosnippet>3075</a>                order_sequence,
+<a href=#3076 id=3076 data-nosnippet>3076</a>            } =&gt; (row.time, row.trade_id, row.order_sequence) &lt; (time, trade_id, order_sequence),
+<a href=#3077 id=3077 data-nosnippet>3077</a>        }
+<a href=#3078 id=3078 data-nosnippet>3078</a>    }
+<a href=#3079 id=3079 data-nosnippet>3079</a>}
+<a href=#3080 id=3080 data-nosnippet>3080</a>
+<a href=#3081 id=3081 data-nosnippet>3081</a><span class="kw">fn </span>trade_sort_key(row: <span class="kw-2">&amp;</span>TradeHistoryRow) -&gt; (u64, u64, u64) {
+<a href=#3082 id=3082 data-nosnippet>3082</a>    (row.time, row.trade_id, row.order_sequence)
+<a href=#3083 id=3083 data-nosnippet>3083</a>}
+<a href=#3084 id=3084 data-nosnippet>3084</a>
+<a href=#3085 id=3085 data-nosnippet>3085</a><span class="kw">fn </span>sort_trade_rows(rows: <span class="kw-2">&amp;mut </span>[TradeHistoryRow]) {
+<a href=#3086 id=3086 data-nosnippet>3086</a>    rows.sort_by_key(|row| std::cmp::Reverse(trade_sort_key(row)));
+<a href=#3087 id=3087 data-nosnippet>3087</a>}
+<a href=#3088 id=3088 data-nosnippet>3088</a>
+<a href=#3089 id=3089 data-nosnippet>3089</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">async fn </span>trades_history_inner(
+<a href=#3090 id=3090 data-nosnippet>3090</a>    app: <span class="kw-2">&amp;</span>DemoApp,
+<a href=#3091 id=3091 data-nosnippet>3091</a>    params: TradeHistoryParams,
+<a href=#3092 id=3092 data-nosnippet>3092</a>    perp: bool,
+<a href=#3093 id=3093 data-nosnippet>3093</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(Vec&lt;serde_json::Value&gt;, <span class="prelude-ty">Option</span>&lt;String&gt;), ExchangeError&gt; {
+<a href=#3094 id=3094 data-nosnippet>3094</a>    <span class="kw">let </span>backend = resolve_exchange_backend(app, <span class="kw-2">&amp;</span>params.symbol, perp)<span class="question-mark">?</span>;
+<a href=#3095 id=3095 data-nosnippet>3095</a>    <span class="kw">let </span>user = params.user_id.unwrap_or(<span class="number">0</span>);
+<a href=#3096 id=3096 data-nosnippet>3096</a>    <span class="kw">let </span>limit = history_limit(params.limit, <span class="number">500</span>)<span class="question-mark">?</span>;
+<a href=#3097 id=3097 data-nosnippet>3097</a>    <span class="kw">let </span>rows = collect_trade_rows(<span class="kw-2">&amp;</span>backend, perp, user, params.order_id).<span class="kw">await</span><span class="question-mark">?</span>;
+<a href=#3098 id=3098 data-nosnippet>3098</a>    <span class="kw">let </span>cursor = params.cursor.or(params.before);
+<a href=#3099 id=3099 data-nosnippet>3099</a>    <span class="kw">let </span>cursor = cursor.as_deref().map(TradeCursor::parse).transpose()<span class="question-mark">?</span>;
+<a href=#3100 id=3100 data-nosnippet>3100</a>    <span class="kw">let </span><span class="kw-2">mut </span>filtered: Vec&lt;TradeHistoryRow&gt; = rows
+<a href=#3101 id=3101 data-nosnippet>3101</a>        .into_iter()
+<a href=#3102 id=3102 data-nosnippet>3102</a>        .filter(|row| {
+<a href=#3103 id=3103 data-nosnippet>3103</a>            params
+<a href=#3104 id=3104 data-nosnippet>3104</a>                .order_id
+<a href=#3105 id=3105 data-nosnippet>3105</a>                .is_none_or(|order_id| row.order_sequence == order_id)
+<a href=#3106 id=3106 data-nosnippet>3106</a>                &amp;&amp; params.from_id.is_none_or(|from_id| row.trade_id &gt;= from_id)
+<a href=#3107 id=3107 data-nosnippet>3107</a>                &amp;&amp; cursor.is_none_or(|cursor| cursor.allows(row))
+<a href=#3108 id=3108 data-nosnippet>3108</a>                &amp;&amp; params.start_time.is_none_or(|start| row.time &gt;= start)
+<a href=#3109 id=3109 data-nosnippet>3109</a>                &amp;&amp; params.end_time.is_none_or(|end| row.time &lt;= end)
+<a href=#3110 id=3110 data-nosnippet>3110</a>        })
+<a href=#3111 id=3111 data-nosnippet>3111</a>        .collect();
+<a href=#3112 id=3112 data-nosnippet>3112</a>    sort_trade_rows(<span class="kw-2">&amp;mut </span>filtered);
+<a href=#3113 id=3113 data-nosnippet>3113</a>    <span class="kw">let </span>next_cursor =
+<a href=#3114 id=3114 data-nosnippet>3114</a>        (filtered.len() &gt; limit).then(|| TradeCursor::after(<span class="kw-2">&amp;</span>filtered[limit - <span class="number">1</span>]).to_key());
+<a href=#3115 id=3115 data-nosnippet>3115</a>    filtered.truncate(limit);
+<a href=#3116 id=3116 data-nosnippet>3116</a>    <span class="kw">let </span>output = filtered
+<a href=#3117 id=3117 data-nosnippet>3117</a>        .into_iter()
+<a href=#3118 id=3118 data-nosnippet>3118</a>        .map(|row| {
+<a href=#3119 id=3119 data-nosnippet>3119</a>            <span class="kw">if </span>perp {
+<a href=#3120 id=3120 data-nosnippet>3120</a>                <span class="macro">serde_json::json!</span>({
+<a href=#3121 id=3121 data-nosnippet>3121</a>                    <span class="string">"symbol"</span>: row.symbol,
+<a href=#3122 id=3122 data-nosnippet>3122</a>                    <span class="string">"id"</span>: row.trade_id,
+<a href=#3123 id=3123 data-nosnippet>3123</a>                    <span class="string">"tradeId"</span>: row.trade_id,
+<a href=#3124 id=3124 data-nosnippet>3124</a>                    <span class="string">"orderId"</span>: row.order_sequence,
+<a href=#3125 id=3125 data-nosnippet>3125</a>                    <span class="string">"intentId"</span>: row.intent_id.to_string(),
+<a href=#3126 id=3126 data-nosnippet>3126</a>                    <span class="string">"clientOrderId"</span>: row.client_order_id.unwrap_or_default(),
+<a href=#3127 id=3127 data-nosnippet>3127</a>                    <span class="string">"side"</span>: side_upper(row.side),
+<a href=#3128 id=3128 data-nosnippet>3128</a>                    <span class="string">"buyer"</span>: row.side == OrderSide::Buy,
+<a href=#3129 id=3129 data-nosnippet>3129</a>                    <span class="string">"maker"</span>: row.is_maker,
+<a href=#3130 id=3130 data-nosnippet>3130</a>                    <span class="string">"price"</span>: row.price,
+<a href=#3131 id=3131 data-nosnippet>3131</a>                    <span class="string">"qty"</span>: row.qty,
+<a href=#3132 id=3132 data-nosnippet>3132</a>                    <span class="string">"quoteQty"</span>: row.quote_qty,
+<a href=#3133 id=3133 data-nosnippet>3133</a>                    <span class="string">"realizedPnl"</span>: row.realized_pnl,
+<a href=#3134 id=3134 data-nosnippet>3134</a>                    <span class="string">"commission"</span>: row.fee,
+<a href=#3135 id=3135 data-nosnippet>3135</a>                    <span class="string">"commissionAsset"</span>: row.fee_asset,
+<a href=#3136 id=3136 data-nosnippet>3136</a>                    <span class="string">"time"</span>: row.time,
+<a href=#3137 id=3137 data-nosnippet>3137</a>                    <span class="string">"positionSide"</span>: <span class="string">"BOTH"</span>,
+<a href=#3138 id=3138 data-nosnippet>3138</a>                    <span class="string">"marginAsset"</span>: row.quote_asset,
+<a href=#3139 id=3139 data-nosnippet>3139</a>                })
+<a href=#3140 id=3140 data-nosnippet>3140</a>            } <span class="kw">else </span>{
+<a href=#3141 id=3141 data-nosnippet>3141</a>                <span class="macro">serde_json::json!</span>({
+<a href=#3142 id=3142 data-nosnippet>3142</a>                    <span class="string">"symbol"</span>: row.symbol,
+<a href=#3143 id=3143 data-nosnippet>3143</a>                    <span class="string">"id"</span>: row.trade_id,
+<a href=#3144 id=3144 data-nosnippet>3144</a>                    <span class="string">"tradeId"</span>: row.trade_id,
+<a href=#3145 id=3145 data-nosnippet>3145</a>                    <span class="string">"orderId"</span>: row.order_sequence,
+<a href=#3146 id=3146 data-nosnippet>3146</a>                    <span class="string">"orderListId"</span>: ORDER_LIST_ID,
+<a href=#3147 id=3147 data-nosnippet>3147</a>                    <span class="string">"intentId"</span>: row.intent_id.to_string(),
+<a href=#3148 id=3148 data-nosnippet>3148</a>                    <span class="string">"clientOrderId"</span>: row.client_order_id.unwrap_or_default(),
+<a href=#3149 id=3149 data-nosnippet>3149</a>                    <span class="string">"price"</span>: row.price,
+<a href=#3150 id=3150 data-nosnippet>3150</a>                    <span class="string">"qty"</span>: row.qty,
+<a href=#3151 id=3151 data-nosnippet>3151</a>                    <span class="string">"quoteQty"</span>: row.quote_qty,
+<a href=#3152 id=3152 data-nosnippet>3152</a>                    <span class="string">"commission"</span>: row.fee,
+<a href=#3153 id=3153 data-nosnippet>3153</a>                    <span class="string">"commissionAsset"</span>: row.fee_asset,
+<a href=#3154 id=3154 data-nosnippet>3154</a>                    <span class="string">"time"</span>: row.time,
+<a href=#3155 id=3155 data-nosnippet>3155</a>                    <span class="string">"isBuyer"</span>: row.side == OrderSide::Buy,
+<a href=#3156 id=3156 data-nosnippet>3156</a>                    <span class="string">"isMaker"</span>: row.is_maker,
+<a href=#3157 id=3157 data-nosnippet>3157</a>                    <span class="string">"isBestMatch"</span>: <span class="bool-val">true</span>,
+<a href=#3158 id=3158 data-nosnippet>3158</a>                })
+<a href=#3159 id=3159 data-nosnippet>3159</a>            }
+<a href=#3160 id=3160 data-nosnippet>3160</a>        })
+<a href=#3161 id=3161 data-nosnippet>3161</a>        .collect();
+<a href=#3162 id=3162 data-nosnippet>3162</a>    <span class="prelude-val">Ok</span>((output, next_cursor))
+<a href=#3163 id=3163 data-nosnippet>3163</a>}
+<a href=#3164 id=3164 data-nosnippet>3164</a>
+<a href=#3165 id=3165 data-nosnippet>3165</a><span class="attr">#[get(<span class="string">"/fapi/v1/income"</span>)]
+<a href=#3166 id=3166 data-nosnippet>3166</a></span><span class="kw">pub async fn </span>perp_income(
+<a href=#3167 id=3167 data-nosnippet>3167</a>    app: web::Data&lt;DemoApp&gt;,
+<a href=#3168 id=3168 data-nosnippet>3168</a>    request: actix_web::HttpRequest,
+<a href=#3169 id=3169 data-nosnippet>3169</a>    query: web::Query&lt;IncomeParams&gt;,
+<a href=#3170 id=3170 data-nosnippet>3170</a>) -&gt; HttpResponse {
+<a href=#3171 id=3171 data-nosnippet>3171</a>    <span class="kw">let </span>params = query.into_inner();
+<a href=#3172 id=3172 data-nosnippet>3172</a>    <span class="kw">let </span>usage = <span class="kw">match </span>rate_charge(<span class="kw-2">&amp;</span>app, <span class="kw-2">&amp;</span>request, params.user_id, <span class="number">5</span>, <span class="number">0</span>).<span class="kw">await </span>{
+<a href=#3173 id=3173 data-nosnippet>3173</a>        <span class="prelude-val">Ok</span>(usage) =&gt; usage,
+<a href=#3174 id=3174 data-nosnippet>3174</a>        <span class="prelude-val">Err</span>(response) =&gt; <span class="kw">return </span>response,
+<a href=#3175 id=3175 data-nosnippet>3175</a>    };
+<a href=#3176 id=3176 data-nosnippet>3176</a>    <span class="kw">let </span>response = <span class="kw">match </span>income_inner(<span class="kw-2">&amp;</span>app, params).<span class="kw">await </span>{
+<a href=#3177 id=3177 data-nosnippet>3177</a>        <span class="prelude-val">Ok</span>((rows, next_cursor)) =&gt; {
+<a href=#3178 id=3178 data-nosnippet>3178</a>            <span class="kw">let </span><span class="kw-2">mut </span>response = HttpResponse::Ok();
+<a href=#3179 id=3179 data-nosnippet>3179</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>(next) = next_cursor {
+<a href=#3180 id=3180 data-nosnippet>3180</a>                response.insert_header((<span class="string">"X-Next-Cursor"</span>, next));
+<a href=#3181 id=3181 data-nosnippet>3181</a>                response.insert_header((<span class="string">"X-Has-More"</span>, <span class="string">"true"</span>));
+<a href=#3182 id=3182 data-nosnippet>3182</a>            } <span class="kw">else </span>{
+<a href=#3183 id=3183 data-nosnippet>3183</a>                response.insert_header((<span class="string">"X-Has-More"</span>, <span class="string">"false"</span>));
+<a href=#3184 id=3184 data-nosnippet>3184</a>            }
+<a href=#3185 id=3185 data-nosnippet>3185</a>            response.json(rows)
+<a href=#3186 id=3186 data-nosnippet>3186</a>        }
+<a href=#3187 id=3187 data-nosnippet>3187</a>        <span class="prelude-val">Err</span>(error) =&gt; error.response(),
+<a href=#3188 id=3188 data-nosnippet>3188</a>    };
+<a href=#3189 id=3189 data-nosnippet>3189</a>    finish_rate(usage, response)
+<a href=#3190 id=3190 data-nosnippet>3190</a>}
+<a href=#3191 id=3191 data-nosnippet>3191</a>
+<a href=#3192 id=3192 data-nosnippet>3192</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">async fn </span>income_inner(
+<a href=#3193 id=3193 data-nosnippet>3193</a>    app: <span class="kw-2">&amp;</span>DemoApp,
+<a href=#3194 id=3194 data-nosnippet>3194</a>    params: IncomeParams,
+<a href=#3195 id=3195 data-nosnippet>3195</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(Vec&lt;serde_json::Value&gt;, <span class="prelude-ty">Option</span>&lt;String&gt;), ExchangeError&gt; {
+<a href=#3196 id=3196 data-nosnippet>3196</a>    <span class="kw">let </span>backends: Vec&lt;std::sync::Arc&lt;<span class="kw">crate</span>::state::EngineBackend&gt;&gt; = <span class="kw">match </span>params.symbol.as_deref()
+<a href=#3197 id=3197 data-nosnippet>3197</a>    {
+<a href=#3198 id=3198 data-nosnippet>3198</a>        <span class="prelude-val">Some</span>(symbol) =&gt; <span class="macro">vec!</span>[perp_backend_by_symbol(app, symbol)<span class="question-mark">?</span>],
+<a href=#3199 id=3199 data-nosnippet>3199</a>        <span class="prelude-val">None </span>=&gt; app
+<a href=#3200 id=3200 data-nosnippet>3200</a>            .targets()
+<a href=#3201 id=3201 data-nosnippet>3201</a>            .into_iter()
+<a href=#3202 id=3202 data-nosnippet>3202</a>            .filter(|backend| backend.product == <span class="kw">crate</span>::freeze::Product::Perpetual)
+<a href=#3203 id=3203 data-nosnippet>3203</a>            .collect(),
+<a href=#3204 id=3204 data-nosnippet>3204</a>    };
+<a href=#3205 id=3205 data-nosnippet>3205</a>    <span class="kw">let </span>user = params.user_id.unwrap_or(<span class="number">0</span>);
+<a href=#3206 id=3206 data-nosnippet>3206</a>    <span class="kw">let </span>limit = history_limit(params.limit, <span class="number">100</span>)<span class="question-mark">?</span>;
+<a href=#3207 id=3207 data-nosnippet>3207</a>    <span class="kw">let </span><span class="kw-2">mut </span>rows: Vec&lt;(serde_json::Value, String)&gt; = Vec::new();
+<a href=#3208 id=3208 data-nosnippet>3208</a>    <span class="kw">let </span><span class="kw-2">mut </span>seen_transfers = std::collections::HashSet::new();
+<a href=#3209 id=3209 data-nosnippet>3209</a>    <span class="kw">for </span>backend <span class="kw">in </span>backends {
+<a href=#3210 id=3210 data-nosnippet>3210</a>        <span class="kw">let </span>filled = collect_trade_rows(<span class="kw-2">&amp;</span>backend, <span class="bool-val">true</span>, user, <span class="prelude-val">None</span>).<span class="kw">await</span><span class="question-mark">?</span>;
+<a href=#3211 id=3211 data-nosnippet>3211</a>        <span class="kw">for </span>row <span class="kw">in </span>filled {
+<a href=#3212 id=3212 data-nosnippet>3212</a>            <span class="kw">if </span>row.realized_pnl != Fixed::ZERO {
+<a href=#3213 id=3213 data-nosnippet>3213</a>                <span class="kw">let </span>value = <span class="macro">serde_json::json!</span>({
+<a href=#3214 id=3214 data-nosnippet>3214</a>                    <span class="string">"symbol"</span>: row.symbol,
+<a href=#3215 id=3215 data-nosnippet>3215</a>                    <span class="string">"incomeType"</span>: <span class="string">"REALIZED_PNL"</span>,
+<a href=#3216 id=3216 data-nosnippet>3216</a>                    <span class="string">"income"</span>: row.realized_pnl,
+<a href=#3217 id=3217 data-nosnippet>3217</a>                    <span class="string">"asset"</span>: row.quote_asset,
+<a href=#3218 id=3218 data-nosnippet>3218</a>                    <span class="string">"time"</span>: row.time,
+<a href=#3219 id=3219 data-nosnippet>3219</a>                    <span class="string">"tradeId"</span>: row.trade_id,
+<a href=#3220 id=3220 data-nosnippet>3220</a>                    <span class="string">"orderId"</span>: row.order_sequence,
+<a href=#3221 id=3221 data-nosnippet>3221</a>                    <span class="string">"intentId"</span>: row.intent_id.to_string(),
+<a href=#3222 id=3222 data-nosnippet>3222</a>                    <span class="string">"info"</span>: <span class="string">"fill"</span>,
+<a href=#3223 id=3223 data-nosnippet>3223</a>                });
+<a href=#3224 id=3224 data-nosnippet>3224</a>                rows.push((value, <span class="macro">format!</span>(<span class="string">"{}:{:020}"</span>, row.time, row.trade_id)));
+<a href=#3225 id=3225 data-nosnippet>3225</a>            }
+<a href=#3226 id=3226 data-nosnippet>3226</a>            <span class="kw">if </span>row.fee != Fixed::ZERO {
+<a href=#3227 id=3227 data-nosnippet>3227</a>                <span class="kw">let </span>value = <span class="macro">serde_json::json!</span>({
+<a href=#3228 id=3228 data-nosnippet>3228</a>                    <span class="string">"symbol"</span>: row.symbol,
+<a href=#3229 id=3229 data-nosnippet>3229</a>                    <span class="string">"incomeType"</span>: <span class="string">"COMMISSION"</span>,
+<a href=#3230 id=3230 data-nosnippet>3230</a>                    <span class="string">"income"</span>: -row.fee,
+<a href=#3231 id=3231 data-nosnippet>3231</a>                    <span class="string">"asset"</span>: row.fee_asset,
+<a href=#3232 id=3232 data-nosnippet>3232</a>                    <span class="string">"time"</span>: row.time,
+<a href=#3233 id=3233 data-nosnippet>3233</a>                    <span class="string">"tradeId"</span>: row.trade_id,
+<a href=#3234 id=3234 data-nosnippet>3234</a>                    <span class="string">"orderId"</span>: row.order_sequence,
+<a href=#3235 id=3235 data-nosnippet>3235</a>                    <span class="string">"intentId"</span>: row.intent_id.to_string(),
+<a href=#3236 id=3236 data-nosnippet>3236</a>                    <span class="string">"info"</span>: <span class="string">"fill"</span>,
+<a href=#3237 id=3237 data-nosnippet>3237</a>                });
+<a href=#3238 id=3238 data-nosnippet>3238</a>                rows.push((value, <span class="macro">format!</span>(<span class="string">"{}:{:020}"</span>, row.time, row.trade_id)));
+<a href=#3239 id=3239 data-nosnippet>3239</a>            }
+<a href=#3240 id=3240 data-nosnippet>3240</a>        }
+<a href=#3241 id=3241 data-nosnippet>3241</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(perp) = backend.perp() {
+<a href=#3242 id=3242 data-nosnippet>3242</a>            <span class="kw">let </span>symbol_config = backend.symbol_config().<span class="kw">await</span><span class="question-mark">?</span>;
+<a href=#3243 id=3243 data-nosnippet>3243</a>            <span class="kw">let </span>quote_id = matchengine_ledger::types::asset_id(<span class="kw-2">&amp;</span>symbol_config.quote_asset.code);
+<a href=#3244 id=3244 data-nosnippet>3244</a>            <span class="kw">let </span>base_id = matchengine_ledger::types::asset_id(<span class="kw-2">&amp;</span>symbol_config.base_asset.code);
+<a href=#3245 id=3245 data-nosnippet>3245</a>            <span class="kw">let </span>quote_code = symbol_config.quote_asset.code.clone();
+<a href=#3246 id=3246 data-nosnippet>3246</a>            <span class="kw">let </span>base_code = symbol_config.base_asset.code.clone();
+<a href=#3247 id=3247 data-nosnippet>3247</a>            <span class="kw">let </span>symbol = symbol_name(<span class="kw-2">&amp;</span>backend.id);
+<a href=#3248 id=3248 data-nosnippet>3248</a>            <span class="kw">if let </span><span class="prelude-val">Ok</span>(transfers) = perp.bridge_transfers_for_user(user, <span class="number">4_096</span>).<span class="kw">await </span>{
+<a href=#3249 id=3249 data-nosnippet>3249</a>                <span class="kw">for </span>transfer <span class="kw">in </span>transfers {
+<a href=#3250 id=3250 data-nosnippet>3250</a>                    <span class="kw">if </span>transfer.state != matchengine_perp_ledger::types::BridgeState::Complete {
+<a href=#3251 id=3251 data-nosnippet>3251</a>                        <span class="kw">continue</span>;
+<a href=#3252 id=3252 data-nosnippet>3252</a>                    }
+<a href=#3253 id=3253 data-nosnippet>3253</a>                    <span class="kw">if </span>!seen_transfers.insert(transfer.transfer_id) {
+<a href=#3254 id=3254 data-nosnippet>3254</a>                        <span class="kw">continue</span>;
+<a href=#3255 id=3255 data-nosnippet>3255</a>                    }
+<a href=#3256 id=3256 data-nosnippet>3256</a>                    <span class="kw">let </span>asset = <span class="kw">if </span>transfer.asset == quote_id {
+<a href=#3257 id=3257 data-nosnippet>3257</a>                        quote_code.clone()
+<a href=#3258 id=3258 data-nosnippet>3258</a>                    } <span class="kw">else if </span>transfer.asset == base_id {
+<a href=#3259 id=3259 data-nosnippet>3259</a>                        base_code.clone()
+<a href=#3260 id=3260 data-nosnippet>3260</a>                    } <span class="kw">else </span>{
+<a href=#3261 id=3261 data-nosnippet>3261</a>                        transfer.asset.to_string()
+<a href=#3262 id=3262 data-nosnippet>3262</a>                    };
+<a href=#3263 id=3263 data-nosnippet>3263</a>                    <span class="kw">let </span>signed = <span class="kw">match </span>transfer.direction {
+<a href=#3264 id=3264 data-nosnippet>3264</a>                        matchengine_perp_ledger::types::BridgeDirection::Deposit =&gt; transfer.amount,
+<a href=#3265 id=3265 data-nosnippet>3265</a>                        matchengine_perp_ledger::types::BridgeDirection::Withdraw =&gt; {
+<a href=#3266 id=3266 data-nosnippet>3266</a>                            -transfer.amount
+<a href=#3267 id=3267 data-nosnippet>3267</a>                        }
+<a href=#3268 id=3268 data-nosnippet>3268</a>                    };
+<a href=#3269 id=3269 data-nosnippet>3269</a>                    <span class="kw">let </span>value = <span class="macro">serde_json::json!</span>({
+<a href=#3270 id=3270 data-nosnippet>3270</a>                        <span class="string">"symbol"</span>: symbol,
+<a href=#3271 id=3271 data-nosnippet>3271</a>                        <span class="string">"incomeType"</span>: <span class="string">"TRANSFER"</span>,
+<a href=#3272 id=3272 data-nosnippet>3272</a>                        <span class="string">"income"</span>: signed,
+<a href=#3273 id=3273 data-nosnippet>3273</a>                        <span class="string">"asset"</span>: asset,
+<a href=#3274 id=3274 data-nosnippet>3274</a>                        <span class="string">"time"</span>: transfer.created_ms,
+<a href=#3275 id=3275 data-nosnippet>3275</a>                        <span class="string">"transactionId"</span>: transfer.transfer_id.to_string(),
+<a href=#3276 id=3276 data-nosnippet>3276</a>                        <span class="string">"info"</span>: transfer.state.as_str(),
+<a href=#3277 id=3277 data-nosnippet>3277</a>                        <span class="string">"reason"</span>: transfer.reason,
+<a href=#3278 id=3278 data-nosnippet>3278</a>                    });
+<a href=#3279 id=3279 data-nosnippet>3279</a>                    rows.push((
+<a href=#3280 id=3280 data-nosnippet>3280</a>                        value,
+<a href=#3281 id=3281 data-nosnippet>3281</a>                        <span class="macro">format!</span>(<span class="string">"{}:{}"</span>, transfer.created_ms, transfer.transfer_id),
+<a href=#3282 id=3282 data-nosnippet>3282</a>                    ));
+<a href=#3283 id=3283 data-nosnippet>3283</a>                }
+<a href=#3284 id=3284 data-nosnippet>3284</a>            }
+<a href=#3285 id=3285 data-nosnippet>3285</a>        }
 <a href=#3286 id=3286 data-nosnippet>3286</a>    }
-<a href=#3287 id=3287 data-nosnippet>3287</a>
-<a href=#3288 id=3288 data-nosnippet>3288</a>    <span class="attr">#[test]
-<a href=#3289 id=3289 data-nosnippet>3289</a>    </span><span class="kw">fn </span>fixed_decimal_places_derives_lot_and_tick_precision() {
-<a href=#3290 id=3290 data-nosnippet>3290</a>        <span class="macro">assert_eq!</span>(
-<a href=#3291 id=3291 data-nosnippet>3291</a>            fixed_decimal_places(Fixed::from_units(<span class="number">1</span>) / Fixed::from_units(<span class="number">100</span>)),
-<a href=#3292 id=3292 data-nosnippet>3292</a>            <span class="number">2
-<a href=#3293 id=3293 data-nosnippet>3293</a>        </span>);
-<a href=#3294 id=3294 data-nosnippet>3294</a>        <span class="macro">assert_eq!</span>(
-<a href=#3295 id=3295 data-nosnippet>3295</a>            fixed_decimal_places(Fixed::from_units(<span class="number">1</span>) / Fixed::from_units(<span class="number">10_000</span>)),
-<a href=#3296 id=3296 data-nosnippet>3296</a>            <span class="number">4
-<a href=#3297 id=3297 data-nosnippet>3297</a>        </span>);
-<a href=#3298 id=3298 data-nosnippet>3298</a>        <span class="macro">assert_eq!</span>(fixed_decimal_places(Fixed::from_units(<span class="number">1</span>)), <span class="number">0</span>);
-<a href=#3299 id=3299 data-nosnippet>3299</a>    }
-<a href=#3300 id=3300 data-nosnippet>3300</a>
-<a href=#3301 id=3301 data-nosnippet>3301</a>    <span class="attr">#[test]
-<a href=#3302 id=3302 data-nosnippet>3302</a>    </span><span class="kw">fn </span>side_and_symbol_helpers_are_case_insensitive() {
-<a href=#3303 id=3303 data-nosnippet>3303</a>        <span class="macro">assert_eq!</span>(OrderSide::Buy, parse_side(<span class="string">"buy"</span>).unwrap());
-<a href=#3304 id=3304 data-nosnippet>3304</a>        <span class="macro">assert_eq!</span>(OrderSide::Sell, parse_side(<span class="string">"SELL"</span>).unwrap());
-<a href=#3305 id=3305 data-nosnippet>3305</a>        <span class="macro">assert!</span>(parse_side(<span class="string">"hold"</span>).is_err());
-<a href=#3306 id=3306 data-nosnippet>3306</a>        <span class="macro">assert_eq!</span>(<span class="string">"BTCUSDT"</span>, symbol_name(<span class="string">"btcusdt"</span>));
-<a href=#3307 id=3307 data-nosnippet>3307</a>    }
-<a href=#3308 id=3308 data-nosnippet>3308</a>
-<a href=#3309 id=3309 data-nosnippet>3309</a>    <span class="attr">#[test]
-<a href=#3310 id=3310 data-nosnippet>3310</a>    </span><span class="kw">fn </span>order_types_map_to_the_engine_shape() {
-<a href=#3311 id=3311 data-nosnippet>3311</a>        <span class="kw">let </span><span class="kw-2">mut </span>order = Order::new(
-<a href=#3312 id=3312 data-nosnippet>3312</a>            OrderSide::Buy,
-<a href=#3313 id=3313 data-nosnippet>3313</a>            Fixed::from_units(<span class="number">100</span>),
-<a href=#3314 id=3314 data-nosnippet>3314</a>            Fixed::from_units(<span class="number">1</span>),
-<a href=#3315 id=3315 data-nosnippet>3315</a>            <span class="number">7</span>,
-<a href=#3316 id=3316 data-nosnippet>3316</a>        );
-<a href=#3317 id=3317 data-nosnippet>3317</a>        order.post_only = <span class="bool-val">true</span>;
-<a href=#3318 id=3318 data-nosnippet>3318</a>        <span class="macro">assert_eq!</span>(<span class="string">"LIMIT_MAKER"</span>, exchange_order_type_from_order(<span class="kw-2">&amp;</span>order));
-<a href=#3319 id=3319 data-nosnippet>3319</a>        order.post_only = <span class="bool-val">false</span>;
-<a href=#3320 id=3320 data-nosnippet>3320</a>        order.stop_price = Fixed::from_units(<span class="number">90</span>);
-<a href=#3321 id=3321 data-nosnippet>3321</a>        <span class="macro">assert_eq!</span>(<span class="string">"STOP_LOSS_LIMIT"</span>, exchange_order_type_from_order(<span class="kw-2">&amp;</span>order));
-<a href=#3322 id=3322 data-nosnippet>3322</a>        order.live = OrderType::Market;
-<a href=#3323 id=3323 data-nosnippet>3323</a>        <span class="macro">assert_eq!</span>(<span class="string">"STOP_LOSS"</span>, exchange_order_type_from_order(<span class="kw-2">&amp;</span>order));
-<a href=#3324 id=3324 data-nosnippet>3324</a>        order.stop_price = Fixed::ZERO;
-<a href=#3325 id=3325 data-nosnippet>3325</a>        order.live = OrderType::Market;
-<a href=#3326 id=3326 data-nosnippet>3326</a>        <span class="macro">assert_eq!</span>(<span class="string">"MARKET"</span>, exchange_order_type_from_order(<span class="kw-2">&amp;</span>order));
-<a href=#3327 id=3327 data-nosnippet>3327</a>    }
-<a href=#3328 id=3328 data-nosnippet>3328</a>
-<a href=#3329 id=3329 data-nosnippet>3329</a>    <span class="attr">#[test]
-<a href=#3330 id=3330 data-nosnippet>3330</a>    </span><span class="kw">fn </span>trade_cursor_accepts_legacy_and_tied_positions() {
-<a href=#3331 id=3331 data-nosnippet>3331</a>        <span class="macro">assert_eq!</span>(trade_cursor(<span class="string">"15"</span>).unwrap(), (<span class="number">15</span>, <span class="number">0</span>));
-<a href=#3332 id=3332 data-nosnippet>3332</a>        <span class="macro">assert_eq!</span>(trade_cursor(<span class="string">"15:12"</span>).unwrap(), (<span class="number">15</span>, <span class="number">12</span>));
-<a href=#3333 id=3333 data-nosnippet>3333</a>        <span class="kw">for </span>bad <span class="kw">in </span>[<span class="string">""</span>, <span class="string">"15:"</span>, <span class="string">":1"</span>, <span class="string">"1:2:3"</span>, <span class="string">"a"</span>, <span class="string">"-1"</span>] {
-<a href=#3334 id=3334 data-nosnippet>3334</a>            <span class="macro">assert!</span>(trade_cursor(bad).is_err());
-<a href=#3335 id=3335 data-nosnippet>3335</a>        }
-<a href=#3336 id=3336 data-nosnippet>3336</a>    }
-<a href=#3337 id=3337 data-nosnippet>3337</a>
-<a href=#3338 id=3338 data-nosnippet>3338</a>    <span class="attr">#[test]
-<a href=#3339 id=3339 data-nosnippet>3339</a>    </span><span class="kw">fn </span>status_mapping_matches_exchange_labels() {
-<a href=#3340 id=3340 data-nosnippet>3340</a>        <span class="macro">assert_eq!</span>(<span class="string">"NEW"</span>, <span class="kw">crate</span>::state::lifecycle_status(<span class="string">"open"</span>, <span class="bool-val">false</span>, <span class="bool-val">false</span>));
-<a href=#3341 id=3341 data-nosnippet>3341</a>        <span class="macro">assert_eq!</span>(
-<a href=#3342 id=3342 data-nosnippet>3342</a>            <span class="string">"PARTIALLY_FILLED"</span>,
-<a href=#3343 id=3343 data-nosnippet>3343</a>            <span class="kw">crate</span>::state::lifecycle_status(<span class="string">"partially_filled"</span>, <span class="bool-val">false</span>, <span class="bool-val">false</span>)
-<a href=#3344 id=3344 data-nosnippet>3344</a>        );
-<a href=#3345 id=3345 data-nosnippet>3345</a>        <span class="macro">assert_eq!</span>(
-<a href=#3346 id=3346 data-nosnippet>3346</a>            <span class="string">"CANCELED"</span>,
-<a href=#3347 id=3347 data-nosnippet>3347</a>            <span class="kw">crate</span>::state::lifecycle_status(<span class="string">"cancelled"</span>, <span class="bool-val">false</span>, <span class="bool-val">false</span>)
-<a href=#3348 id=3348 data-nosnippet>3348</a>        );
-<a href=#3349 id=3349 data-nosnippet>3349</a>        <span class="macro">assert_eq!</span>(
-<a href=#3350 id=3350 data-nosnippet>3350</a>            <span class="string">"REJECTED"</span>,
-<a href=#3351 id=3351 data-nosnippet>3351</a>            <span class="kw">crate</span>::state::lifecycle_status(<span class="string">"rejected"</span>, <span class="bool-val">false</span>, <span class="bool-val">false</span>)
-<a href=#3352 id=3352 data-nosnippet>3352</a>        );
-<a href=#3353 id=3353 data-nosnippet>3353</a>        <span class="macro">assert_eq!</span>(
-<a href=#3354 id=3354 data-nosnippet>3354</a>            <span class="string">"EXPIRED"</span>,
-<a href=#3355 id=3355 data-nosnippet>3355</a>            <span class="kw">crate</span>::state::lifecycle_status(<span class="string">"expired"</span>, <span class="bool-val">false</span>, <span class="bool-val">false</span>)
-<a href=#3356 id=3356 data-nosnippet>3356</a>        );
-<a href=#3357 id=3357 data-nosnippet>3357</a>        <span class="macro">assert_eq!</span>(
-<a href=#3358 id=3358 data-nosnippet>3358</a>            <span class="string">"PENDING_CANCEL"</span>,
-<a href=#3359 id=3359 data-nosnippet>3359</a>            <span class="kw">crate</span>::state::lifecycle_status(<span class="string">"open"</span>, <span class="bool-val">true</span>, <span class="bool-val">false</span>)
-<a href=#3360 id=3360 data-nosnippet>3360</a>        );
-<a href=#3361 id=3361 data-nosnippet>3361</a>        <span class="macro">assert_eq!</span>(
-<a href=#3362 id=3362 data-nosnippet>3362</a>            <span class="string">"PENDING_AMEND"</span>,
-<a href=#3363 id=3363 data-nosnippet>3363</a>            <span class="kw">crate</span>::state::lifecycle_status(<span class="string">"open"</span>, <span class="bool-val">false</span>, <span class="bool-val">true</span>)
-<a href=#3364 id=3364 data-nosnippet>3364</a>        );
-<a href=#3365 id=3365 data-nosnippet>3365</a>        <span class="macro">assert_eq!</span>(
-<a href=#3366 id=3366 data-nosnippet>3366</a>            <span class="string">"PENDING_NEW"</span>,
-<a href=#3367 id=3367 data-nosnippet>3367</a>            <span class="kw">crate</span>::state::lifecycle_status(<span class="string">"pending_submit"</span>, <span class="bool-val">false</span>, <span class="bool-val">false</span>)
-<a href=#3368 id=3368 data-nosnippet>3368</a>        );
-<a href=#3369 id=3369 data-nosnippet>3369</a>    }
-<a href=#3370 id=3370 data-nosnippet>3370</a>
-<a href=#3371 id=3371 data-nosnippet>3371</a>    <span class="attr">#[test]
-<a href=#3372 id=3372 data-nosnippet>3372</a>    </span><span class="kw">fn </span>client_order_ids_are_opaque_but_safe() {
-<a href=#3373 id=3373 data-nosnippet>3373</a>        <span class="macro">assert!</span>(validate_client_order_id(<span class="string">"web-1"</span>).is_ok());
-<a href=#3374 id=3374 data-nosnippet>3374</a>        <span class="macro">assert!</span>(validate_client_order_id(<span class="string">"bad id"</span>).is_err());
-<a href=#3375 id=3375 data-nosnippet>3375</a>        <span class="macro">assert!</span>(validate_client_order_id(<span class="string">""</span>).is_err());
-<a href=#3376 id=3376 data-nosnippet>3376</a>    }
-<a href=#3377 id=3377 data-nosnippet>3377</a>
-<a href=#3378 id=3378 data-nosnippet>3378</a>    <span class="attr">#[test]
-<a href=#3379 id=3379 data-nosnippet>3379</a>    </span><span class="kw">fn </span>position_risk_rows_project_liquidation_and_adl_fields() {
-<a href=#3380 id=3380 data-nosnippet>3380</a>        <span class="kw">use </span>matchengine_perp_ledger::types::MarkPoint;
-<a href=#3381 id=3381 data-nosnippet>3381</a>        <span class="kw">use </span>matchengine_perp_ledger::types::Position;
-<a href=#3382 id=3382 data-nosnippet>3382</a>        <span class="kw">use </span>matchengine_perp_ledger::types::PositionRisk;
-<a href=#3383 id=3383 data-nosnippet>3383</a>        <span class="kw">use </span>matchengine_perp_ledger::types::PositionView;
-<a href=#3384 id=3384 data-nosnippet>3384</a>        <span class="kw">use </span>matchengine_perp_ledger::types::UserStateView;
-<a href=#3385 id=3385 data-nosnippet>3385</a>        <span class="kw">let </span>position = Position {
-<a href=#3386 id=3386 data-nosnippet>3386</a>            user: <span class="number">7</span>,
-<a href=#3387 id=3387 data-nosnippet>3387</a>            instrument: <span class="number">1</span>,
-<a href=#3388 id=3388 data-nosnippet>3388</a>            size: Fixed::from_units(<span class="number">1</span>),
-<a href=#3389 id=3389 data-nosnippet>3389</a>            entry_price: Fixed::from_units(<span class="number">100</span>),
-<a href=#3390 id=3390 data-nosnippet>3390</a>            margin: Fixed::from_units(<span class="number">10</span>),
-<a href=#3391 id=3391 data-nosnippet>3391</a>            realized_pnl: Fixed::ZERO,
-<a href=#3392 id=3392 data-nosnippet>3392</a>            funding_index: Fixed::ZERO,
-<a href=#3393 id=3393 data-nosnippet>3393</a>            liquidation_price: Fixed::from_units(<span class="number">90</span>),
-<a href=#3394 id=3394 data-nosnippet>3394</a>            state: matchengine_perp_ledger::types::PositionState::Open,
-<a href=#3395 id=3395 data-nosnippet>3395</a>            opened_seq: <span class="number">1</span>,
-<a href=#3396 id=3396 data-nosnippet>3396</a>            updated_seq: <span class="number">2</span>,
-<a href=#3397 id=3397 data-nosnippet>3397</a>        };
-<a href=#3398 id=3398 data-nosnippet>3398</a>        <span class="kw">let </span>risk = PositionRisk {
-<a href=#3399 id=3399 data-nosnippet>3399</a>            user: <span class="number">7</span>,
-<a href=#3400 id=3400 data-nosnippet>3400</a>            instrument: <span class="number">1</span>,
-<a href=#3401 id=3401 data-nosnippet>3401</a>            size: Fixed::from_units(<span class="number">1</span>),
-<a href=#3402 id=3402 data-nosnippet>3402</a>            entry_price: Fixed::from_units(<span class="number">100</span>),
-<a href=#3403 id=3403 data-nosnippet>3403</a>            margin: Fixed::from_units(<span class="number">10</span>),
-<a href=#3404 id=3404 data-nosnippet>3404</a>            mark: Fixed::from_units(<span class="number">105</span>),
-<a href=#3405 id=3405 data-nosnippet>3405</a>            equity: Fixed::from_units(<span class="number">15</span>),
-<a href=#3406 id=3406 data-nosnippet>3406</a>            unrealized_pnl: Fixed::from_units(<span class="number">5</span>),
-<a href=#3407 id=3407 data-nosnippet>3407</a>            maintenance_margin: Fixed::from_units(<span class="number">5</span>),
-<a href=#3408 id=3408 data-nosnippet>3408</a>            health: Fixed::from_units(<span class="number">3</span>),
-<a href=#3409 id=3409 data-nosnippet>3409</a>            liquidation_price: Fixed::from_units(<span class="number">91</span>),
-<a href=#3410 id=3410 data-nosnippet>3410</a>            adl_rank: Fixed::from_units(<span class="number">2</span>),
-<a href=#3411 id=3411 data-nosnippet>3411</a>        };
-<a href=#3412 id=3412 data-nosnippet>3412</a>        <span class="kw">let </span>view = UserStateView {
-<a href=#3413 id=3413 data-nosnippet>3413</a>            user: <span class="number">7</span>,
-<a href=#3414 id=3414 data-nosnippet>3414</a>            asset: <span class="number">1</span>,
-<a href=#3415 id=3415 data-nosnippet>3415</a>            instrument: <span class="number">1</span>,
-<a href=#3416 id=3416 data-nosnippet>3416</a>            account: matchengine_perp_ledger::types::AccountView {
-<a href=#3417 id=3417 data-nosnippet>3417</a>                available: Fixed::from_units(<span class="number">990</span>),
-<a href=#3418 id=3418 data-nosnippet>3418</a>                held: Fixed::from_units(<span class="number">10</span>),
-<a href=#3419 id=3419 data-nosnippet>3419</a>                seq: <span class="number">2</span>,
-<a href=#3420 id=3420 data-nosnippet>3420</a>            },
-<a href=#3421 id=3421 data-nosnippet>3421</a>            positions: <span class="macro">vec!</span>[PositionView {
-<a href=#3422 id=3422 data-nosnippet>3422</a>                position,
-<a href=#3423 id=3423 data-nosnippet>3423</a>                mark: <span class="prelude-val">Some</span>(MarkPoint {
-<a href=#3424 id=3424 data-nosnippet>3424</a>                    index: Fixed::from_units(<span class="number">104</span>),
-<a href=#3425 id=3425 data-nosnippet>3425</a>                    mark: Fixed::from_units(<span class="number">105</span>),
-<a href=#3426 id=3426 data-nosnippet>3426</a>                    timestamp_ms: <span class="number">1</span>,
-<a href=#3427 id=3427 data-nosnippet>3427</a>                }),
-<a href=#3428 id=3428 data-nosnippet>3428</a>            }],
-<a href=#3429 id=3429 data-nosnippet>3429</a>            conditionals: Vec::new(),
-<a href=#3430 id=3430 data-nosnippet>3430</a>            transfers: Vec::new(),
-<a href=#3431 id=3431 data-nosnippet>3431</a>            mark: <span class="prelude-val">Some</span>(MarkPoint {
-<a href=#3432 id=3432 data-nosnippet>3432</a>                index: Fixed::from_units(<span class="number">104</span>),
-<a href=#3433 id=3433 data-nosnippet>3433</a>                mark: Fixed::from_units(<span class="number">105</span>),
-<a href=#3434 id=3434 data-nosnippet>3434</a>                timestamp_ms: <span class="number">1</span>,
-<a href=#3435 id=3435 data-nosnippet>3435</a>            }),
-<a href=#3436 id=3436 data-nosnippet>3436</a>            instrument_risk: <span class="prelude-val">None</span>,
-<a href=#3437 id=3437 data-nosnippet>3437</a>            account_risk: <span class="prelude-val">Some</span>(risk),
-<a href=#3438 id=3438 data-nosnippet>3438</a>            seq: <span class="number">2</span>,
-<a href=#3439 id=3439 data-nosnippet>3439</a>        };
-<a href=#3440 id=3440 data-nosnippet>3440</a>        <span class="kw">let </span>rows = position_risk_rows(<span class="string">"BTCUSDT"</span>, <span class="string">"USDT"</span>, <span class="kw-2">&amp;</span>view);
-<a href=#3441 id=3441 data-nosnippet>3441</a>        <span class="kw">let </span>row = <span class="kw-2">&amp;</span>rows.as_array().unwrap()[<span class="number">0</span>];
-<a href=#3442 id=3442 data-nosnippet>3442</a>        <span class="macro">assert_eq!</span>(<span class="string">"BTCUSDT"</span>, row[<span class="string">"symbol"</span>]);
-<a href=#3443 id=3443 data-nosnippet>3443</a>        <span class="macro">assert_eq!</span>(<span class="string">"1"</span>, row[<span class="string">"positionAmt"</span>]);
-<a href=#3444 id=3444 data-nosnippet>3444</a>        <span class="macro">assert_eq!</span>(<span class="string">"100"</span>, row[<span class="string">"entryPrice"</span>]);
-<a href=#3445 id=3445 data-nosnippet>3445</a>        <span class="macro">assert_eq!</span>(<span class="string">"105"</span>, row[<span class="string">"markPrice"</span>]);
-<a href=#3446 id=3446 data-nosnippet>3446</a>        <span class="macro">assert_eq!</span>(<span class="string">"5"</span>, row[<span class="string">"unRealizedProfit"</span>]);
-<a href=#3447 id=3447 data-nosnippet>3447</a>        <span class="macro">assert_eq!</span>(<span class="string">"91"</span>, row[<span class="string">"liquidationPrice"</span>]);
-<a href=#3448 id=3448 data-nosnippet>3448</a>        <span class="macro">assert_eq!</span>(<span class="string">"2"</span>, row[<span class="string">"adlRank"</span>]);
-<a href=#3449 id=3449 data-nosnippet>3449</a>        <span class="macro">assert_eq!</span>(<span class="string">"5"</span>, row[<span class="string">"maintenanceMargin"</span>]);
-<a href=#3450 id=3450 data-nosnippet>3450</a>        <span class="macro">assert_eq!</span>(<span class="string">"USDT"</span>, row[<span class="string">"marginAsset"</span>]);
+<a href=#3287 id=3287 data-nosnippet>3287</a>    <span class="kw">let </span>wanted_types: <span class="prelude-ty">Option</span>&lt;Vec&lt;String&gt;&gt; = params.income_type.as_deref().map(|raw| {
+<a href=#3288 id=3288 data-nosnippet>3288</a>        raw.split(<span class="string">','</span>)
+<a href=#3289 id=3289 data-nosnippet>3289</a>            .map(|part| part.trim().to_ascii_uppercase())
+<a href=#3290 id=3290 data-nosnippet>3290</a>            .filter(|part| !part.is_empty())
+<a href=#3291 id=3291 data-nosnippet>3291</a>            .collect()
+<a href=#3292 id=3292 data-nosnippet>3292</a>    });
+<a href=#3293 id=3293 data-nosnippet>3293</a>    <span class="kw">let </span>cursor = params.cursor.or(params.before);
+<a href=#3294 id=3294 data-nosnippet>3294</a>    rows.retain(|(value, key)| {
+<a href=#3295 id=3295 data-nosnippet>3295</a>        <span class="kw">let </span>income_type = value[<span class="string">"incomeType"</span>].as_str().unwrap_or_default();
+<a href=#3296 id=3296 data-nosnippet>3296</a>        <span class="kw">let </span>time = value[<span class="string">"time"</span>].as_u64().unwrap_or(<span class="number">0</span>);
+<a href=#3297 id=3297 data-nosnippet>3297</a>        wanted_types.as_ref().is_none_or(|types| {
+<a href=#3298 id=3298 data-nosnippet>3298</a>            types.is_empty() || types.iter().any(|wanted| wanted == income_type)
+<a href=#3299 id=3299 data-nosnippet>3299</a>        }) &amp;&amp; params.start_time.is_none_or(|start| time &gt;= start)
+<a href=#3300 id=3300 data-nosnippet>3300</a>            &amp;&amp; params.end_time.is_none_or(|end| time &lt;= end)
+<a href=#3301 id=3301 data-nosnippet>3301</a>            &amp;&amp; cursor
+<a href=#3302 id=3302 data-nosnippet>3302</a>                .as_ref()
+<a href=#3303 id=3303 data-nosnippet>3303</a>                .is_none_or(|cursor| key.as_str() &lt; cursor.as_str())
+<a href=#3304 id=3304 data-nosnippet>3304</a>    });
+<a href=#3305 id=3305 data-nosnippet>3305</a>    rows.sort_by(|left, right| right.<span class="number">1</span>.cmp(<span class="kw-2">&amp;</span>left.<span class="number">1</span>));
+<a href=#3306 id=3306 data-nosnippet>3306</a>    <span class="kw">let </span>has_more = rows.len() &gt; limit;
+<a href=#3307 id=3307 data-nosnippet>3307</a>    <span class="kw">let </span>next_cursor = <span class="kw">if </span>has_more {
+<a href=#3308 id=3308 data-nosnippet>3308</a>        rows.get(limit.saturating_sub(<span class="number">1</span>))
+<a href=#3309 id=3309 data-nosnippet>3309</a>            .map(|(<span class="kw">_</span>, key)| key.clone())
+<a href=#3310 id=3310 data-nosnippet>3310</a>    } <span class="kw">else </span>{
+<a href=#3311 id=3311 data-nosnippet>3311</a>        <span class="prelude-val">None
+<a href=#3312 id=3312 data-nosnippet>3312</a>    </span>};
+<a href=#3313 id=3313 data-nosnippet>3313</a>    rows.truncate(limit);
+<a href=#3314 id=3314 data-nosnippet>3314</a>    <span class="prelude-val">Ok</span>((
+<a href=#3315 id=3315 data-nosnippet>3315</a>        rows.into_iter().map(|(value, <span class="kw">_</span>)| value).collect(),
+<a href=#3316 id=3316 data-nosnippet>3316</a>        next_cursor,
+<a href=#3317 id=3317 data-nosnippet>3317</a>    ))
+<a href=#3318 id=3318 data-nosnippet>3318</a>}
+<a href=#3319 id=3319 data-nosnippet>3319</a>
+<a href=#3320 id=3320 data-nosnippet>3320</a><span class="attr">#[cfg(test)]
+<a href=#3321 id=3321 data-nosnippet>3321</a></span><span class="kw">mod </span>tests {
+<a href=#3322 id=3322 data-nosnippet>3322</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#3323 id=3323 data-nosnippet>3323</a>    <span class="kw">use </span>std::time::Duration;
+<a href=#3324 id=3324 data-nosnippet>3324</a>
+<a href=#3325 id=3325 data-nosnippet>3325</a>    <span class="kw">use </span>actix_web::App;
+<a href=#3326 id=3326 data-nosnippet>3326</a>    <span class="kw">use </span>actix_web::test <span class="kw">as </span>actix_test;
+<a href=#3327 id=3327 data-nosnippet>3327</a>
+<a href=#3328 id=3328 data-nosnippet>3328</a>    <span class="kw">use </span><span class="kw">crate</span>::state::OrderEntryMode;
+<a href=#3329 id=3329 data-nosnippet>3329</a>    <span class="kw">use </span><span class="kw">crate</span>::state::TargetSpec;
+<a href=#3330 id=3330 data-nosnippet>3330</a>
+<a href=#3331 id=3331 data-nosnippet>3331</a>    <span class="attr">#[test]
+<a href=#3332 id=3332 data-nosnippet>3332</a>    </span><span class="kw">fn </span>executed_quote_includes_both_sides_and_fills_before_repricing() {
+<a href=#3333 id=3333 data-nosnippet>3333</a>        <span class="kw">let </span>order = Order::new(
+<a href=#3334 id=3334 data-nosnippet>3334</a>            OrderSide::Buy,
+<a href=#3335 id=3335 data-nosnippet>3335</a>            Fixed::from_units(<span class="number">105</span>),
+<a href=#3336 id=3336 data-nosnippet>3336</a>            Fixed::from_units(<span class="number">3</span>),
+<a href=#3337 id=3337 data-nosnippet>3337</a>            <span class="number">12</span>,
+<a href=#3338 id=3338 data-nosnippet>3338</a>        );
+<a href=#3339 id=3339 data-nosnippet>3339</a>        <span class="kw">let </span><span class="kw-2">mut </span>row = exchange_order_from_engine(<span class="string">"btcusdt"</span>, <span class="kw-2">&amp;</span>order);
+<a href=#3340 id=3340 data-nosnippet>3340</a>        row.executed_qty = Fixed::from_units(<span class="number">2</span>);
+<a href=#3341 id=3341 data-nosnippet>3341</a>        <span class="kw">let </span><span class="kw-2">mut </span>first = MatchEvent::for_cancel(<span class="number">1</span>, <span class="kw-2">&amp;</span>order);
+<a href=#3342 id=3342 data-nosnippet>3342</a>        first.kind = MatchEventKind::Fill;
+<a href=#3343 id=3343 data-nosnippet>3343</a>        first.order_sequence = <span class="number">10</span>;
+<a href=#3344 id=3344 data-nosnippet>3344</a>        first.price = Fixed::from_units(<span class="number">100</span>);
+<a href=#3345 id=3345 data-nosnippet>3345</a>        first.volume = Fixed::from_units(<span class="number">1</span>);
+<a href=#3346 id=3346 data-nosnippet>3346</a>        first.quote_volume = first.price;
+<a href=#3347 id=3347 data-nosnippet>3347</a>        <span class="kw">let </span><span class="kw-2">mut </span>amend = MatchEvent::for_cancel(<span class="number">2</span>, <span class="kw-2">&amp;</span>order);
+<a href=#3348 id=3348 data-nosnippet>3348</a>        amend.kind = MatchEventKind::Amended;
+<a href=#3349 id=3349 data-nosnippet>3349</a>        amend.previous_sequence = <span class="prelude-val">Some</span>(<span class="number">10</span>);
+<a href=#3350 id=3350 data-nosnippet>3350</a>        <span class="kw">let </span><span class="kw-2">mut </span>last = first;
+<a href=#3351 id=3351 data-nosnippet>3351</a>        last.order_sequence = <span class="number">13</span>;
+<a href=#3352 id=3352 data-nosnippet>3352</a>        last.counterparty_sequence = <span class="prelude-val">Some</span>(<span class="number">12</span>);
+<a href=#3353 id=3353 data-nosnippet>3353</a>        last.price = Fixed::from_units(<span class="number">105</span>);
+<a href=#3354 id=3354 data-nosnippet>3354</a>        last.quote_volume = last.price;
+<a href=#3355 id=3355 data-nosnippet>3355</a>        project_spot_quotes(std::slice::from_mut(<span class="kw-2">&amp;mut </span>row), <span class="kw-2">&amp;</span>[first, amend, last]);
+<a href=#3356 id=3356 data-nosnippet>3356</a>        <span class="macro">assert_eq!</span>(row.cummulative_quote_qty, Fixed::from_units(<span class="number">205</span>));
+<a href=#3357 id=3357 data-nosnippet>3357</a>        project_spot_quotes(std::slice::from_mut(<span class="kw-2">&amp;mut </span>row), <span class="kw-2">&amp;</span>[amend, last]);
+<a href=#3358 id=3358 data-nosnippet>3358</a>        <span class="macro">assert_eq!</span>(row.cummulative_quote_qty, Fixed::from_units(-<span class="number">1</span>));
+<a href=#3359 id=3359 data-nosnippet>3359</a>    }
+<a href=#3360 id=3360 data-nosnippet>3360</a>
+<a href=#3361 id=3361 data-nosnippet>3361</a>    <span class="attr">#[test]
+<a href=#3362 id=3362 data-nosnippet>3362</a>    </span><span class="kw">fn </span>fixed_decimal_places_derives_lot_and_tick_precision() {
+<a href=#3363 id=3363 data-nosnippet>3363</a>        <span class="macro">assert_eq!</span>(
+<a href=#3364 id=3364 data-nosnippet>3364</a>            fixed_decimal_places(Fixed::from_units(<span class="number">1</span>) / Fixed::from_units(<span class="number">100</span>)),
+<a href=#3365 id=3365 data-nosnippet>3365</a>            <span class="number">2
+<a href=#3366 id=3366 data-nosnippet>3366</a>        </span>);
+<a href=#3367 id=3367 data-nosnippet>3367</a>        <span class="macro">assert_eq!</span>(
+<a href=#3368 id=3368 data-nosnippet>3368</a>            fixed_decimal_places(Fixed::from_units(<span class="number">1</span>) / Fixed::from_units(<span class="number">10_000</span>)),
+<a href=#3369 id=3369 data-nosnippet>3369</a>            <span class="number">4
+<a href=#3370 id=3370 data-nosnippet>3370</a>        </span>);
+<a href=#3371 id=3371 data-nosnippet>3371</a>        <span class="macro">assert_eq!</span>(fixed_decimal_places(Fixed::from_units(<span class="number">1</span>)), <span class="number">0</span>);
+<a href=#3372 id=3372 data-nosnippet>3372</a>    }
+<a href=#3373 id=3373 data-nosnippet>3373</a>
+<a href=#3374 id=3374 data-nosnippet>3374</a>    <span class="attr">#[test]
+<a href=#3375 id=3375 data-nosnippet>3375</a>    </span><span class="kw">fn </span>side_and_symbol_helpers_are_case_insensitive() {
+<a href=#3376 id=3376 data-nosnippet>3376</a>        <span class="macro">assert_eq!</span>(OrderSide::Buy, parse_side(<span class="string">"buy"</span>).unwrap());
+<a href=#3377 id=3377 data-nosnippet>3377</a>        <span class="macro">assert_eq!</span>(OrderSide::Sell, parse_side(<span class="string">"SELL"</span>).unwrap());
+<a href=#3378 id=3378 data-nosnippet>3378</a>        <span class="macro">assert!</span>(parse_side(<span class="string">"hold"</span>).is_err());
+<a href=#3379 id=3379 data-nosnippet>3379</a>        <span class="macro">assert_eq!</span>(<span class="string">"BTCUSDT"</span>, symbol_name(<span class="string">"btcusdt"</span>));
+<a href=#3380 id=3380 data-nosnippet>3380</a>    }
+<a href=#3381 id=3381 data-nosnippet>3381</a>
+<a href=#3382 id=3382 data-nosnippet>3382</a>    <span class="attr">#[test]
+<a href=#3383 id=3383 data-nosnippet>3383</a>    </span><span class="kw">fn </span>order_types_map_to_the_engine_shape() {
+<a href=#3384 id=3384 data-nosnippet>3384</a>        <span class="kw">let </span><span class="kw-2">mut </span>order = Order::new(
+<a href=#3385 id=3385 data-nosnippet>3385</a>            OrderSide::Buy,
+<a href=#3386 id=3386 data-nosnippet>3386</a>            Fixed::from_units(<span class="number">100</span>),
+<a href=#3387 id=3387 data-nosnippet>3387</a>            Fixed::from_units(<span class="number">1</span>),
+<a href=#3388 id=3388 data-nosnippet>3388</a>            <span class="number">7</span>,
+<a href=#3389 id=3389 data-nosnippet>3389</a>        );
+<a href=#3390 id=3390 data-nosnippet>3390</a>        order.post_only = <span class="bool-val">true</span>;
+<a href=#3391 id=3391 data-nosnippet>3391</a>        <span class="macro">assert_eq!</span>(<span class="string">"LIMIT_MAKER"</span>, exchange_order_type_from_order(<span class="kw-2">&amp;</span>order));
+<a href=#3392 id=3392 data-nosnippet>3392</a>        order.post_only = <span class="bool-val">false</span>;
+<a href=#3393 id=3393 data-nosnippet>3393</a>        order.stop_price = Fixed::from_units(<span class="number">90</span>);
+<a href=#3394 id=3394 data-nosnippet>3394</a>        <span class="macro">assert_eq!</span>(<span class="string">"STOP_LOSS_LIMIT"</span>, exchange_order_type_from_order(<span class="kw-2">&amp;</span>order));
+<a href=#3395 id=3395 data-nosnippet>3395</a>        order.live = OrderType::Market;
+<a href=#3396 id=3396 data-nosnippet>3396</a>        <span class="macro">assert_eq!</span>(<span class="string">"STOP_LOSS"</span>, exchange_order_type_from_order(<span class="kw-2">&amp;</span>order));
+<a href=#3397 id=3397 data-nosnippet>3397</a>        order.stop_price = Fixed::ZERO;
+<a href=#3398 id=3398 data-nosnippet>3398</a>        order.live = OrderType::Market;
+<a href=#3399 id=3399 data-nosnippet>3399</a>        <span class="macro">assert_eq!</span>(<span class="string">"MARKET"</span>, exchange_order_type_from_order(<span class="kw-2">&amp;</span>order));
+<a href=#3400 id=3400 data-nosnippet>3400</a>    }
+<a href=#3401 id=3401 data-nosnippet>3401</a>
+<a href=#3402 id=3402 data-nosnippet>3402</a>    <span class="attr">#[test]
+<a href=#3403 id=3403 data-nosnippet>3403</a>    </span><span class="kw">fn </span>trade_cursor_accepts_legacy_tied_and_time_positions() {
+<a href=#3404 id=3404 data-nosnippet>3404</a>        <span class="macro">assert_eq!</span>(
+<a href=#3405 id=3405 data-nosnippet>3405</a>            TradeCursor::parse(<span class="string">"15"</span>).unwrap(),
+<a href=#3406 id=3406 data-nosnippet>3406</a>            TradeCursor::TradeOnly { trade_id: <span class="number">15 </span>}
+<a href=#3407 id=3407 data-nosnippet>3407</a>        );
+<a href=#3408 id=3408 data-nosnippet>3408</a>        <span class="macro">assert_eq!</span>(
+<a href=#3409 id=3409 data-nosnippet>3409</a>            TradeCursor::parse(<span class="string">"15:12"</span>).unwrap(),
+<a href=#3410 id=3410 data-nosnippet>3410</a>            TradeCursor::TiedTrade {
+<a href=#3411 id=3411 data-nosnippet>3411</a>                trade_id: <span class="number">15</span>,
+<a href=#3412 id=3412 data-nosnippet>3412</a>                order_sequence: <span class="number">12
+<a href=#3413 id=3413 data-nosnippet>3413</a>            </span>}
+<a href=#3414 id=3414 data-nosnippet>3414</a>        );
+<a href=#3415 id=3415 data-nosnippet>3415</a>        <span class="macro">assert_eq!</span>(
+<a href=#3416 id=3416 data-nosnippet>3416</a>            TradeCursor::parse(<span class="string">"1700000000000:15:12"</span>).unwrap(),
+<a href=#3417 id=3417 data-nosnippet>3417</a>            TradeCursor::TimeKey {
+<a href=#3418 id=3418 data-nosnippet>3418</a>                time: <span class="number">1_700_000_000_000</span>,
+<a href=#3419 id=3419 data-nosnippet>3419</a>                trade_id: <span class="number">15</span>,
+<a href=#3420 id=3420 data-nosnippet>3420</a>                order_sequence: <span class="number">12
+<a href=#3421 id=3421 data-nosnippet>3421</a>            </span>}
+<a href=#3422 id=3422 data-nosnippet>3422</a>        );
+<a href=#3423 id=3423 data-nosnippet>3423</a>        <span class="kw">for </span>bad <span class="kw">in </span>[<span class="string">""</span>, <span class="string">"15:"</span>, <span class="string">":1"</span>, <span class="string">"1:2:3:4"</span>, <span class="string">"a"</span>, <span class="string">"-1"</span>] {
+<a href=#3424 id=3424 data-nosnippet>3424</a>            <span class="macro">assert!</span>(TradeCursor::parse(bad).is_err());
+<a href=#3425 id=3425 data-nosnippet>3425</a>        }
+<a href=#3426 id=3426 data-nosnippet>3426</a>    }
+<a href=#3427 id=3427 data-nosnippet>3427</a>
+<a href=#3428 id=3428 data-nosnippet>3428</a>    <span class="kw">fn </span>test_trade_row(
+<a href=#3429 id=3429 data-nosnippet>3429</a>        time: u64,
+<a href=#3430 id=3430 data-nosnippet>3430</a>        trade_id: u64,
+<a href=#3431 id=3431 data-nosnippet>3431</a>        order_sequence: u64,
+<a href=#3432 id=3432 data-nosnippet>3432</a>        client_order_id: <span class="kw-2">&amp;</span>str,
+<a href=#3433 id=3433 data-nosnippet>3433</a>    ) -&gt; TradeHistoryRow {
+<a href=#3434 id=3434 data-nosnippet>3434</a>        TradeHistoryRow {
+<a href=#3435 id=3435 data-nosnippet>3435</a>            symbol: <span class="string">"BTCUSDT"</span>.to_string(),
+<a href=#3436 id=3436 data-nosnippet>3436</a>            quote_asset: <span class="string">"USDT"</span>.to_string(),
+<a href=#3437 id=3437 data-nosnippet>3437</a>            trade_id,
+<a href=#3438 id=3438 data-nosnippet>3438</a>            order_sequence,
+<a href=#3439 id=3439 data-nosnippet>3439</a>            side: OrderSide::Buy,
+<a href=#3440 id=3440 data-nosnippet>3440</a>            price: Fixed::from_units(<span class="number">100</span>),
+<a href=#3441 id=3441 data-nosnippet>3441</a>            qty: Fixed::from_units(<span class="number">1</span>),
+<a href=#3442 id=3442 data-nosnippet>3442</a>            quote_qty: Fixed::from_units(<span class="number">100</span>),
+<a href=#3443 id=3443 data-nosnippet>3443</a>            time,
+<a href=#3444 id=3444 data-nosnippet>3444</a>            fee: Fixed::ZERO,
+<a href=#3445 id=3445 data-nosnippet>3445</a>            fee_asset: <span class="string">"USDT"</span>.to_string(),
+<a href=#3446 id=3446 data-nosnippet>3446</a>            is_maker: <span class="bool-val">false</span>,
+<a href=#3447 id=3447 data-nosnippet>3447</a>            intent_id: u128::from(order_sequence),
+<a href=#3448 id=3448 data-nosnippet>3448</a>            client_order_id: <span class="prelude-val">Some</span>(client_order_id.to_string()),
+<a href=#3449 id=3449 data-nosnippet>3449</a>            realized_pnl: Fixed::ZERO,
+<a href=#3450 id=3450 data-nosnippet>3450</a>        }
 <a href=#3451 id=3451 data-nosnippet>3451</a>    }
 <a href=#3452 id=3452 data-nosnippet>3452</a>
 <a href=#3453 id=3453 data-nosnippet>3453</a>    <span class="attr">#[test]
-<a href=#3454 id=3454 data-nosnippet>3454</a>    </span><span class="kw">fn </span>api_errors_use_exchange_codes() {
-<a href=#3455 id=3455 data-nosnippet>3455</a>        <span class="kw">let </span>error = ExchangeError::from(ApiError::bad_request(<span class="string">"Invalid symbol."</span>));
-<a href=#3456 id=3456 data-nosnippet>3456</a>        <span class="macro">assert_eq!</span>(-<span class="number">1100</span>, error.code);
-<a href=#3457 id=3457 data-nosnippet>3457</a>        <span class="macro">assert_eq!</span>(<span class="number">400</span>, error.status.as_u16());
-<a href=#3458 id=3458 data-nosnippet>3458</a>
-<a href=#3459 id=3459 data-nosnippet>3459</a>        <span class="kw">let </span>error =
-<a href=#3460 id=3460 data-nosnippet>3460</a>            ExchangeError::from(ApiError::conflict(<span class="string">"ledger_rejected"</span>, <span class="string">"insufficient_funds"</span>));
-<a href=#3461 id=3461 data-nosnippet>3461</a>        <span class="macro">assert_eq!</span>(-<span class="number">2010</span>, error.code);
-<a href=#3462 id=3462 data-nosnippet>3462</a>        <span class="macro">assert!</span>(error.msg.contains(<span class="string">"insufficient balance"</span>), <span class="string">"{}"</span>, error.msg);
-<a href=#3463 id=3463 data-nosnippet>3463</a>
-<a href=#3464 id=3464 data-nosnippet>3464</a>        <span class="comment">// #63i: ambiguous timeout keeps 504/-1007/timeout/retryable and never
-<a href=#3465 id=3465 data-nosnippet>3465</a>        // reports REJECTED.
-<a href=#3466 id=3466 data-nosnippet>3466</a>        </span><span class="kw">let </span>timeout = ExchangeError::from(ApiError::new(
-<a href=#3467 id=3467 data-nosnippet>3467</a>            StatusCode::GATEWAY_TIMEOUT,
-<a href=#3468 id=3468 data-nosnippet>3468</a>            <span class="string">"timeout"</span>,
-<a href=#3469 id=3469 data-nosnippet>3469</a>            <span class="string">"engine read timed out"</span>,
-<a href=#3470 id=3470 data-nosnippet>3470</a>        ));
-<a href=#3471 id=3471 data-nosnippet>3471</a>        <span class="macro">assert_eq!</span>(<span class="number">504</span>, timeout.status.as_u16());
-<a href=#3472 id=3472 data-nosnippet>3472</a>        <span class="macro">assert_eq!</span>(-<span class="number">1007</span>, timeout.code);
-<a href=#3473 id=3473 data-nosnippet>3473</a>        <span class="macro">assert_eq!</span>(<span class="string">"timeout"</span>, timeout.kind);
-<a href=#3474 id=3474 data-nosnippet>3474</a>        <span class="macro">assert!</span>(!timeout.msg.to_uppercase().contains(<span class="string">"REJECTED"</span>));
-<a href=#3475 id=3475 data-nosnippet>3475</a>    }
-<a href=#3476 id=3476 data-nosnippet>3476</a>
-<a href=#3477 id=3477 data-nosnippet>3477</a>    <span class="attr">#[actix_web::test]
-<a href=#3478 id=3478 data-nosnippet>3478</a>    </span><span class="kw">async fn </span>unknown_symbol_uses_the_borrowed_error_shape() {
-<a href=#3479 id=3479 data-nosnippet>3479</a>        <span class="kw">let </span>targets = <span class="macro">vec!</span>[TargetSpec {
-<a href=#3480 id=3480 data-nosnippet>3480</a>            id: <span class="string">"btcusdt"</span>.to_string(),
-<a href=#3481 id=3481 data-nosnippet>3481</a>            label: <span class="string">"BTC/USDT"</span>.to_string(),
-<a href=#3482 id=3482 data-nosnippet>3482</a>            engine: <span class="string">"127.0.0.1:1"</span>.to_string(),
-<a href=#3483 id=3483 data-nosnippet>3483</a>            engine_id: <span class="number">1</span>,
-<a href=#3484 id=3484 data-nosnippet>3484</a>            product: <span class="kw">crate</span>::freeze::Product::Spot,
-<a href=#3485 id=3485 data-nosnippet>3485</a>            phase: String::new(),
-<a href=#3486 id=3486 data-nosnippet>3486</a>            chain_revision: <span class="number">0</span>,
-<a href=#3487 id=3487 data-nosnippet>3487</a>            group: String::new(),
-<a href=#3488 id=3488 data-nosnippet>3488</a>            engine_members: Vec::new(),
-<a href=#3489 id=3489 data-nosnippet>3489</a>            ledger_addr: <span class="prelude-val">None</span>,
-<a href=#3490 id=3490 data-nosnippet>3490</a>            ledger_target: <span class="prelude-val">None</span>,
-<a href=#3491 id=3491 data-nosnippet>3491</a>            perp_ledger_addr: <span class="prelude-val">None</span>,
-<a href=#3492 id=3492 data-nosnippet>3492</a>            perp_instrument: <span class="prelude-val">None</span>,
-<a href=#3493 id=3493 data-nosnippet>3493</a>            perp_target: <span class="prelude-val">None</span>,
-<a href=#3494 id=3494 data-nosnippet>3494</a>            perp_mark_addr: <span class="prelude-val">None</span>,
-<a href=#3495 id=3495 data-nosnippet>3495</a>            delivery_ledger_addr: <span class="prelude-val">None</span>,
-<a href=#3496 id=3496 data-nosnippet>3496</a>            delivery_ledger_shards: Vec::new(),
-<a href=#3497 id=3497 data-nosnippet>3497</a>            delivery_contract: <span class="prelude-val">None</span>,
-<a href=#3498 id=3498 data-nosnippet>3498</a>            delivery_target: <span class="prelude-val">None</span>,
-<a href=#3499 id=3499 data-nosnippet>3499</a>            delivery_mark_addr: <span class="prelude-val">None</span>,
-<a href=#3500 id=3500 data-nosnippet>3500</a>            delivery_expiry_ts: <span class="prelude-val">None</span>,
-<a href=#3501 id=3501 data-nosnippet>3501</a>            delivery_last_trade_ts: <span class="prelude-val">None</span>,
-<a href=#3502 id=3502 data-nosnippet>3502</a>            delivery_settlement_ts: <span class="prelude-val">None</span>,
-<a href=#3503 id=3503 data-nosnippet>3503</a>            delivery_contract_type: <span class="prelude-val">None</span>,
-<a href=#3504 id=3504 data-nosnippet>3504</a>            delivery_display_alias: <span class="prelude-val">None</span>,
-<a href=#3505 id=3505 data-nosnippet>3505</a>            delivery_multiplier: <span class="prelude-val">None</span>,
-<a href=#3506 id=3506 data-nosnippet>3506</a>            options_ledger_addr: <span class="prelude-val">None</span>,
-<a href=#3507 id=3507 data-nosnippet>3507</a>            options_contract: <span class="prelude-val">None</span>,
-<a href=#3508 id=3508 data-nosnippet>3508</a>            options_target: <span class="prelude-val">None</span>,
-<a href=#3509 id=3509 data-nosnippet>3509</a>            options_pricer_addr: <span class="prelude-val">None</span>,
-<a href=#3510 id=3510 data-nosnippet>3510</a>            market_data_addr: <span class="prelude-val">None</span>,
-<a href=#3511 id=3511 data-nosnippet>3511</a>            market_data_symbol: <span class="prelude-val">None</span>,
-<a href=#3512 id=3512 data-nosnippet>3512</a>            options_underlying: <span class="prelude-val">None</span>,
-<a href=#3513 id=3513 data-nosnippet>3513</a>            options_expiry_ts: <span class="prelude-val">None</span>,
-<a href=#3514 id=3514 data-nosnippet>3514</a>            options_strike: <span class="prelude-val">None</span>,
-<a href=#3515 id=3515 data-nosnippet>3515</a>            options_right: <span class="prelude-val">None</span>,
-<a href=#3516 id=3516 data-nosnippet>3516</a>            options_multiplier: <span class="prelude-val">None</span>,
-<a href=#3517 id=3517 data-nosnippet>3517</a>            options_last_trade_ts: <span class="prelude-val">None</span>,
-<a href=#3518 id=3518 data-nosnippet>3518</a>            options_settlement_ts: <span class="prelude-val">None</span>,
-<a href=#3519 id=3519 data-nosnippet>3519</a>            options_cutoff_time: <span class="prelude-val">None</span>,
-<a href=#3520 id=3520 data-nosnippet>3520</a>            price_decimals: <span class="prelude-val">None</span>,
-<a href=#3521 id=3521 data-nosnippet>3521</a>            price_tick: <span class="prelude-val">None</span>,
-<a href=#3522 id=3522 data-nosnippet>3522</a>            quantity_decimals: <span class="prelude-val">None</span>,
-<a href=#3523 id=3523 data-nosnippet>3523</a>            quantity_step: <span class="prelude-val">None</span>,
-<a href=#3524 id=3524 data-nosnippet>3524</a>            quote_decimals: <span class="prelude-val">None</span>,
-<a href=#3525 id=3525 data-nosnippet>3525</a>            order_entry: <span class="prelude-val">Some</span>(OrderEntryMode::Inline),
-<a href=#3526 id=3526 data-nosnippet>3526</a>            ledger_shards: Vec::new(),
-<a href=#3527 id=3527 data-nosnippet>3527</a>            perp_ledger_shards: Vec::new(),
-<a href=#3528 id=3528 data-nosnippet>3528</a>        }];
-<a href=#3529 id=3529 data-nosnippet>3529</a>        <span class="kw">let </span>app = web::Data::new(DemoApp::new_with_config(
-<a href=#3530 id=3530 data-nosnippet>3530</a>            targets,
-<a href=#3531 id=3531 data-nosnippet>3531</a>            OrderEntryMode::Auto,
-<a href=#3532 id=3532 data-nosnippet>3532</a>            Duration::from_millis(<span class="number">100</span>),
-<a href=#3533 id=3533 data-nosnippet>3533</a>        ));
-<a href=#3534 id=3534 data-nosnippet>3534</a>        <span class="kw">let </span>service = actix_test::init_service(
-<a href=#3535 id=3535 data-nosnippet>3535</a>            App::new()
-<a href=#3536 id=3536 data-nosnippet>3536</a>                .app_data(app)
-<a href=#3537 id=3537 data-nosnippet>3537</a>                .service(place_order)
-<a href=#3538 id=3538 data-nosnippet>3538</a>                .service(server_time),
-<a href=#3539 id=3539 data-nosnippet>3539</a>        )
-<a href=#3540 id=3540 data-nosnippet>3540</a>        .<span class="kw">await</span>;
-<a href=#3541 id=3541 data-nosnippet>3541</a>
-<a href=#3542 id=3542 data-nosnippet>3542</a>        <span class="kw">let </span>request = actix_test::TestRequest::post()
-<a href=#3543 id=3543 data-nosnippet>3543</a>            .uri(<span class="string">"/api/v3/order"</span>)
-<a href=#3544 id=3544 data-nosnippet>3544</a>            .set_form(<span class="macro">vec!</span>[
-<a href=#3545 id=3545 data-nosnippet>3545</a>                (<span class="string">"symbol"</span>, <span class="string">"NOPE"</span>),
-<a href=#3546 id=3546 data-nosnippet>3546</a>                (<span class="string">"side"</span>, <span class="string">"BUY"</span>),
-<a href=#3547 id=3547 data-nosnippet>3547</a>                (<span class="string">"type"</span>, <span class="string">"LIMIT"</span>),
-<a href=#3548 id=3548 data-nosnippet>3548</a>                (<span class="string">"quantity"</span>, <span class="string">"1"</span>),
-<a href=#3549 id=3549 data-nosnippet>3549</a>                (<span class="string">"price"</span>, <span class="string">"100"</span>),
-<a href=#3550 id=3550 data-nosnippet>3550</a>            ])
-<a href=#3551 id=3551 data-nosnippet>3551</a>            .to_request();
-<a href=#3552 id=3552 data-nosnippet>3552</a>        <span class="kw">let </span>response = actix_test::call_service(<span class="kw-2">&amp;</span>service, request).<span class="kw">await</span>;
-<a href=#3553 id=3553 data-nosnippet>3553</a>        <span class="macro">assert_eq!</span>(<span class="number">400</span>, response.status());
-<a href=#3554 id=3554 data-nosnippet>3554</a>        <span class="kw">let </span>body: serde_json::Value = actix_test::read_body_json(response).<span class="kw">await</span>;
-<a href=#3555 id=3555 data-nosnippet>3555</a>        <span class="macro">assert_eq!</span>(-<span class="number">1121</span>, body[<span class="string">"code"</span>]);
-<a href=#3556 id=3556 data-nosnippet>3556</a>        <span class="macro">assert!</span>(body[<span class="string">"msg"</span>].as_str().unwrap().contains(<span class="string">"Invalid symbol"</span>));
-<a href=#3557 id=3557 data-nosnippet>3557</a>
-<a href=#3558 id=3558 data-nosnippet>3558</a>        <span class="kw">let </span>response = actix_test::call_service(
-<a href=#3559 id=3559 data-nosnippet>3559</a>            <span class="kw-2">&amp;</span>service,
-<a href=#3560 id=3560 data-nosnippet>3560</a>            actix_test::TestRequest::get()
-<a href=#3561 id=3561 data-nosnippet>3561</a>                .uri(<span class="string">"/api/v3/time"</span>)
-<a href=#3562 id=3562 data-nosnippet>3562</a>                .to_request(),
-<a href=#3563 id=3563 data-nosnippet>3563</a>        )
-<a href=#3564 id=3564 data-nosnippet>3564</a>        .<span class="kw">await</span>;
-<a href=#3565 id=3565 data-nosnippet>3565</a>        <span class="macro">assert_eq!</span>(<span class="number">200</span>, response.status());
-<a href=#3566 id=3566 data-nosnippet>3566</a>        <span class="kw">let </span>body: serde_json::Value = actix_test::read_body_json(response).<span class="kw">await</span>;
-<a href=#3567 id=3567 data-nosnippet>3567</a>        <span class="macro">assert!</span>(body[<span class="string">"serverTime"</span>].as_u64().is_some());
-<a href=#3568 id=3568 data-nosnippet>3568</a>    }
-<a href=#3569 id=3569 data-nosnippet>3569</a>}
+<a href=#3454 id=3454 data-nosnippet>3454</a>    </span><span class="kw">fn </span>trade_history_sorts_mixed_timestamps_and_pages_by_time_cursor() {
+<a href=#3455 id=3455 data-nosnippet>3455</a>        <span class="comment">// Trade 20 has a newer trade id but an older intake timestamp than
+<a href=#3456 id=3456 data-nosnippet>3456</a>        // trade 5, mirroring concurrent intents whose timestamps are stamped
+<a href=#3457 id=3457 data-nosnippet>3457</a>        // before the Raft log commits them.
+<a href=#3458 id=3458 data-nosnippet>3458</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>rows = <span class="macro">vec!</span>[
+<a href=#3459 id=3459 data-nosnippet>3459</a>            test_trade_row(<span class="number">100</span>, <span class="number">20</span>, <span class="number">1</span>, <span class="string">"old-time-early-order"</span>),
+<a href=#3460 id=3460 data-nosnippet>3460</a>            test_trade_row(<span class="number">300</span>, <span class="number">5</span>, <span class="number">2</span>, <span class="string">"newer-time"</span>),
+<a href=#3461 id=3461 data-nosnippet>3461</a>            test_trade_row(<span class="number">200</span>, <span class="number">7</span>, <span class="number">4</span>, <span class="string">"middle-time"</span>),
+<a href=#3462 id=3462 data-nosnippet>3462</a>            test_trade_row(<span class="number">100</span>, <span class="number">20</span>, <span class="number">2</span>, <span class="string">"old-time-late-order"</span>),
+<a href=#3463 id=3463 data-nosnippet>3463</a>        ];
+<a href=#3464 id=3464 data-nosnippet>3464</a>        sort_trade_rows(<span class="kw-2">&amp;mut </span>rows);
+<a href=#3465 id=3465 data-nosnippet>3465</a>        <span class="kw">let </span>ordered: Vec&lt;<span class="kw">_</span>&gt; = rows
+<a href=#3466 id=3466 data-nosnippet>3466</a>            .iter()
+<a href=#3467 id=3467 data-nosnippet>3467</a>            .map(|row| (row.time, row.trade_id, row.order_sequence))
+<a href=#3468 id=3468 data-nosnippet>3468</a>            .collect();
+<a href=#3469 id=3469 data-nosnippet>3469</a>        <span class="macro">assert_eq!</span>(
+<a href=#3470 id=3470 data-nosnippet>3470</a>            ordered,
+<a href=#3471 id=3471 data-nosnippet>3471</a>            <span class="macro">vec!</span>[(<span class="number">300</span>, <span class="number">5</span>, <span class="number">2</span>), (<span class="number">200</span>, <span class="number">7</span>, <span class="number">4</span>), (<span class="number">100</span>, <span class="number">20</span>, <span class="number">2</span>), (<span class="number">100</span>, <span class="number">20</span>, <span class="number">1</span>)]
+<a href=#3472 id=3472 data-nosnippet>3472</a>        );
+<a href=#3473 id=3473 data-nosnippet>3473</a>
+<a href=#3474 id=3474 data-nosnippet>3474</a>        <span class="kw">let </span>cursor = TradeCursor::after(<span class="kw-2">&amp;</span>rows[<span class="number">1</span>]);
+<a href=#3475 id=3475 data-nosnippet>3475</a>        <span class="macro">assert_eq!</span>(cursor.to_key(), <span class="string">"200:7:4"</span>);
+<a href=#3476 id=3476 data-nosnippet>3476</a>        <span class="macro">assert_eq!</span>(cursor, TradeCursor::parse(<span class="string">"200:7:4"</span>).unwrap());
+<a href=#3477 id=3477 data-nosnippet>3477</a>        <span class="kw">let </span>after: Vec&lt;<span class="kw">_</span>&gt; = rows
+<a href=#3478 id=3478 data-nosnippet>3478</a>            .iter()
+<a href=#3479 id=3479 data-nosnippet>3479</a>            .filter(|row| cursor.allows(row))
+<a href=#3480 id=3480 data-nosnippet>3480</a>            .map(|row| row.client_order_id.as_deref().unwrap())
+<a href=#3481 id=3481 data-nosnippet>3481</a>            .collect();
+<a href=#3482 id=3482 data-nosnippet>3482</a>        <span class="macro">assert_eq!</span>(after, <span class="macro">vec!</span>[<span class="string">"old-time-late-order"</span>, <span class="string">"old-time-early-order"</span>]);
+<a href=#3483 id=3483 data-nosnippet>3483</a>
+<a href=#3484 id=3484 data-nosnippet>3484</a>        <span class="comment">// Legacy cursors retain their trade-id semantics.
+<a href=#3485 id=3485 data-nosnippet>3485</a>        </span><span class="kw">let </span>legacy = TradeCursor::parse(<span class="string">"20"</span>).unwrap();
+<a href=#3486 id=3486 data-nosnippet>3486</a>        <span class="macro">assert!</span>(
+<a href=#3487 id=3487 data-nosnippet>3487</a>            rows.iter()
+<a href=#3488 id=3488 data-nosnippet>3488</a>                .filter(|row| legacy.allows(row))
+<a href=#3489 id=3489 data-nosnippet>3489</a>                .all(|row| row.trade_id &lt; <span class="number">20</span>)
+<a href=#3490 id=3490 data-nosnippet>3490</a>        );
+<a href=#3491 id=3491 data-nosnippet>3491</a>        <span class="kw">let </span>tied = TradeCursor::parse(<span class="string">"20:2"</span>).unwrap();
+<a href=#3492 id=3492 data-nosnippet>3492</a>        <span class="kw">let </span>tied_after: Vec&lt;<span class="kw">_</span>&gt; = rows
+<a href=#3493 id=3493 data-nosnippet>3493</a>            .iter()
+<a href=#3494 id=3494 data-nosnippet>3494</a>            .filter(|row| tied.allows(row))
+<a href=#3495 id=3495 data-nosnippet>3495</a>            .map(|row| (row.trade_id, row.order_sequence))
+<a href=#3496 id=3496 data-nosnippet>3496</a>            .collect();
+<a href=#3497 id=3497 data-nosnippet>3497</a>        <span class="macro">assert_eq!</span>(tied_after, <span class="macro">vec!</span>[(<span class="number">5</span>, <span class="number">2</span>), (<span class="number">7</span>, <span class="number">4</span>), (<span class="number">20</span>, <span class="number">1</span>)]);
+<a href=#3498 id=3498 data-nosnippet>3498</a>    }
+<a href=#3499 id=3499 data-nosnippet>3499</a>
+<a href=#3500 id=3500 data-nosnippet>3500</a>    <span class="attr">#[test]
+<a href=#3501 id=3501 data-nosnippet>3501</a>    </span><span class="kw">fn </span>status_mapping_matches_exchange_labels() {
+<a href=#3502 id=3502 data-nosnippet>3502</a>        <span class="macro">assert_eq!</span>(<span class="string">"NEW"</span>, <span class="kw">crate</span>::state::lifecycle_status(<span class="string">"open"</span>, <span class="bool-val">false</span>, <span class="bool-val">false</span>));
+<a href=#3503 id=3503 data-nosnippet>3503</a>        <span class="macro">assert_eq!</span>(
+<a href=#3504 id=3504 data-nosnippet>3504</a>            <span class="string">"PARTIALLY_FILLED"</span>,
+<a href=#3505 id=3505 data-nosnippet>3505</a>            <span class="kw">crate</span>::state::lifecycle_status(<span class="string">"partially_filled"</span>, <span class="bool-val">false</span>, <span class="bool-val">false</span>)
+<a href=#3506 id=3506 data-nosnippet>3506</a>        );
+<a href=#3507 id=3507 data-nosnippet>3507</a>        <span class="macro">assert_eq!</span>(
+<a href=#3508 id=3508 data-nosnippet>3508</a>            <span class="string">"CANCELED"</span>,
+<a href=#3509 id=3509 data-nosnippet>3509</a>            <span class="kw">crate</span>::state::lifecycle_status(<span class="string">"cancelled"</span>, <span class="bool-val">false</span>, <span class="bool-val">false</span>)
+<a href=#3510 id=3510 data-nosnippet>3510</a>        );
+<a href=#3511 id=3511 data-nosnippet>3511</a>        <span class="macro">assert_eq!</span>(
+<a href=#3512 id=3512 data-nosnippet>3512</a>            <span class="string">"REJECTED"</span>,
+<a href=#3513 id=3513 data-nosnippet>3513</a>            <span class="kw">crate</span>::state::lifecycle_status(<span class="string">"rejected"</span>, <span class="bool-val">false</span>, <span class="bool-val">false</span>)
+<a href=#3514 id=3514 data-nosnippet>3514</a>        );
+<a href=#3515 id=3515 data-nosnippet>3515</a>        <span class="macro">assert_eq!</span>(
+<a href=#3516 id=3516 data-nosnippet>3516</a>            <span class="string">"EXPIRED"</span>,
+<a href=#3517 id=3517 data-nosnippet>3517</a>            <span class="kw">crate</span>::state::lifecycle_status(<span class="string">"expired"</span>, <span class="bool-val">false</span>, <span class="bool-val">false</span>)
+<a href=#3518 id=3518 data-nosnippet>3518</a>        );
+<a href=#3519 id=3519 data-nosnippet>3519</a>        <span class="macro">assert_eq!</span>(
+<a href=#3520 id=3520 data-nosnippet>3520</a>            <span class="string">"PENDING_CANCEL"</span>,
+<a href=#3521 id=3521 data-nosnippet>3521</a>            <span class="kw">crate</span>::state::lifecycle_status(<span class="string">"open"</span>, <span class="bool-val">true</span>, <span class="bool-val">false</span>)
+<a href=#3522 id=3522 data-nosnippet>3522</a>        );
+<a href=#3523 id=3523 data-nosnippet>3523</a>        <span class="macro">assert_eq!</span>(
+<a href=#3524 id=3524 data-nosnippet>3524</a>            <span class="string">"PENDING_AMEND"</span>,
+<a href=#3525 id=3525 data-nosnippet>3525</a>            <span class="kw">crate</span>::state::lifecycle_status(<span class="string">"open"</span>, <span class="bool-val">false</span>, <span class="bool-val">true</span>)
+<a href=#3526 id=3526 data-nosnippet>3526</a>        );
+<a href=#3527 id=3527 data-nosnippet>3527</a>        <span class="macro">assert_eq!</span>(
+<a href=#3528 id=3528 data-nosnippet>3528</a>            <span class="string">"PENDING_NEW"</span>,
+<a href=#3529 id=3529 data-nosnippet>3529</a>            <span class="kw">crate</span>::state::lifecycle_status(<span class="string">"pending_submit"</span>, <span class="bool-val">false</span>, <span class="bool-val">false</span>)
+<a href=#3530 id=3530 data-nosnippet>3530</a>        );
+<a href=#3531 id=3531 data-nosnippet>3531</a>    }
+<a href=#3532 id=3532 data-nosnippet>3532</a>
+<a href=#3533 id=3533 data-nosnippet>3533</a>    <span class="attr">#[test]
+<a href=#3534 id=3534 data-nosnippet>3534</a>    </span><span class="kw">fn </span>client_order_ids_are_opaque_but_safe() {
+<a href=#3535 id=3535 data-nosnippet>3535</a>        <span class="macro">assert!</span>(validate_client_order_id(<span class="string">"web-1"</span>).is_ok());
+<a href=#3536 id=3536 data-nosnippet>3536</a>        <span class="macro">assert!</span>(validate_client_order_id(<span class="string">"bad id"</span>).is_err());
+<a href=#3537 id=3537 data-nosnippet>3537</a>        <span class="macro">assert!</span>(validate_client_order_id(<span class="string">""</span>).is_err());
+<a href=#3538 id=3538 data-nosnippet>3538</a>    }
+<a href=#3539 id=3539 data-nosnippet>3539</a>
+<a href=#3540 id=3540 data-nosnippet>3540</a>    <span class="attr">#[test]
+<a href=#3541 id=3541 data-nosnippet>3541</a>    </span><span class="kw">fn </span>position_risk_rows_project_liquidation_and_adl_fields() {
+<a href=#3542 id=3542 data-nosnippet>3542</a>        <span class="kw">use </span>matchengine_perp_ledger::types::MarkPoint;
+<a href=#3543 id=3543 data-nosnippet>3543</a>        <span class="kw">use </span>matchengine_perp_ledger::types::Position;
+<a href=#3544 id=3544 data-nosnippet>3544</a>        <span class="kw">use </span>matchengine_perp_ledger::types::PositionRisk;
+<a href=#3545 id=3545 data-nosnippet>3545</a>        <span class="kw">use </span>matchengine_perp_ledger::types::PositionView;
+<a href=#3546 id=3546 data-nosnippet>3546</a>        <span class="kw">use </span>matchengine_perp_ledger::types::UserStateView;
+<a href=#3547 id=3547 data-nosnippet>3547</a>        <span class="kw">let </span>position = Position {
+<a href=#3548 id=3548 data-nosnippet>3548</a>            user: <span class="number">7</span>,
+<a href=#3549 id=3549 data-nosnippet>3549</a>            instrument: <span class="number">1</span>,
+<a href=#3550 id=3550 data-nosnippet>3550</a>            size: Fixed::from_units(<span class="number">1</span>),
+<a href=#3551 id=3551 data-nosnippet>3551</a>            entry_price: Fixed::from_units(<span class="number">100</span>),
+<a href=#3552 id=3552 data-nosnippet>3552</a>            margin: Fixed::from_units(<span class="number">10</span>),
+<a href=#3553 id=3553 data-nosnippet>3553</a>            realized_pnl: Fixed::ZERO,
+<a href=#3554 id=3554 data-nosnippet>3554</a>            funding_index: Fixed::ZERO,
+<a href=#3555 id=3555 data-nosnippet>3555</a>            liquidation_price: Fixed::from_units(<span class="number">90</span>),
+<a href=#3556 id=3556 data-nosnippet>3556</a>            state: matchengine_perp_ledger::types::PositionState::Open,
+<a href=#3557 id=3557 data-nosnippet>3557</a>            opened_seq: <span class="number">1</span>,
+<a href=#3558 id=3558 data-nosnippet>3558</a>            updated_seq: <span class="number">2</span>,
+<a href=#3559 id=3559 data-nosnippet>3559</a>        };
+<a href=#3560 id=3560 data-nosnippet>3560</a>        <span class="kw">let </span>risk = PositionRisk {
+<a href=#3561 id=3561 data-nosnippet>3561</a>            user: <span class="number">7</span>,
+<a href=#3562 id=3562 data-nosnippet>3562</a>            instrument: <span class="number">1</span>,
+<a href=#3563 id=3563 data-nosnippet>3563</a>            size: Fixed::from_units(<span class="number">1</span>),
+<a href=#3564 id=3564 data-nosnippet>3564</a>            entry_price: Fixed::from_units(<span class="number">100</span>),
+<a href=#3565 id=3565 data-nosnippet>3565</a>            margin: Fixed::from_units(<span class="number">10</span>),
+<a href=#3566 id=3566 data-nosnippet>3566</a>            mark: Fixed::from_units(<span class="number">105</span>),
+<a href=#3567 id=3567 data-nosnippet>3567</a>            equity: Fixed::from_units(<span class="number">15</span>),
+<a href=#3568 id=3568 data-nosnippet>3568</a>            unrealized_pnl: Fixed::from_units(<span class="number">5</span>),
+<a href=#3569 id=3569 data-nosnippet>3569</a>            maintenance_margin: Fixed::from_units(<span class="number">5</span>),
+<a href=#3570 id=3570 data-nosnippet>3570</a>            health: Fixed::from_units(<span class="number">3</span>),
+<a href=#3571 id=3571 data-nosnippet>3571</a>            liquidation_price: Fixed::from_units(<span class="number">91</span>),
+<a href=#3572 id=3572 data-nosnippet>3572</a>            adl_rank: Fixed::from_units(<span class="number">2</span>),
+<a href=#3573 id=3573 data-nosnippet>3573</a>        };
+<a href=#3574 id=3574 data-nosnippet>3574</a>        <span class="kw">let </span>view = UserStateView {
+<a href=#3575 id=3575 data-nosnippet>3575</a>            user: <span class="number">7</span>,
+<a href=#3576 id=3576 data-nosnippet>3576</a>            asset: <span class="number">1</span>,
+<a href=#3577 id=3577 data-nosnippet>3577</a>            instrument: <span class="number">1</span>,
+<a href=#3578 id=3578 data-nosnippet>3578</a>            account: matchengine_perp_ledger::types::AccountView {
+<a href=#3579 id=3579 data-nosnippet>3579</a>                available: Fixed::from_units(<span class="number">990</span>),
+<a href=#3580 id=3580 data-nosnippet>3580</a>                held: Fixed::from_units(<span class="number">10</span>),
+<a href=#3581 id=3581 data-nosnippet>3581</a>                seq: <span class="number">2</span>,
+<a href=#3582 id=3582 data-nosnippet>3582</a>            },
+<a href=#3583 id=3583 data-nosnippet>3583</a>            positions: <span class="macro">vec!</span>[PositionView {
+<a href=#3584 id=3584 data-nosnippet>3584</a>                position,
+<a href=#3585 id=3585 data-nosnippet>3585</a>                mark: <span class="prelude-val">Some</span>(MarkPoint {
+<a href=#3586 id=3586 data-nosnippet>3586</a>                    index: Fixed::from_units(<span class="number">104</span>),
+<a href=#3587 id=3587 data-nosnippet>3587</a>                    mark: Fixed::from_units(<span class="number">105</span>),
+<a href=#3588 id=3588 data-nosnippet>3588</a>                    timestamp_ms: <span class="number">1</span>,
+<a href=#3589 id=3589 data-nosnippet>3589</a>                }),
+<a href=#3590 id=3590 data-nosnippet>3590</a>            }],
+<a href=#3591 id=3591 data-nosnippet>3591</a>            conditionals: Vec::new(),
+<a href=#3592 id=3592 data-nosnippet>3592</a>            transfers: Vec::new(),
+<a href=#3593 id=3593 data-nosnippet>3593</a>            mark: <span class="prelude-val">Some</span>(MarkPoint {
+<a href=#3594 id=3594 data-nosnippet>3594</a>                index: Fixed::from_units(<span class="number">104</span>),
+<a href=#3595 id=3595 data-nosnippet>3595</a>                mark: Fixed::from_units(<span class="number">105</span>),
+<a href=#3596 id=3596 data-nosnippet>3596</a>                timestamp_ms: <span class="number">1</span>,
+<a href=#3597 id=3597 data-nosnippet>3597</a>            }),
+<a href=#3598 id=3598 data-nosnippet>3598</a>            instrument_risk: <span class="prelude-val">None</span>,
+<a href=#3599 id=3599 data-nosnippet>3599</a>            account_risk: <span class="prelude-val">Some</span>(risk),
+<a href=#3600 id=3600 data-nosnippet>3600</a>            seq: <span class="number">2</span>,
+<a href=#3601 id=3601 data-nosnippet>3601</a>        };
+<a href=#3602 id=3602 data-nosnippet>3602</a>        <span class="kw">let </span>rows = position_risk_rows(<span class="string">"BTCUSDT"</span>, <span class="string">"USDT"</span>, <span class="kw-2">&amp;</span>view);
+<a href=#3603 id=3603 data-nosnippet>3603</a>        <span class="kw">let </span>row = <span class="kw-2">&amp;</span>rows.as_array().unwrap()[<span class="number">0</span>];
+<a href=#3604 id=3604 data-nosnippet>3604</a>        <span class="macro">assert_eq!</span>(<span class="string">"BTCUSDT"</span>, row[<span class="string">"symbol"</span>]);
+<a href=#3605 id=3605 data-nosnippet>3605</a>        <span class="macro">assert_eq!</span>(<span class="string">"1"</span>, row[<span class="string">"positionAmt"</span>]);
+<a href=#3606 id=3606 data-nosnippet>3606</a>        <span class="macro">assert_eq!</span>(<span class="string">"100"</span>, row[<span class="string">"entryPrice"</span>]);
+<a href=#3607 id=3607 data-nosnippet>3607</a>        <span class="macro">assert_eq!</span>(<span class="string">"105"</span>, row[<span class="string">"markPrice"</span>]);
+<a href=#3608 id=3608 data-nosnippet>3608</a>        <span class="macro">assert_eq!</span>(<span class="string">"5"</span>, row[<span class="string">"unRealizedProfit"</span>]);
+<a href=#3609 id=3609 data-nosnippet>3609</a>        <span class="macro">assert_eq!</span>(<span class="string">"91"</span>, row[<span class="string">"liquidationPrice"</span>]);
+<a href=#3610 id=3610 data-nosnippet>3610</a>        <span class="macro">assert_eq!</span>(<span class="string">"2"</span>, row[<span class="string">"adlRank"</span>]);
+<a href=#3611 id=3611 data-nosnippet>3611</a>        <span class="macro">assert_eq!</span>(<span class="string">"5"</span>, row[<span class="string">"maintenanceMargin"</span>]);
+<a href=#3612 id=3612 data-nosnippet>3612</a>        <span class="macro">assert_eq!</span>(<span class="string">"USDT"</span>, row[<span class="string">"marginAsset"</span>]);
+<a href=#3613 id=3613 data-nosnippet>3613</a>    }
+<a href=#3614 id=3614 data-nosnippet>3614</a>
+<a href=#3615 id=3615 data-nosnippet>3615</a>    <span class="attr">#[test]
+<a href=#3616 id=3616 data-nosnippet>3616</a>    </span><span class="kw">fn </span>api_errors_use_exchange_codes() {
+<a href=#3617 id=3617 data-nosnippet>3617</a>        <span class="kw">let </span>error = ExchangeError::from(ApiError::bad_request(<span class="string">"Invalid symbol."</span>));
+<a href=#3618 id=3618 data-nosnippet>3618</a>        <span class="macro">assert_eq!</span>(-<span class="number">1100</span>, error.code);
+<a href=#3619 id=3619 data-nosnippet>3619</a>        <span class="macro">assert_eq!</span>(<span class="number">400</span>, error.status.as_u16());
+<a href=#3620 id=3620 data-nosnippet>3620</a>
+<a href=#3621 id=3621 data-nosnippet>3621</a>        <span class="kw">let </span>error =
+<a href=#3622 id=3622 data-nosnippet>3622</a>            ExchangeError::from(ApiError::conflict(<span class="string">"ledger_rejected"</span>, <span class="string">"insufficient_funds"</span>));
+<a href=#3623 id=3623 data-nosnippet>3623</a>        <span class="macro">assert_eq!</span>(-<span class="number">2010</span>, error.code);
+<a href=#3624 id=3624 data-nosnippet>3624</a>        <span class="macro">assert!</span>(error.msg.contains(<span class="string">"insufficient balance"</span>), <span class="string">"{}"</span>, error.msg);
+<a href=#3625 id=3625 data-nosnippet>3625</a>
+<a href=#3626 id=3626 data-nosnippet>3626</a>        <span class="comment">// #63i: ambiguous timeout keeps 504/-1007/timeout/retryable and never
+<a href=#3627 id=3627 data-nosnippet>3627</a>        // reports REJECTED.
+<a href=#3628 id=3628 data-nosnippet>3628</a>        </span><span class="kw">let </span>timeout = ExchangeError::from(ApiError::new(
+<a href=#3629 id=3629 data-nosnippet>3629</a>            StatusCode::GATEWAY_TIMEOUT,
+<a href=#3630 id=3630 data-nosnippet>3630</a>            <span class="string">"timeout"</span>,
+<a href=#3631 id=3631 data-nosnippet>3631</a>            <span class="string">"engine read timed out"</span>,
+<a href=#3632 id=3632 data-nosnippet>3632</a>        ));
+<a href=#3633 id=3633 data-nosnippet>3633</a>        <span class="macro">assert_eq!</span>(<span class="number">504</span>, timeout.status.as_u16());
+<a href=#3634 id=3634 data-nosnippet>3634</a>        <span class="macro">assert_eq!</span>(-<span class="number">1007</span>, timeout.code);
+<a href=#3635 id=3635 data-nosnippet>3635</a>        <span class="macro">assert_eq!</span>(<span class="string">"timeout"</span>, timeout.kind);
+<a href=#3636 id=3636 data-nosnippet>3636</a>        <span class="macro">assert!</span>(!timeout.msg.to_uppercase().contains(<span class="string">"REJECTED"</span>));
+<a href=#3637 id=3637 data-nosnippet>3637</a>    }
+<a href=#3638 id=3638 data-nosnippet>3638</a>
+<a href=#3639 id=3639 data-nosnippet>3639</a>    <span class="attr">#[actix_web::test]
+<a href=#3640 id=3640 data-nosnippet>3640</a>    </span><span class="kw">async fn </span>unknown_symbol_uses_the_borrowed_error_shape() {
+<a href=#3641 id=3641 data-nosnippet>3641</a>        <span class="kw">let </span>targets = <span class="macro">vec!</span>[TargetSpec {
+<a href=#3642 id=3642 data-nosnippet>3642</a>            id: <span class="string">"btcusdt"</span>.to_string(),
+<a href=#3643 id=3643 data-nosnippet>3643</a>            label: <span class="string">"BTC/USDT"</span>.to_string(),
+<a href=#3644 id=3644 data-nosnippet>3644</a>            engine: <span class="string">"127.0.0.1:1"</span>.to_string(),
+<a href=#3645 id=3645 data-nosnippet>3645</a>            engine_id: <span class="number">1</span>,
+<a href=#3646 id=3646 data-nosnippet>3646</a>            product: <span class="kw">crate</span>::freeze::Product::Spot,
+<a href=#3647 id=3647 data-nosnippet>3647</a>            phase: String::new(),
+<a href=#3648 id=3648 data-nosnippet>3648</a>            chain_revision: <span class="number">0</span>,
+<a href=#3649 id=3649 data-nosnippet>3649</a>            group: String::new(),
+<a href=#3650 id=3650 data-nosnippet>3650</a>            engine_members: Vec::new(),
+<a href=#3651 id=3651 data-nosnippet>3651</a>            ledger_addr: <span class="prelude-val">None</span>,
+<a href=#3652 id=3652 data-nosnippet>3652</a>            ledger_target: <span class="prelude-val">None</span>,
+<a href=#3653 id=3653 data-nosnippet>3653</a>            perp_ledger_addr: <span class="prelude-val">None</span>,
+<a href=#3654 id=3654 data-nosnippet>3654</a>            perp_instrument: <span class="prelude-val">None</span>,
+<a href=#3655 id=3655 data-nosnippet>3655</a>            perp_target: <span class="prelude-val">None</span>,
+<a href=#3656 id=3656 data-nosnippet>3656</a>            perp_mark_addr: <span class="prelude-val">None</span>,
+<a href=#3657 id=3657 data-nosnippet>3657</a>            delivery_ledger_addr: <span class="prelude-val">None</span>,
+<a href=#3658 id=3658 data-nosnippet>3658</a>            delivery_ledger_shards: Vec::new(),
+<a href=#3659 id=3659 data-nosnippet>3659</a>            delivery_contract: <span class="prelude-val">None</span>,
+<a href=#3660 id=3660 data-nosnippet>3660</a>            delivery_target: <span class="prelude-val">None</span>,
+<a href=#3661 id=3661 data-nosnippet>3661</a>            delivery_mark_addr: <span class="prelude-val">None</span>,
+<a href=#3662 id=3662 data-nosnippet>3662</a>            delivery_expiry_ts: <span class="prelude-val">None</span>,
+<a href=#3663 id=3663 data-nosnippet>3663</a>            delivery_last_trade_ts: <span class="prelude-val">None</span>,
+<a href=#3664 id=3664 data-nosnippet>3664</a>            delivery_settlement_ts: <span class="prelude-val">None</span>,
+<a href=#3665 id=3665 data-nosnippet>3665</a>            delivery_contract_type: <span class="prelude-val">None</span>,
+<a href=#3666 id=3666 data-nosnippet>3666</a>            delivery_display_alias: <span class="prelude-val">None</span>,
+<a href=#3667 id=3667 data-nosnippet>3667</a>            delivery_multiplier: <span class="prelude-val">None</span>,
+<a href=#3668 id=3668 data-nosnippet>3668</a>            options_ledger_addr: <span class="prelude-val">None</span>,
+<a href=#3669 id=3669 data-nosnippet>3669</a>            options_contract: <span class="prelude-val">None</span>,
+<a href=#3670 id=3670 data-nosnippet>3670</a>            options_target: <span class="prelude-val">None</span>,
+<a href=#3671 id=3671 data-nosnippet>3671</a>            options_pricer_addr: <span class="prelude-val">None</span>,
+<a href=#3672 id=3672 data-nosnippet>3672</a>            market_data_addr: <span class="prelude-val">None</span>,
+<a href=#3673 id=3673 data-nosnippet>3673</a>            market_data_symbol: <span class="prelude-val">None</span>,
+<a href=#3674 id=3674 data-nosnippet>3674</a>            options_underlying: <span class="prelude-val">None</span>,
+<a href=#3675 id=3675 data-nosnippet>3675</a>            options_expiry_ts: <span class="prelude-val">None</span>,
+<a href=#3676 id=3676 data-nosnippet>3676</a>            options_strike: <span class="prelude-val">None</span>,
+<a href=#3677 id=3677 data-nosnippet>3677</a>            options_right: <span class="prelude-val">None</span>,
+<a href=#3678 id=3678 data-nosnippet>3678</a>            options_multiplier: <span class="prelude-val">None</span>,
+<a href=#3679 id=3679 data-nosnippet>3679</a>            options_last_trade_ts: <span class="prelude-val">None</span>,
+<a href=#3680 id=3680 data-nosnippet>3680</a>            options_settlement_ts: <span class="prelude-val">None</span>,
+<a href=#3681 id=3681 data-nosnippet>3681</a>            options_cutoff_time: <span class="prelude-val">None</span>,
+<a href=#3682 id=3682 data-nosnippet>3682</a>            price_decimals: <span class="prelude-val">None</span>,
+<a href=#3683 id=3683 data-nosnippet>3683</a>            price_tick: <span class="prelude-val">None</span>,
+<a href=#3684 id=3684 data-nosnippet>3684</a>            quantity_decimals: <span class="prelude-val">None</span>,
+<a href=#3685 id=3685 data-nosnippet>3685</a>            quantity_step: <span class="prelude-val">None</span>,
+<a href=#3686 id=3686 data-nosnippet>3686</a>            quote_decimals: <span class="prelude-val">None</span>,
+<a href=#3687 id=3687 data-nosnippet>3687</a>            order_entry: <span class="prelude-val">Some</span>(OrderEntryMode::Inline),
+<a href=#3688 id=3688 data-nosnippet>3688</a>            ledger_shards: Vec::new(),
+<a href=#3689 id=3689 data-nosnippet>3689</a>            perp_ledger_shards: Vec::new(),
+<a href=#3690 id=3690 data-nosnippet>3690</a>        }];
+<a href=#3691 id=3691 data-nosnippet>3691</a>        <span class="kw">let </span>app = web::Data::new(DemoApp::new_with_config(
+<a href=#3692 id=3692 data-nosnippet>3692</a>            targets,
+<a href=#3693 id=3693 data-nosnippet>3693</a>            OrderEntryMode::Auto,
+<a href=#3694 id=3694 data-nosnippet>3694</a>            Duration::from_millis(<span class="number">100</span>),
+<a href=#3695 id=3695 data-nosnippet>3695</a>        ));
+<a href=#3696 id=3696 data-nosnippet>3696</a>        <span class="kw">let </span>service = actix_test::init_service(
+<a href=#3697 id=3697 data-nosnippet>3697</a>            App::new()
+<a href=#3698 id=3698 data-nosnippet>3698</a>                .app_data(app)
+<a href=#3699 id=3699 data-nosnippet>3699</a>                .service(place_order)
+<a href=#3700 id=3700 data-nosnippet>3700</a>                .service(server_time),
+<a href=#3701 id=3701 data-nosnippet>3701</a>        )
+<a href=#3702 id=3702 data-nosnippet>3702</a>        .<span class="kw">await</span>;
+<a href=#3703 id=3703 data-nosnippet>3703</a>
+<a href=#3704 id=3704 data-nosnippet>3704</a>        <span class="kw">let </span>request = actix_test::TestRequest::post()
+<a href=#3705 id=3705 data-nosnippet>3705</a>            .uri(<span class="string">"/api/v3/order"</span>)
+<a href=#3706 id=3706 data-nosnippet>3706</a>            .set_form(<span class="macro">vec!</span>[
+<a href=#3707 id=3707 data-nosnippet>3707</a>                (<span class="string">"symbol"</span>, <span class="string">"NOPE"</span>),
+<a href=#3708 id=3708 data-nosnippet>3708</a>                (<span class="string">"side"</span>, <span class="string">"BUY"</span>),
+<a href=#3709 id=3709 data-nosnippet>3709</a>                (<span class="string">"type"</span>, <span class="string">"LIMIT"</span>),
+<a href=#3710 id=3710 data-nosnippet>3710</a>                (<span class="string">"quantity"</span>, <span class="string">"1"</span>),
+<a href=#3711 id=3711 data-nosnippet>3711</a>                (<span class="string">"price"</span>, <span class="string">"100"</span>),
+<a href=#3712 id=3712 data-nosnippet>3712</a>            ])
+<a href=#3713 id=3713 data-nosnippet>3713</a>            .to_request();
+<a href=#3714 id=3714 data-nosnippet>3714</a>        <span class="kw">let </span>response = actix_test::call_service(<span class="kw-2">&amp;</span>service, request).<span class="kw">await</span>;
+<a href=#3715 id=3715 data-nosnippet>3715</a>        <span class="macro">assert_eq!</span>(<span class="number">400</span>, response.status());
+<a href=#3716 id=3716 data-nosnippet>3716</a>        <span class="kw">let </span>body: serde_json::Value = actix_test::read_body_json(response).<span class="kw">await</span>;
+<a href=#3717 id=3717 data-nosnippet>3717</a>        <span class="macro">assert_eq!</span>(-<span class="number">1121</span>, body[<span class="string">"code"</span>]);
+<a href=#3718 id=3718 data-nosnippet>3718</a>        <span class="macro">assert!</span>(body[<span class="string">"msg"</span>].as_str().unwrap().contains(<span class="string">"Invalid symbol"</span>));
+<a href=#3719 id=3719 data-nosnippet>3719</a>
+<a href=#3720 id=3720 data-nosnippet>3720</a>        <span class="kw">let </span>response = actix_test::call_service(
+<a href=#3721 id=3721 data-nosnippet>3721</a>            <span class="kw-2">&amp;</span>service,
+<a href=#3722 id=3722 data-nosnippet>3722</a>            actix_test::TestRequest::get()
+<a href=#3723 id=3723 data-nosnippet>3723</a>                .uri(<span class="string">"/api/v3/time"</span>)
+<a href=#3724 id=3724 data-nosnippet>3724</a>                .to_request(),
+<a href=#3725 id=3725 data-nosnippet>3725</a>        )
+<a href=#3726 id=3726 data-nosnippet>3726</a>        .<span class="kw">await</span>;
+<a href=#3727 id=3727 data-nosnippet>3727</a>        <span class="macro">assert_eq!</span>(<span class="number">200</span>, response.status());
+<a href=#3728 id=3728 data-nosnippet>3728</a>        <span class="kw">let </span>body: serde_json::Value = actix_test::read_body_json(response).<span class="kw">await</span>;
+<a href=#3729 id=3729 data-nosnippet>3729</a>        <span class="macro">assert!</span>(body[<span class="string">"serverTime"</span>].as_u64().is_some());
+<a href=#3730 id=3730 data-nosnippet>3730</a>    }
+<a href=#3731 id=3731 data-nosnippet>3731</a>}
 </code></pre></div></section></main></body></html>

@@ -921,7 +921,7 @@
       "path": "/fapi/v1/income",
       "handler": "perp_income",
       "source": "order_system/src/exchange_api.rs",
-      "line": 3092,
+      "line": 3165,
       "kind": "rest-binance-perp",
       "kind_label": "REST · Binance Perpetual",
       "note": "Binance perpetual-compatible REST"
