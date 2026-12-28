@@ -572,6 +572,13 @@
     .site-footer { padding: 44px 0 34px; border-top: 1px solid var(--line); margin-top: 84px; }
     .footer-grid { display: flex; justify-content: space-between; gap: 40px; align-items: flex-start; }
     .footer-brand p { color: var(--muted); font-size: .82rem; max-width: 340px; margin-top: 10px; }
+    .footer-disclaimer {
+      max-width: 360px; margin-top: 14px; padding: 12px 14px;
+      border: 1px solid rgba(251, 191, 36, .35); border-radius: 10px;
+      background: rgba(251, 191, 36, .06); color: #fde68a;
+      font-size: .76rem; line-height: 1.6;
+    }
+    .footer-disclaimer strong { display: block; color: #fcd34d; margin-bottom: 4px; }
     .footer-cols { display: flex; gap: 54px; }
     .footer-col h5 { margin: 0 0 10px; font-family: var(--mono); font-size: .64rem; letter-spacing: .13em; text-transform: uppercase; color: var(--faint); font-weight: 500; }
     .footer-col a { display: block; color: var(--muted); font-size: .82rem; padding: 3px 0; transition: color .2s ease; }
@@ -1421,6 +1428,10 @@
             Matchengine Raft
           </a>
           <p>A deterministic, Raft-replicated exchange stack in Rust — spot, perpetuals, options and delivery futures, from laptop to Kubernetes cluster.</p>
+          <div class="footer-disclaimer" role="note">
+            <strong>Educational and technical discussion use only — not for production use.</strong>
+            This project is provided strictly for education and technical discussion/debate. It is not intended for production use at all, including real-money trading, asset custody, exchange operations, or any regulated financial service. The code, architecture, security model, risk controls and operational tooling are experimental reference material and have not been audited, hardened, or certified for production deployment. Do not deploy this project with real funds, real user data, or in any production environment.
+          </div>
         </div>
         <div class="footer-cols">
           <div class="footer-col">
