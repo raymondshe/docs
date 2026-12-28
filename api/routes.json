@@ -12,17 +12,17 @@
     "service": "Service / demo / ops"
   },
   "counts": {
-    "rest-native": 64,
+    "rest-native": 65,
     "rest-binance-spot": 18,
-    "rest-binance-perp": 19,
+    "rest-binance-perp": 20,
     "rest-binance-options": 24,
     "rest-marketdata": 7,
     "public-ws": 5,
     "private-ws": 8,
     "private-key": 10,
     "service": 0,
-    "rest": 132,
-    "binance": 61,
+    "rest": 134,
+    "binance": 62,
     "private": 18
   },
   "routes": [
@@ -31,7 +31,7 @@
       "path": "/api/v1/assets",
       "handler": "assets",
       "source": "order_system/src/api.rs",
-      "line": 174,
+      "line": 188,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -39,9 +39,9 @@
     {
       "method": "GET",
       "path": "/api/v1/backends",
-      "handler": "backends",
+      "handler": "public_backends",
       "source": "order_system/src/api.rs",
-      "line": 130,
+      "line": 142,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -51,7 +51,7 @@
       "path": "/api/v1/book",
       "handler": "book",
       "source": "order_system/src/api.rs",
-      "line": 368,
+      "line": 406,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -61,7 +61,7 @@
       "path": "/api/v1/events",
       "handler": "events",
       "source": "order_system/src/api.rs",
-      "line": 401,
+      "line": 439,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -71,7 +71,7 @@
       "path": "/api/v1/freeze",
       "handler": "freeze_preview",
       "source": "order_system/src/api.rs",
-      "line": 502,
+      "line": 540,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -81,7 +81,7 @@
       "path": "/api/v1/orders",
       "handler": "place",
       "source": "order_system/src/api.rs",
-      "line": 440,
+      "line": 478,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -91,7 +91,7 @@
       "path": "/api/v1/orders/amend",
       "handler": "amend",
       "source": "order_system/src/api.rs",
-      "line": 559,
+      "line": 597,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -101,7 +101,7 @@
       "path": "/api/v1/orders/batch",
       "handler": "place_batch",
       "source": "order_system/src/api.rs",
-      "line": 463,
+      "line": 501,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -111,7 +111,7 @@
       "path": "/api/v1/orders/cancel",
       "handler": "cancel",
       "source": "order_system/src/api.rs",
-      "line": 521,
+      "line": 559,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -121,7 +121,7 @@
       "path": "/api/v1/orders/cancel/batch",
       "handler": "cancel_batch",
       "source": "order_system/src/api.rs",
-      "line": 540,
+      "line": 578,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -131,7 +131,17 @@
       "path": "/api/v1/orders/{intent_id}",
       "handler": "order_status",
       "source": "order_system/src/api.rs",
-      "line": 485,
+      "line": 523,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "Native BFF REST"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/perp/account",
+      "handler": "perp_account",
+      "source": "order_system/src/api.rs",
+      "line": 282,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -141,7 +151,7 @@
       "path": "/api/v1/perp/conditional",
       "handler": "place_conditional",
       "source": "order_system/src/api.rs",
-      "line": 260,
+      "line": 298,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -151,7 +161,7 @@
       "path": "/api/v1/perp/conditionals",
       "handler": "perp_conditionals",
       "source": "order_system/src/api.rs",
-      "line": 290,
+      "line": 328,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -161,7 +171,7 @@
       "path": "/api/v1/perp/conditionals/{order_id}",
       "handler": "perp_conditional",
       "source": "order_system/src/api.rs",
-      "line": 307,
+      "line": 345,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -171,7 +181,7 @@
       "path": "/api/v1/perp/conditionals/{order_id}/cancel",
       "handler": "cancel_perp_conditional",
       "source": "order_system/src/api.rs",
-      "line": 332,
+      "line": 370,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -181,17 +191,7 @@
       "path": "/api/v1/perp/positions",
       "handler": "perp_positions",
       "source": "order_system/src/api.rs",
-      "line": 244,
-      "kind": "rest-native",
-      "kind_label": "REST · Native BFF",
-      "note": "Native BFF REST"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/state",
-      "handler": "state",
-      "source": "order_system/src/api.rs",
-      "line": 143,
+      "line": 258,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -201,7 +201,7 @@
       "path": "/api/v1/symbol",
       "handler": "configure_symbol",
       "source": "order_system/src/api.rs",
-      "line": 578,
+      "line": 616,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -211,7 +211,7 @@
       "path": "/api/v1/wallet/transfer",
       "handler": "wallet_transfer",
       "source": "order_system/src/api.rs",
-      "line": 190,
+      "line": 204,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -221,7 +221,7 @@
       "path": "/api/v1/wallet/transfers",
       "handler": "wallet_transfers",
       "source": "order_system/src/api.rs",
-      "line": 217,
+      "line": 231,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -231,7 +231,7 @@
       "path": "/delivery/v1/account",
       "handler": "account",
       "source": "order_system/src/delivery_api.rs",
-      "line": 312,
+      "line": 357,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -241,7 +241,7 @@
       "path": "/delivery/v1/contracts",
       "handler": "contracts",
       "source": "order_system/src/delivery_api.rs",
-      "line": 209,
+      "line": 254,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -251,7 +251,7 @@
       "path": "/delivery/v1/mark/{symbol}",
       "handler": "mark",
       "source": "order_system/src/delivery_api.rs",
-      "line": 224,
+      "line": 269,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -261,7 +261,7 @@
       "path": "/delivery/v1/orders",
       "handler": "orders",
       "source": "order_system/src/delivery_api.rs",
-      "line": 329,
+      "line": 374,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -271,7 +271,7 @@
       "path": "/delivery/v1/positions",
       "handler": "positions",
       "source": "order_system/src/delivery_api.rs",
-      "line": 295,
+      "line": 340,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -281,7 +281,7 @@
       "path": "/delivery/v1/settlements",
       "handler": "settlements",
       "source": "order_system/src/delivery_api.rs",
-      "line": 366,
+      "line": 411,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "Native BFF REST"
@@ -291,7 +291,7 @@
       "path": "/demo/api/assets",
       "handler": "assets",
       "source": "order_system/src/api.rs",
-      "line": 173,
+      "line": 187,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "legacy /demo alias"
@@ -301,7 +301,7 @@
       "path": "/demo/api/backends",
       "handler": "backends",
       "source": "order_system/src/api.rs",
-      "line": 129,
+      "line": 128,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "legacy /demo alias"
@@ -311,7 +311,7 @@
       "path": "/demo/api/book",
       "handler": "book",
       "source": "order_system/src/api.rs",
-      "line": 367,
+      "line": 405,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "legacy /demo alias"
@@ -321,7 +321,7 @@
       "path": "/demo/api/events",
       "handler": "events",
       "source": "order_system/src/api.rs",
-      "line": 400,
+      "line": 438,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "legacy /demo alias"
@@ -331,7 +331,7 @@
       "path": "/demo/api/freeze",
       "handler": "freeze_preview",
       "source": "order_system/src/api.rs",
-      "line": 501,
+      "line": 539,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "legacy /demo alias"
@@ -341,7 +341,7 @@
       "path": "/demo/api/orders",
       "handler": "place",
       "source": "order_system/src/api.rs",
-      "line": 439,
+      "line": 477,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "legacy /demo alias"
@@ -351,7 +351,7 @@
       "path": "/demo/api/orders/amend",
       "handler": "amend",
       "source": "order_system/src/api.rs",
-      "line": 558,
+      "line": 596,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "legacy /demo alias"
@@ -361,7 +361,7 @@
       "path": "/demo/api/orders/batch",
       "handler": "place_batch",
       "source": "order_system/src/api.rs",
-      "line": 462,
+      "line": 500,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "legacy /demo alias"
@@ -371,7 +371,7 @@
       "path": "/demo/api/orders/cancel",
       "handler": "cancel",
       "source": "order_system/src/api.rs",
-      "line": 520,
+      "line": 558,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "legacy /demo alias"
@@ -381,7 +381,7 @@
       "path": "/demo/api/orders/cancel/batch",
       "handler": "cancel_batch",
       "source": "order_system/src/api.rs",
-      "line": 539,
+      "line": 577,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "legacy /demo alias"
@@ -391,7 +391,17 @@
       "path": "/demo/api/orders/{intent_id}",
       "handler": "order_status",
       "source": "order_system/src/api.rs",
-      "line": 484,
+      "line": 522,
+      "kind": "rest-native",
+      "kind_label": "REST · Native BFF",
+      "note": "legacy /demo alias"
+    },
+    {
+      "method": "GET",
+      "path": "/demo/api/perp/account",
+      "handler": "perp_account",
+      "source": "order_system/src/api.rs",
+      "line": 281,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "legacy /demo alias"
@@ -401,7 +411,7 @@
       "path": "/demo/api/perp/conditional",
       "handler": "place_conditional",
       "source": "order_system/src/api.rs",
-      "line": 259,
+      "line": 297,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "legacy /demo alias"
@@ -411,7 +421,7 @@
       "path": "/demo/api/perp/conditionals",
       "handler": "perp_conditionals",
       "source": "order_system/src/api.rs",
-      "line": 289,
+      "line": 327,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "legacy /demo alias"
@@ -421,7 +431,7 @@
       "path": "/demo/api/perp/conditionals/{order_id}",
       "handler": "perp_conditional",
       "source": "order_system/src/api.rs",
-      "line": 306,
+      "line": 344,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "legacy /demo alias"
@@ -431,7 +441,7 @@
       "path": "/demo/api/perp/conditionals/{order_id}/cancel",
       "handler": "cancel_perp_conditional",
       "source": "order_system/src/api.rs",
-      "line": 331,
+      "line": 369,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "legacy /demo alias"
@@ -441,7 +451,7 @@
       "path": "/demo/api/perp/positions",
       "handler": "perp_positions",
       "source": "order_system/src/api.rs",
-      "line": 243,
+      "line": 257,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "legacy /demo alias"
@@ -451,7 +461,7 @@
       "path": "/demo/api/state",
       "handler": "state",
       "source": "order_system/src/api.rs",
-      "line": 142,
+      "line": 157,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "legacy /demo alias"
@@ -461,7 +471,7 @@
       "path": "/demo/api/symbol",
       "handler": "configure_symbol",
       "source": "order_system/src/api.rs",
-      "line": 577,
+      "line": 615,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "legacy /demo alias"
@@ -471,7 +481,7 @@
       "path": "/demo/api/wallet/transfer",
       "handler": "wallet_transfer",
       "source": "order_system/src/api.rs",
-      "line": 189,
+      "line": 203,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "legacy /demo alias"
@@ -481,7 +491,7 @@
       "path": "/demo/api/wallet/transfers",
       "handler": "wallet_transfers",
       "source": "order_system/src/api.rs",
-      "line": 216,
+      "line": 230,
       "kind": "rest-native",
       "kind_label": "REST · Native BFF",
       "note": "legacy /demo alias"
@@ -671,7 +681,7 @@
       "path": "/api/v3/account",
       "handler": "account",
       "source": "order_system/src/exchange_api.rs",
-      "line": 763,
+      "line": 804,
       "kind": "rest-binance-spot",
       "kind_label": "REST · Binance Spot",
       "note": "Binance spot-compatible REST"
@@ -691,7 +701,7 @@
       "path": "/api/v3/allOrders",
       "handler": "spot_all_orders",
       "source": "order_system/src/exchange_api.rs",
-      "line": 2483,
+      "line": 2548,
       "kind": "rest-binance-spot",
       "kind_label": "REST · Binance Spot",
       "note": "Binance spot-compatible REST"
@@ -711,7 +721,7 @@
       "path": "/api/v3/exchangeInfo",
       "handler": "exchange_info",
       "source": "order_system/src/exchange_api.rs",
-      "line": 881,
+      "line": 922,
       "kind": "rest-binance-spot",
       "kind_label": "REST · Binance Spot",
       "note": "Binance spot-compatible REST"
@@ -741,7 +751,7 @@
       "path": "/api/v3/myTrades",
       "handler": "spot_my_trades",
       "source": "order_system/src/exchange_api.rs",
-      "line": 2898,
+      "line": 2963,
       "kind": "rest-binance-spot",
       "kind_label": "REST · Binance Spot",
       "note": "Binance spot-compatible REST"
@@ -751,7 +761,7 @@
       "path": "/api/v3/openOrders",
       "handler": "open_orders",
       "source": "order_system/src/exchange_api.rs",
-      "line": 700,
+      "line": 715,
       "kind": "rest-binance-spot",
       "kind_label": "REST · Binance Spot",
       "note": "Binance spot-compatible REST"
@@ -761,7 +771,7 @@
       "path": "/api/v3/order",
       "handler": "cancel_order",
       "source": "order_system/src/exchange_api.rs",
-      "line": 612,
+      "line": 627,
       "kind": "rest-binance-spot",
       "kind_label": "REST · Binance Spot",
       "note": "Binance spot-compatible REST"
@@ -771,7 +781,7 @@
       "path": "/api/v3/order",
       "handler": "query_order",
       "source": "order_system/src/exchange_api.rs",
-      "line": 664,
+      "line": 679,
       "kind": "rest-binance-spot",
       "kind_label": "REST · Binance Spot",
       "note": "Binance spot-compatible REST"
@@ -781,7 +791,7 @@
       "path": "/api/v3/order",
       "handler": "place_order",
       "source": "order_system/src/exchange_api.rs",
-      "line": 518,
+      "line": 533,
       "kind": "rest-binance-spot",
       "kind_label": "REST · Binance Spot",
       "note": "Binance spot-compatible REST"
@@ -791,7 +801,7 @@
       "path": "/api/v3/order/cancelReplace",
       "handler": "cancel_replace",
       "source": "order_system/src/exchange_api.rs",
-      "line": 552,
+      "line": 567,
       "kind": "rest-binance-spot",
       "kind_label": "REST · Binance Spot",
       "note": "Binance spot-compatible REST"
@@ -801,7 +811,7 @@
       "path": "/api/v3/rateLimit/order",
       "handler": "spot_rate_limit_order",
       "source": "order_system/src/exchange_api.rs",
-      "line": 1074,
+      "line": 1117,
       "kind": "rest-binance-spot",
       "kind_label": "REST · Binance Spot",
       "note": "Binance spot-compatible REST"
@@ -831,7 +841,7 @@
       "path": "/api/v3/time",
       "handler": "server_time",
       "source": "order_system/src/exchange_api.rs",
-      "line": 1025,
+      "line": 1068,
       "kind": "rest-binance-spot",
       "kind_label": "REST · Binance Spot",
       "note": "Binance spot-compatible REST"
@@ -861,7 +871,7 @@
       "path": "/fapi/v1/allOrders",
       "handler": "perp_all_orders",
       "source": "order_system/src/exchange_api.rs",
-      "line": 2501,
+      "line": 2566,
       "kind": "rest-binance-perp",
       "kind_label": "REST · Binance Perpetual",
       "note": "Binance perpetual-compatible REST"
@@ -881,7 +891,7 @@
       "path": "/fapi/v1/exchangeInfo",
       "handler": "perp_exchange_info",
       "source": "order_system/src/exchange_api.rs",
-      "line": 900,
+      "line": 941,
       "kind": "rest-binance-perp",
       "kind_label": "REST · Binance Perpetual",
       "note": "Binance perpetual-compatible REST"
@@ -911,7 +921,7 @@
       "path": "/fapi/v1/income",
       "handler": "perp_income",
       "source": "order_system/src/exchange_api.rs",
-      "line": 3027,
+      "line": 3092,
       "kind": "rest-binance-perp",
       "kind_label": "REST · Binance Perpetual",
       "note": "Binance perpetual-compatible REST"
@@ -937,11 +947,21 @@
       "note": "Binance perpetual-compatible REST"
     },
     {
+      "method": "GET",
+      "path": "/fapi/v1/openOrders",
+      "handler": "perp_open_orders",
+      "source": "order_system/src/exchange_api.rs",
+      "line": 724,
+      "kind": "rest-binance-perp",
+      "kind_label": "REST · Binance Perpetual",
+      "note": "Binance perpetual-compatible REST"
+    },
+    {
       "method": "DELETE",
       "path": "/fapi/v1/order",
       "handler": "perp_cancel_order",
       "source": "order_system/src/exchange_api.rs",
-      "line": 638,
+      "line": 653,
       "kind": "rest-binance-perp",
       "kind_label": "REST · Binance Perpetual",
       "note": "Binance perpetual-compatible REST"
@@ -951,7 +971,7 @@
       "path": "/fapi/v1/order",
       "handler": "perp_query_order",
       "source": "order_system/src/exchange_api.rs",
-      "line": 682,
+      "line": 697,
       "kind": "rest-binance-perp",
       "kind_label": "REST · Binance Perpetual",
       "note": "Binance perpetual-compatible REST"
@@ -961,7 +981,7 @@
       "path": "/fapi/v1/order",
       "handler": "perp_place_order",
       "source": "order_system/src/exchange_api.rs",
-      "line": 578,
+      "line": 593,
       "kind": "rest-binance-perp",
       "kind_label": "REST · Binance Perpetual",
       "note": "Binance perpetual-compatible REST"
@@ -971,7 +991,7 @@
       "path": "/fapi/v1/positionRisk",
       "handler": "perp_position_risk",
       "source": "order_system/src/exchange_api.rs",
-      "line": 781,
+      "line": 822,
       "kind": "rest-binance-perp",
       "kind_label": "REST · Binance Perpetual",
       "note": "Binance perpetual-compatible REST"
@@ -991,7 +1011,7 @@
       "path": "/fapi/v1/rateLimit/order",
       "handler": "perp_rate_limit_order",
       "source": "order_system/src/exchange_api.rs",
-      "line": 1086,
+      "line": 1129,
       "kind": "rest-binance-perp",
       "kind_label": "REST · Binance Perpetual",
       "note": "Binance perpetual-compatible REST"
@@ -1031,7 +1051,7 @@
       "path": "/fapi/v1/userTrades",
       "handler": "perp_user_trades",
       "source": "order_system/src/exchange_api.rs",
-      "line": 2916,
+      "line": 2981,
       "kind": "rest-binance-perp",
       "kind_label": "REST · Binance Perpetual",
       "note": "Binance perpetual-compatible REST"
@@ -1041,7 +1061,7 @@
       "path": "/eapi/v1/account",
       "handler": "account_alias",
       "source": "order_system/src/eapi.rs",
-      "line": 1689,
+      "line": 1688,
       "kind": "rest-binance-options",
       "kind_label": "REST · Binance Options",
       "note": "Binance options-compatible REST"
@@ -1051,7 +1071,7 @@
       "path": "/eapi/v1/batchOrders",
       "handler": "batch_orders",
       "source": "order_system/src/eapi.rs",
-      "line": 2563,
+      "line": 2562,
       "kind": "rest-binance-options",
       "kind_label": "REST · Binance Options",
       "note": "Binance options-compatible REST"
@@ -1061,7 +1081,7 @@
       "path": "/eapi/v1/bill",
       "handler": "bill_handler",
       "source": "order_system/src/eapi.rs",
-      "line": 3227,
+      "line": 3226,
       "kind": "rest-binance-options",
       "kind_label": "REST · Binance Options",
       "note": "Binance options-compatible REST"
@@ -1071,7 +1091,7 @@
       "path": "/eapi/v1/commission",
       "handler": "commission",
       "source": "order_system/src/eapi.rs",
-      "line": 2999,
+      "line": 2998,
       "kind": "rest-binance-options",
       "kind_label": "REST · Binance Options",
       "note": "Binance options-compatible REST"
@@ -1081,7 +1101,7 @@
       "path": "/eapi/v1/depth",
       "handler": "depth_handler",
       "source": "order_system/src/eapi.rs",
-      "line": 822,
+      "line": 821,
       "kind": "rest-binance-options",
       "kind_label": "REST · Binance Options",
       "note": "Binance options-compatible REST"
@@ -1091,7 +1111,7 @@
       "path": "/eapi/v1/exchangeInfo",
       "handler": "exchange_info_handler",
       "source": "order_system/src/eapi.rs",
-      "line": 807,
+      "line": 806,
       "kind": "rest-binance-options",
       "kind_label": "REST · Binance Options",
       "note": "Binance options-compatible REST"
@@ -1101,7 +1121,7 @@
       "path": "/eapi/v1/exerciseHistory",
       "handler": "exercise_history",
       "source": "order_system/src/eapi.rs",
-      "line": 1450,
+      "line": 1449,
       "kind": "rest-binance-options",
       "kind_label": "REST · Binance Options",
       "note": "Binance options-compatible REST"
@@ -1111,7 +1131,7 @@
       "path": "/eapi/v1/exerciseRecord",
       "handler": "exercise_record",
       "source": "order_system/src/eapi.rs",
-      "line": 3035,
+      "line": 3034,
       "kind": "rest-binance-options",
       "kind_label": "REST · Binance Options",
       "note": "Binance options-compatible REST"
@@ -1121,7 +1141,7 @@
       "path": "/eapi/v1/historicalTrades",
       "handler": "historical_trades_handler",
       "source": "order_system/src/eapi.rs",
-      "line": 948,
+      "line": 947,
       "kind": "rest-binance-options",
       "kind_label": "REST · Binance Options",
       "note": "Binance options-compatible REST"
@@ -1131,7 +1151,7 @@
       "path": "/eapi/v1/historyOrders",
       "handler": "history_orders",
       "source": "order_system/src/eapi.rs",
-      "line": 2287,
+      "line": 2286,
       "kind": "rest-binance-options",
       "kind_label": "REST · Binance Options",
       "note": "Binance options-compatible REST"
@@ -1141,7 +1161,7 @@
       "path": "/eapi/v1/index",
       "handler": "index_handler",
       "source": "order_system/src/eapi.rs",
-      "line": 1228,
+      "line": 1227,
       "kind": "rest-binance-options",
       "kind_label": "REST · Binance Options",
       "note": "Binance options-compatible REST"
@@ -1151,7 +1171,7 @@
       "path": "/eapi/v1/klines",
       "handler": "klines_handler",
       "source": "order_system/src/eapi.rs",
-      "line": 1022,
+      "line": 1021,
       "kind": "rest-binance-options",
       "kind_label": "REST · Binance Options",
       "note": "Binance options-compatible REST"
@@ -1161,7 +1181,7 @@
       "path": "/eapi/v1/marginAccount",
       "handler": "margin_account",
       "source": "order_system/src/eapi.rs",
-      "line": 1680,
+      "line": 1679,
       "kind": "rest-binance-options",
       "kind_label": "REST · Binance Options",
       "note": "Binance options-compatible REST"
@@ -1171,7 +1191,7 @@
       "path": "/eapi/v1/mark",
       "handler": "mark_handler",
       "source": "order_system/src/eapi.rs",
-      "line": 1109,
+      "line": 1108,
       "kind": "rest-binance-options",
       "kind_label": "REST · Binance Options",
       "note": "Binance options-compatible REST"
@@ -1181,7 +1201,7 @@
       "path": "/eapi/v1/openInterest",
       "handler": "open_interest",
       "source": "order_system/src/eapi.rs",
-      "line": 1290,
+      "line": 1289,
       "kind": "rest-binance-options",
       "kind_label": "REST · Binance Options",
       "note": "Binance options-compatible REST"
@@ -1191,7 +1211,7 @@
       "path": "/eapi/v1/openOrders",
       "handler": "open_orders",
       "source": "order_system/src/eapi.rs",
-      "line": 2229,
+      "line": 2228,
       "kind": "rest-binance-options",
       "kind_label": "REST · Binance Options",
       "note": "Binance options-compatible REST"
@@ -1201,7 +1221,7 @@
       "path": "/eapi/v1/order",
       "handler": "query_order",
       "source": "order_system/src/eapi.rs",
-      "line": 2188,
+      "line": 2187,
       "kind": "rest-binance-options",
       "kind_label": "REST · Binance Options",
       "note": "Binance options-compatible REST"
@@ -1211,7 +1231,7 @@
       "path": "/eapi/v1/order",
       "handler": "place_order",
       "source": "order_system/src/eapi.rs",
-      "line": 1882,
+      "line": 1881,
       "kind": "rest-binance-options",
       "kind_label": "REST · Binance Options",
       "note": "Binance options-compatible REST"
@@ -1221,7 +1241,7 @@
       "path": "/eapi/v1/ping",
       "handler": "ping",
       "source": "order_system/src/eapi.rs",
-      "line": 788,
+      "line": 787,
       "kind": "rest-binance-options",
       "kind_label": "REST · Binance Options",
       "note": "Binance options-compatible REST"
@@ -1231,7 +1251,7 @@
       "path": "/eapi/v1/position",
       "handler": "position_handler",
       "source": "order_system/src/eapi.rs",
-      "line": 1698,
+      "line": 1697,
       "kind": "rest-binance-options",
       "kind_label": "REST · Binance Options",
       "note": "Binance options-compatible REST"
@@ -1241,7 +1261,7 @@
       "path": "/eapi/v1/ticker",
       "handler": "ticker_handler",
       "source": "order_system/src/eapi.rs",
-      "line": 1147,
+      "line": 1146,
       "kind": "rest-binance-options",
       "kind_label": "REST · Binance Options",
       "note": "Binance options-compatible REST"
@@ -1251,7 +1271,7 @@
       "path": "/eapi/v1/time",
       "handler": "time",
       "source": "order_system/src/eapi.rs",
-      "line": 796,
+      "line": 795,
       "kind": "rest-binance-options",
       "kind_label": "REST · Binance Options",
       "note": "Binance options-compatible REST"
@@ -1261,7 +1281,7 @@
       "path": "/eapi/v1/trades",
       "handler": "trades_handler",
       "source": "order_system/src/eapi.rs",
-      "line": 881,
+      "line": 880,
       "kind": "rest-binance-options",
       "kind_label": "REST · Binance Options",
       "note": "Binance options-compatible REST"
@@ -1271,7 +1291,7 @@
       "path": "/eapi/v1/userTrades",
       "handler": "user_trades",
       "source": "order_system/src/eapi.rs",
-      "line": 2437,
+      "line": 2436,
       "kind": "rest-binance-options",
       "kind_label": "REST · Binance Options",
       "note": "Binance options-compatible REST"
@@ -1421,7 +1441,7 @@
       "path": "/api/v1/private/stream",
       "handler": "private_stream",
       "source": "order_system/src/private_stream.rs",
-      "line": 368,
+      "line": 407,
       "kind": "private-ws",
       "kind_label": "Private WebSocket",
       "note": "Private user-data socket"
@@ -1451,7 +1471,7 @@
       "path": "/demo/api/private/stream",
       "handler": "private_stream",
       "source": "order_system/src/private_stream.rs",
-      "line": 367,
+      "line": 406,
       "kind": "private-ws",
       "kind_label": "Private WebSocket",
       "note": "Private user-data socket"
@@ -1461,7 +1481,7 @@
       "path": "/private/stream",
       "handler": "unified_private_stream",
       "source": "order_system/src/private_stream.rs",
-      "line": 399,
+      "line": 438,
       "kind": "private-ws",
       "kind_label": "Private WebSocket",
       "note": "Private user-data socket"
@@ -1471,7 +1491,7 @@
       "path": "/ws/{listenKey}",
       "handler": "unified_stream_alias",
       "source": "order_system/src/private_stream.rs",
-      "line": 430,
+      "line": 469,
       "kind": "private-ws",
       "kind_label": "Private WebSocket",
       "note": "Desktop / options listen-key socket"
@@ -1511,7 +1531,7 @@
       "path": "/eapi/v1/listenKey",
       "handler": "create_listen_key",
       "source": "order_system/src/eapi.rs",
-      "line": 3405,
+      "line": 3404,
       "kind": "private-key",
       "kind_label": "Private listen key",
       "note": "HTTP listen-key lifecycle"
@@ -1551,7 +1571,7 @@
       "path": "/options/v1/private/listen-key",
       "handler": "delete_native_key",
       "source": "order_system/src/options_private.rs",
-      "line": 2120,
+      "line": 2163,
       "kind": "private-key",
       "kind_label": "Private listen key",
       "note": "HTTP listen-key lifecycle"
@@ -1561,7 +1581,7 @@
       "path": "/options/v1/private/listen-key",
       "handler": "create_native_key",
       "source": "order_system/src/options_private.rs",
-      "line": 2082,
+      "line": 2125,
       "kind": "private-key",
       "kind_label": "Private listen key",
       "note": "HTTP listen-key lifecycle"
@@ -1571,7 +1591,7 @@
       "path": "/options/v1/private/listen-key",
       "handler": "keepalive_native_key",
       "source": "order_system/src/options_private.rs",
-      "line": 2101,
+      "line": 2144,
       "kind": "private-key",
       "kind_label": "Private listen key",
       "note": "HTTP listen-key lifecycle"
