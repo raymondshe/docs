@@ -216,15 +216,6 @@
     .window img { width: 100%; height: auto; }
     .hero-window { transform: perspective(1400px) rotateY(-2deg) rotateX(.4deg); transition: transform .6s ease; }
     .hero-window:hover { transform: perspective(1400px) rotateY(0deg) rotateX(0deg); }
-    .float-chip {
-      position: absolute; display: inline-flex; align-items: center; gap: 8px;
-      background: rgba(7, 13, 24, .9); border: 1px solid rgba(148, 163, 184, .25);
-      padding: 8px 11px; border-radius: 10px; font-family: var(--mono); font-size: .68rem;
-      color: #c8d7e9; box-shadow: 0 12px 30px rgba(0,0,0,.4); backdrop-filter: blur(8px); white-space: nowrap;
-    }
-    .float-chip b { color: var(--cyan); font-weight: 600; }
-    .chip-bottom { bottom: -18px; right: -14px; }
-    .chip-side { top: 42%; right: -22px; display: none; }
 
     .hero-metrics {
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
@@ -651,7 +642,6 @@
       .ops-banner { grid-template-columns: 1fr; }
       .ops-banner .ops-img { height: 150px; border-right: 0; border-bottom: 1px solid var(--line); }
       .ops-copy { padding: 16px 18px 18px; }
-      .chip-bottom { right: -4px; bottom: -14px; }
     }
     @media (max-width: 600px) {
       .container { width: calc(100% - 28px); }
@@ -667,8 +657,6 @@
       .panel { padding: 20px 17px; }
       .options-strip { padding: 18px 17px; }
       .final-cta { padding: 42px 20px; }
-      .float-chip { font-size: .62rem; padding: 6px 8px; }
-      .chip-side { display: none; }
       .shot-caption { padding: 18px 17px 20px; }
       .terminal pre { font-size: .74rem; padding: 18px 15px 20px; }
       .ops-banner .ops-img { height: 120px; }
@@ -769,7 +757,6 @@
               </div>
               <img src="assets/terminal-spot.webp" width="1440" height="785" alt="Matchengine Raft trading terminal in Spot mode with live order book, candlestick chart, open orders and wallet">
             </div>
-            <div class="float-chip chip-bottom"><b>0.51 ms</b> p50 perp state read · lab</div>
           </div>
         </div>
 
