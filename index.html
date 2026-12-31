@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Matchengine Raft — One matching core. Four markets.</title>
-  <meta name="description" content="A deterministic, Raft-replicated exchange stack in Rust for spot, perpetuals, options and delivery futures — ledger-first, exact to 18 decimals, and cloud-native from laptop to cluster.">
+  <meta name="description" content="A deterministic, Raft-replicated exchange stack in Rust for spot, perpetuals, options and delivery futures, with ledger-native spot grid strategies — exact to 18 decimals and cloud-native from laptop to cluster.">
   <meta name="theme-color" content="#05080f">
   <meta property="og:title" content="Matchengine Raft — One matching core. Four markets.">
-  <meta property="og:description" content="Spot, perpetuals, options and delivery futures on one deterministic Rust matching core. Ledger-first. Kubernetes-native. MIT licensed.">
+  <meta property="og:description" content="Spot, perpetuals, options and delivery futures plus ledger-native spot grids on one deterministic Rust matching core. Ledger-first. Kubernetes-native. MIT licensed.">
   <meta property="og:type" content="website">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2307101d'/%3E%3Cpath d='M36 8 16 36h13l-2 20 21-29H35z' fill='%2322d3ee'/%3E%3Cpath d='M36 8 16 36h13l-2 20 21-29H35z' fill='url(%23g)'/%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2322d3ee'/%3E%3Cstop offset='1' stop-color='%2334d399'/%3E%3C/linearGradient%3E%3C/defs%3E%3C/svg%3E">
   <style>
@@ -333,6 +333,24 @@
     .pc-foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: .66rem; color: var(--faint); }
     .pc-foot a { color: var(--muted); display: inline-flex; align-items: center; gap: 5px; transition: color .2s ease; }
     .pc-foot a:hover { color: var(--cyan); }
+
+    /* ---------- grid trading ---------- */
+    #grid-trading {
+      background: radial-gradient(780px 330px at 8% 0%, rgba(251, 191, 36, .055), transparent 72%);
+    }
+    #grid-trading .eyebrow { color: var(--amber); }
+    #grid-trading .eyebrow::before { background: var(--amber); }
+    .grid-trading-window {
+      border-radius: 20px; border-color: rgba(251, 191, 36, .24); background: #060b14;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, .48), 0 0 0 1px rgba(251, 191, 36, .04) inset;
+    }
+    .grid-trading-window img { width: 100%; height: auto; }
+    .grid-trading-bar {
+      margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .grid-trading-pills { display: flex; flex-wrap: wrap; gap: 7px; }
+    .grid-trading-bar .arch-actions { margin-top: 0; }
 
     /* ---------- performance ---------- */
     .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
@@ -689,6 +707,7 @@
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="#products">Terminal</a>
+        <a href="#grid-trading">Grid trading</a>
         <a href="#performance">Performance</a>
         <a href="#architecture">Architecture</a>
         <a href="diagnosis.html">Diagnosis</a>
@@ -726,8 +745,9 @@
             <h1>One matching core.<br><span class="grad">Four markets.</span><br>Zero shortcuts.</h1>
             <p class="hero-lead">
               Matchengine Raft is a <strong>deterministic, Raft-replicated exchange stack</strong> in Rust for
-              spot, USDT-margined perpetuals, European options and inverse delivery futures — ledger-first,
-              <strong>exact to 18 decimals</strong>, and built to run from a laptop to a cluster.
+              spot, USDT-margined perpetuals, European options and inverse delivery futures, plus
+              ledger-native spot grid strategies — ledger-first, <strong>exact to 18 decimals</strong>,
+              and built to run from a laptop to a cluster.
             </p>
             <div class="hero-cta">
               <a class="btn btn-primary" href="architecture.html">
@@ -741,6 +761,7 @@
             </div>
             <div class="hero-trust" aria-label="Highlights">
               <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Spot · Perp · Options · Delivery live</span>
+              <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Spot Grid MVP live</span>
               <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> No f64 in the matching path</span>
               <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> 18 Kubernetes CRDs</span>
               <a href="architecture.html" style="color:var(--cyan);text-decoration:underline;text-underline-offset:3px">Overall architecture →</a>
@@ -816,7 +837,7 @@
         <div class="section-head reveal">
           <div class="eyebrow">The venue</div>
           <h2>A real trader front end, <span class="grad">not a demo shell.</span></h2>
-          <p class="lead">One React/TS SPA with <strong>Spots, Perpetuals, Delivery, Options and Wallet</strong> workspaces: live WebSocket books and tape, history-seeded charts, positions, risk, TP/SL, collateral bridges and a chain-first options desk — backed by a stateless order BFF that never lets the browser call the engine.</p>
+          <p class="lead">One React/TS SPA with <strong>Spots, Perpetuals, Delivery, Options, Grids and Wallet</strong> workspaces: live WebSocket books and tape, a chart-native Spot Grid builder, history-seeded charts, positions, risk, TP/SL, collateral bridges and a chain-first options desk — backed by a stateless order BFF that never lets the browser call the engine.</p>
         </div>
 
         <div class="showcase-tabs reveal" role="tablist" aria-label="Terminal workspaces">
@@ -892,6 +913,69 @@
             </ul>
             <div class="pc-foot"><span>OpenRaft · wire v3 / snap v5</span><a href="https://github.com/raymondshe/matchengine-raft/blob/master/options_ledger/README.md" target="_blank" rel="noopener">options_ledger ↗</a></div>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= GRID TRADING ================= -->
+    <section class="section-tight" id="grid-trading">
+      <div class="container">
+        <div class="section-head reveal">
+          <div class="eyebrow">Grid trading · Spot Grid MVP live</div>
+          <h2>Let the range work. <span class="grad">Keep the ledger in charge.</span></h2>
+          <p class="lead">A grid is a <strong>first-class strategy sub-account</strong>, not a bot bolted onto the UI. A deterministic ladder prices the range, an isolated ledger account owns the inventory, and every fill settles with at most one adjacent-level replenishment — atomically.</p>
+        </div>
+
+        <div class="arch-layout">
+          <figure class="window grid-trading-window reveal" style="margin:0">
+            <div class="window-bar">
+              <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="window-title">spot grid · live OrbStack venue</span>
+            </div>
+            <img src="assets/terminal-grid.webp" width="1440" height="819" alt="Matchengine Raft Spot Grid workspace with a SPYI/USD range chart, draggable grid bounds, arithmetic create ticket and active strategy portfolio">
+          </figure>
+          <div class="feature-stack reveal">
+            <div class="feature-item">
+              <div class="fi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M15 14h3"/></svg></div>
+              <div>
+                <h4>Isolated strategy accounts</h4>
+                <p>Every grid owns its own balances and holds, with idempotent add/take transfers to the parent wallet and per-strategy orders, fills, PnL and audit history.</p>
+              </div>
+            </div>
+            <div class="feature-item">
+              <div class="fi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16"/><path d="M7 15h3v-3h3V9h3V6h3"/></svg></div>
+              <div>
+                <h4>Tick-exact arithmetic ladder</h4>
+                <p>Levels are rebuilt from the target’s replicated tick and lot rules. The terminal adds a live 5m chart, draggable range handles, start trigger and per-grid TP/SL and range exits.</p>
+              </div>
+            </div>
+            <div class="feature-item">
+              <div class="fi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-3M4 5v3h3"/><path d="M4 13a8 8 0 0 0 14.9 3M20 19v-3h-3"/></svg></div>
+              <div>
+                <h4>Atomic fill loop</h4>
+                <p>A fill and at most one adjacent-level replenishment commit in the same Raft entry. Post-only children, partial-fill slices, fee/lot rounding, admission caps and managed-child protection are all enforced in that loop.</p>
+              </div>
+            </div>
+            <div class="feature-item">
+              <div class="fi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18V9M9 18V5M14 18v-7M19 18V8"/><path d="M3 19h18"/></svg></div>
+              <div>
+                <h4>Streamed control room</h4>
+                <p>Cursor-replayed <code>GRID_*</code> frames, drain/close alerts and revisioned risk edits sit alongside <strong>My Grids</strong>, child orders, fills, PnL and transfers — with REST fallback when the socket is offline.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-trading-bar reveal">
+          <div class="grid-trading-pills">
+            <span class="pill amber">Spot Grid MVP live</span>
+            <span class="pill good">GBP/USD · SPYI/USD · XAU/USD</span>
+            <span class="pill cyan">GRID_* private stream</span>
+          </div>
+          <div class="arch-actions">
+            <a class="btn btn-primary btn-small" href="api/api-reference.html#311-spot-grid-mvp-routes">Grid REST &amp; WebSocket API</a>
+            <a class="btn btn-ghost btn-small" href="grid-trading-architecture.html">Open grid architecture</a>
+          </div>
         </div>
       </div>
     </section>
@@ -1326,7 +1410,7 @@
           <a class="doc-card reveal" href="https://github.com/raymondshe/matchengine-raft#readme" target="_blank" rel="noopener">
             <span class="doc-tag">Start here</span>
             <h3>README · 中文 README <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></h3>
-            <p>The complete product story: why Matchengine Raft, cloud-native design, all four services, quickstart and performance tables.</p>
+            <p>The complete product story: why Matchengine Raft, cloud-native design, all four markets, the Spot Grid strategy layer, quickstart and performance tables.</p>
           </a>
           <a class="doc-card reveal" href="https://github.com/raymondshe/matchengine-raft/blob/master/docs/PERFORMANCE.md" target="_blank" rel="noopener">
             <span class="doc-tag">Benchmarks</span>
@@ -1336,12 +1420,22 @@
           <a class="doc-card reveal" href="api/index.html">
             <span class="doc-tag">API · Client-facing</span>
             <h3>REST, public and private WebSocket APIs <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></h3>
-            <p>Trader-facing REST JSON payloads, Binance-style public market-data WebSocket streams, private user-data WebSocket/listen-key APIs, generated route catalogue and Binance compatibility contract.</p>
+            <p>Trader-facing REST JSON payloads including <code>/api/v1/grids</code>, Binance-style public market-data WebSocket streams, private user-data and <code>GRID_*</code> APIs, generated route catalogue and Binance compatibility contract.</p>
           </a>
           <a class="doc-card reveal" href="rust/index.html">
             <span class="doc-tag">API · Rust crates</span>
             <h3>Generated Rust documentation <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></h3>
             <p>rustdoc for every Rust crate, including the order-entry BFF and market-data modules behind the REST and WebSocket APIs. Generated by <code>scripts/generate-rust-docs.py</code>.</p>
+          </a>
+          <a class="doc-card reveal" href="grid-trading-architecture.html">
+            <span class="doc-tag">Strategy · Architecture</span>
+            <h3>Grid trading architecture <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></h3>
+            <p>Product-ledger-native strategy accounts, deterministic grid-core, atomic fill replenishment, grid observer and per-product release trains.</p>
+          </a>
+          <a class="doc-card reveal" href="https://github.com/raymondshe/matchengine-raft/blob/master/docs/grid/GRID_TRADING_FUNCTIONAL_SPEC.md" target="_blank" rel="noopener">
+            <span class="doc-tag">Strategy · Specification</span>
+            <h3>Grid trading requirements &amp; controls <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></h3>
+            <p>Grid scope, ladder behaviour, lifecycle fences, risk limits and the gated path from the Spot Grid MVP to perpetual and delivery adapters.</p>
           </a>
           <a class="doc-card reveal" href="https://github.com/raymondshe/matchengine-raft/blob/master/docs/RUNBOOK.md" target="_blank" rel="noopener">
             <span class="doc-tag">Operations</span>
@@ -1411,7 +1505,7 @@
             <img class="brand-logo brand-logo-footer" src="assets/logo.webp" width="87" height="46" alt="">
             Matchengine Raft
           </a>
-          <p>A deterministic, Raft-replicated exchange stack in Rust — spot, perpetuals, options and delivery futures, from laptop to Kubernetes cluster.</p>
+          <p>A deterministic, Raft-replicated exchange stack in Rust — spot, perpetuals, options and delivery futures, plus ledger-native spot grids, from laptop to Kubernetes cluster.</p>
           <div class="footer-disclaimer" role="note">
             <strong>Educational and technical discussion use only — not for production use.</strong>
             This project is provided strictly for education and technical discussion/debate. It is not intended for production use at all, including real-money trading, asset custody, exchange operations, or any regulated financial service. The code, architecture, security model, risk controls and operational tooling are experimental reference material and have not been audited, hardened, or certified for production deployment. Do not deploy this project with real funds, real user data, or in any production environment. Any use for illegal financial activities is strictly forbidden, including fraud, money laundering, terrorist financing, illegal fundraising, unlicensed financial services, market manipulation, or facilitating any criminal offense.
@@ -1421,6 +1515,7 @@
           <div class="footer-col">
             <h5>Explore</h5>
             <a href="#products">Trading terminal</a>
+            <a href="#grid-trading">Grid trading</a>
             <a href="#performance">Performance</a>
             <a href="#architecture">Architecture</a>
             <a href="diagnosis.html">Architecture Diagnosis</a>

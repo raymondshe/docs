@@ -1567,5 +1567,17 @@
 <a href=#1567 id=1567 data-nosnippet>1567</a>    </span><span class="kw">fn </span>empty_member_set_is_rejected() {
 <a href=#1568 id=1568 data-nosnippet>1568</a>        <span class="macro">assert!</span>(DeliveryLedgerClient::connect_lazy_uris(<span class="kw-2">&amp;</span>[]).is_err());
 <a href=#1569 id=1569 data-nosnippet>1569</a>    }
-<a href=#1570 id=1570 data-nosnippet>1570</a>}
+<a href=#1570 id=1570 data-nosnippet>1570</a>
+<a href=#1571 id=1571 data-nosnippet>1571</a>    <span class="attr">#[tokio::test]
+<a href=#1572 id=1572 data-nosnippet>1572</a>    </span><span class="kw">async fn </span>response_watermark_tracks_the_post_apply_sequence() {
+<a href=#1573 id=1573 data-nosnippet>1573</a>        <span class="kw">let </span>client = DeliveryLedgerClient::connect_lazy_uri(<span class="string">"http://127.0.0.1:1"</span>).unwrap();
+<a href=#1574 id=1574 data-nosnippet>1574</a>        client.note_response(<span class="kw-2">&amp;</span>DeliveryResponse {
+<a href=#1575 id=1575 data-nosnippet>1575</a>            seq: <span class="number">7</span>,
+<a href=#1576 id=1576 data-nosnippet>1576</a>            outcome: <span class="kw">crate</span>::types::DeliveryOutcome::Empty,
+<a href=#1577 id=1577 data-nosnippet>1577</a>            records: Vec::new(),
+<a href=#1578 id=1578 data-nosnippet>1578</a>            batch: Vec::new(),
+<a href=#1579 id=1579 data-nosnippet>1579</a>        });
+<a href=#1580 id=1580 data-nosnippet>1580</a>        <span class="macro">assert_eq!</span>(client.last_seq(), <span class="number">7</span>);
+<a href=#1581 id=1581 data-nosnippet>1581</a>    }
+<a href=#1582 id=1582 data-nosnippet>1582</a>}
 </code></pre></div></section></main></body></html>

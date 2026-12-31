@@ -3247,144 +3247,148 @@
 <a href=#3247 id=3247 data-nosnippet>3247</a>            order_entry: <span class="prelude-val">Some</span>(OrderEntryMode::Inline),
 <a href=#3248 id=3248 data-nosnippet>3248</a>            perp_ledger_addr: <span class="prelude-val">None</span>,
 <a href=#3249 id=3249 data-nosnippet>3249</a>            perp_ledger_shards: Vec::new(),
-<a href=#3250 id=3250 data-nosnippet>3250</a>            perp_instrument: <span class="prelude-val">None</span>,
-<a href=#3251 id=3251 data-nosnippet>3251</a>            perp_target: <span class="prelude-val">None</span>,
-<a href=#3252 id=3252 data-nosnippet>3252</a>            perp_mark_addr: <span class="prelude-val">None</span>,
-<a href=#3253 id=3253 data-nosnippet>3253</a>            delivery_ledger_addr: <span class="prelude-val">Some</span>(api.addr.to_string()),
-<a href=#3254 id=3254 data-nosnippet>3254</a>            delivery_ledger_shards: Vec::new(),
-<a href=#3255 id=3255 data-nosnippet>3255</a>            delivery_contract: <span class="prelude-val">Some</span>(<span class="number">1</span>),
-<a href=#3256 id=3256 data-nosnippet>3256</a>            delivery_target: <span class="prelude-val">Some</span>(<span class="number">1</span>),
-<a href=#3257 id=3257 data-nosnippet>3257</a>            delivery_mark_addr: <span class="prelude-val">None</span>,
-<a href=#3258 id=3258 data-nosnippet>3258</a>            delivery_expiry_ts: <span class="prelude-val">Some</span>(contract.expiry_ts),
-<a href=#3259 id=3259 data-nosnippet>3259</a>            delivery_last_trade_ts: <span class="prelude-val">Some</span>(contract.last_trade_ts),
-<a href=#3260 id=3260 data-nosnippet>3260</a>            delivery_settlement_ts: <span class="prelude-val">Some</span>(contract.settlement_ts),
-<a href=#3261 id=3261 data-nosnippet>3261</a>            delivery_contract_type: <span class="prelude-val">None</span>,
-<a href=#3262 id=3262 data-nosnippet>3262</a>            delivery_display_alias: <span class="prelude-val">None</span>,
-<a href=#3263 id=3263 data-nosnippet>3263</a>            delivery_multiplier: <span class="prelude-val">None</span>,
-<a href=#3264 id=3264 data-nosnippet>3264</a>            options_ledger_addr: <span class="prelude-val">None</span>,
-<a href=#3265 id=3265 data-nosnippet>3265</a>            options_contract: <span class="prelude-val">None</span>,
-<a href=#3266 id=3266 data-nosnippet>3266</a>            options_target: <span class="prelude-val">None</span>,
-<a href=#3267 id=3267 data-nosnippet>3267</a>            options_pricer_addr: <span class="prelude-val">None</span>,
-<a href=#3268 id=3268 data-nosnippet>3268</a>            market_data_addr: <span class="prelude-val">None</span>,
-<a href=#3269 id=3269 data-nosnippet>3269</a>            market_data_symbol: <span class="prelude-val">None</span>,
-<a href=#3270 id=3270 data-nosnippet>3270</a>            options_underlying: <span class="prelude-val">None</span>,
-<a href=#3271 id=3271 data-nosnippet>3271</a>            options_expiry_ts: <span class="prelude-val">None</span>,
-<a href=#3272 id=3272 data-nosnippet>3272</a>            options_strike: <span class="prelude-val">None</span>,
-<a href=#3273 id=3273 data-nosnippet>3273</a>            options_right: <span class="prelude-val">None</span>,
-<a href=#3274 id=3274 data-nosnippet>3274</a>            options_multiplier: <span class="prelude-val">None</span>,
-<a href=#3275 id=3275 data-nosnippet>3275</a>            options_last_trade_ts: <span class="prelude-val">None</span>,
-<a href=#3276 id=3276 data-nosnippet>3276</a>            options_settlement_ts: <span class="prelude-val">None</span>,
-<a href=#3277 id=3277 data-nosnippet>3277</a>            options_cutoff_time: <span class="prelude-val">None</span>,
-<a href=#3278 id=3278 data-nosnippet>3278</a>            price_decimals: <span class="prelude-val">None</span>,
-<a href=#3279 id=3279 data-nosnippet>3279</a>            price_tick: <span class="prelude-val">None</span>,
-<a href=#3280 id=3280 data-nosnippet>3280</a>            quantity_decimals: <span class="prelude-val">None</span>,
-<a href=#3281 id=3281 data-nosnippet>3281</a>            quantity_step: <span class="prelude-val">None</span>,
-<a href=#3282 id=3282 data-nosnippet>3282</a>            quote_decimals: <span class="prelude-val">None</span>,
-<a href=#3283 id=3283 data-nosnippet>3283</a>        };
-<a href=#3284 id=3284 data-nosnippet>3284</a>        <span class="kw">let </span>app =
-<a href=#3285 id=3285 data-nosnippet>3285</a>            DemoApp::new_with_config(<span class="macro">vec!</span>[target_spec], OrderEntryMode::Inline, Duration::ZERO);
-<a href=#3286 id=3286 data-nosnippet>3286</a>        <span class="kw">let </span>ticket = |client_order_id: <span class="kw-2">&amp;</span>str| PlaceTicket {
-<a href=#3287 id=3287 data-nosnippet>3287</a>            side: OrderSide::Buy,
-<a href=#3288 id=3288 data-nosnippet>3288</a>            user_id: <span class="number">7</span>,
-<a href=#3289 id=3289 data-nosnippet>3289</a>            target: <span class="string">"btcusd-270326"</span>.to_string(),
-<a href=#3290 id=3290 data-nosnippet>3290</a>            leverage: <span class="prelude-val">Some</span>(<span class="number">10</span>),
-<a href=#3291 id=3291 data-nosnippet>3291</a>            order_type: OrderType::Limit,
-<a href=#3292 id=3292 data-nosnippet>3292</a>            tif: <span class="string">"GTC"</span>.to_string(),
-<a href=#3293 id=3293 data-nosnippet>3293</a>            price: <span class="prelude-val">Some</span>(Fixed::from_units(<span class="number">50_000</span>)),
-<a href=#3294 id=3294 data-nosnippet>3294</a>            volume: Fixed::from_units(<span class="number">1</span>),
-<a href=#3295 id=3295 data-nosnippet>3295</a>            volume_unit: VolumeUnit::Base,
-<a href=#3296 id=3296 data-nosnippet>3296</a>            post_only: <span class="bool-val">false</span>,
-<a href=#3297 id=3297 data-nosnippet>3297</a>            reduce_only: <span class="bool-val">false</span>,
-<a href=#3298 id=3298 data-nosnippet>3298</a>            stop_price: <span class="prelude-val">None</span>,
-<a href=#3299 id=3299 data-nosnippet>3299</a>            display_volume: <span class="prelude-val">None</span>,
-<a href=#3300 id=3300 data-nosnippet>3300</a>            expiry_ms: <span class="prelude-val">None</span>,
-<a href=#3301 id=3301 data-nosnippet>3301</a>            maker_fee_rate: Fixed::ZERO,
-<a href=#3302 id=3302 data-nosnippet>3302</a>            taker_fee_rate: Fixed::ZERO,
-<a href=#3303 id=3303 data-nosnippet>3303</a>            client_order_id: <span class="prelude-val">Some</span>(client_order_id.to_string()),
-<a href=#3304 id=3304 data-nosnippet>3304</a>            wait_ms: <span class="prelude-val">None</span>,
-<a href=#3305 id=3305 data-nosnippet>3305</a>        };
-<a href=#3306 id=3306 data-nosnippet>3306</a>        <span class="kw">let </span>batch = app
-<a href=#3307 id=3307 data-nosnippet>3307</a>            .place_batch(PlaceBatchTicket {
-<a href=#3308 id=3308 data-nosnippet>3308</a>                orders: <span class="macro">vec!</span>[ticket(<span class="string">"deliv-batch-1"</span>), ticket(<span class="string">"deliv-batch-2"</span>)],
-<a href=#3309 id=3309 data-nosnippet>3309</a>            })
-<a href=#3310 id=3310 data-nosnippet>3310</a>            .<span class="kw">await
-<a href=#3311 id=3311 data-nosnippet>3311</a>            </span>.unwrap();
-<a href=#3312 id=3312 data-nosnippet>3312</a>        <span class="macro">assert_eq!</span>(<span class="number">2</span>, batch.results.len());
-<a href=#3313 id=3313 data-nosnippet>3313</a>        <span class="kw">let </span><span class="kw-2">mut </span>ids = Vec::new();
-<a href=#3314 id=3314 data-nosnippet>3314</a>        <span class="kw">let </span><span class="kw-2">mut </span>sequences = Vec::new();
-<a href=#3315 id=3315 data-nosnippet>3315</a>        <span class="kw">for </span>(index, item) <span class="kw">in </span>batch.results.iter().enumerate() {
-<a href=#3316 id=3316 data-nosnippet>3316</a>            <span class="macro">assert!</span>(item.result.error.is_none(), <span class="string">"{:?}"</span>, item.result.error);
-<a href=#3317 id=3317 data-nosnippet>3317</a>            <span class="macro">assert_eq!</span>(item.result.product, Product::Delivery);
-<a href=#3318 id=3318 data-nosnippet>3318</a>            <span class="macro">assert_eq!</span>(item.result.state.as_deref(), <span class="prelude-val">Some</span>(<span class="string">"open"</span>));
-<a href=#3319 id=3319 data-nosnippet>3319</a>            <span class="kw">let </span>sequence = item.result.sequence.expect(<span class="string">"inline batch binds sequence"</span>);
-<a href=#3320 id=3320 data-nosnippet>3320</a>            <span class="kw">let </span>intent_id: u128 = item.intent_id.parse().unwrap();
-<a href=#3321 id=3321 data-nosnippet>3321</a>            <span class="kw">let </span>view = client.order(intent_id).<span class="kw">await</span>.unwrap().unwrap();
-<a href=#3322 id=3322 data-nosnippet>3322</a>            <span class="macro">assert_eq!</span>(view.order.engine_sequence, <span class="prelude-val">Some</span>(sequence));
-<a href=#3323 id=3323 data-nosnippet>3323</a>            <span class="macro">assert_eq!</span>(
-<a href=#3324 id=3324 data-nosnippet>3324</a>                view.client_order_id.as_deref(),
-<a href=#3325 id=3325 data-nosnippet>3325</a>                <span class="prelude-val">Some</span>(<span class="macro">format!</span>(<span class="string">"deliv-batch-{}"</span>, index + <span class="number">1</span>).as_str())
-<a href=#3326 id=3326 data-nosnippet>3326</a>            );
-<a href=#3327 id=3327 data-nosnippet>3327</a>            ids.push(intent_id);
-<a href=#3328 id=3328 data-nosnippet>3328</a>            sequences.push(sequence);
-<a href=#3329 id=3329 data-nosnippet>3329</a>        }
-<a href=#3330 id=3330 data-nosnippet>3330</a>        <span class="kw">let </span>orders: Vec&lt;Order&gt; = serde_json::from_str(
-<a href=#3331 id=3331 data-nosnippet>3331</a>            <span class="kw-2">&amp;</span>engine_client
-<a href=#3332 id=3332 data-nosnippet>3332</a>                .read(<span class="kw-2">&amp;</span><span class="string">"orderbook_orders"</span>.to_string())
-<a href=#3333 id=3333 data-nosnippet>3333</a>                .<span class="kw">await
-<a href=#3334 id=3334 data-nosnippet>3334</a>                </span>.unwrap(),
-<a href=#3335 id=3335 data-nosnippet>3335</a>        )
-<a href=#3336 id=3336 data-nosnippet>3336</a>        .unwrap();
-<a href=#3337 id=3337 data-nosnippet>3337</a>        <span class="macro">assert_eq!</span>(<span class="number">2</span>, orders.len(), <span class="string">"{orders:?}"</span>);
-<a href=#3338 id=3338 data-nosnippet>3338</a>        <span class="macro">assert!</span>(
-<a href=#3339 id=3339 data-nosnippet>3339</a>            sequences
-<a href=#3340 id=3340 data-nosnippet>3340</a>                .iter()
-<a href=#3341 id=3341 data-nosnippet>3341</a>                .all(|sequence| orders.iter().any(|order| order.sequence == <span class="kw-2">*</span>sequence))
-<a href=#3342 id=3342 data-nosnippet>3342</a>        );
-<a href=#3343 id=3343 data-nosnippet>3343</a>        <span class="kw">let </span>held = client.account(<span class="number">7</span>, base).<span class="kw">await</span>.unwrap().held;
-<a href=#3344 id=3344 data-nosnippet>3344</a>        <span class="macro">assert!</span>(held &gt; Fixed::ZERO);
-<a href=#3345 id=3345 data-nosnippet>3345</a>
-<a href=#3346 id=3346 data-nosnippet>3346</a>        <span class="kw">let </span>cancels = app
-<a href=#3347 id=3347 data-nosnippet>3347</a>            .cancel_batch(BatchCancelTicket {
-<a href=#3348 id=3348 data-nosnippet>3348</a>                orders: sequences
-<a href=#3349 id=3349 data-nosnippet>3349</a>                    .iter()
-<a href=#3350 id=3350 data-nosnippet>3350</a>                    .map(|sequence| CancelTicket {
-<a href=#3351 id=3351 data-nosnippet>3351</a>                        user_id: <span class="number">7</span>,
-<a href=#3352 id=3352 data-nosnippet>3352</a>                        target: <span class="string">"btcusd-270326"</span>.to_string(),
-<a href=#3353 id=3353 data-nosnippet>3353</a>                        side: OrderSide::Buy,
-<a href=#3354 id=3354 data-nosnippet>3354</a>                        price: Fixed::from_units(<span class="number">50_000</span>),
-<a href=#3355 id=3355 data-nosnippet>3355</a>                        sequence: <span class="kw-2">*</span>sequence,
-<a href=#3356 id=3356 data-nosnippet>3356</a>                        wait_ms: <span class="prelude-val">Some</span>(<span class="number">500</span>),
-<a href=#3357 id=3357 data-nosnippet>3357</a>                    })
-<a href=#3358 id=3358 data-nosnippet>3358</a>                    .collect(),
-<a href=#3359 id=3359 data-nosnippet>3359</a>            })
-<a href=#3360 id=3360 data-nosnippet>3360</a>            .<span class="kw">await
-<a href=#3361 id=3361 data-nosnippet>3361</a>            </span>.unwrap();
-<a href=#3362 id=3362 data-nosnippet>3362</a>        <span class="macro">assert_eq!</span>(<span class="number">2</span>, cancels.results.len());
-<a href=#3363 id=3363 data-nosnippet>3363</a>        <span class="kw">for </span>item <span class="kw">in </span><span class="kw-2">&amp;</span>cancels.results {
-<a href=#3364 id=3364 data-nosnippet>3364</a>            <span class="macro">assert!</span>(item.result.error.is_none(), <span class="string">"{:?}"</span>, item.result.error);
-<a href=#3365 id=3365 data-nosnippet>3365</a>        }
-<a href=#3366 id=3366 data-nosnippet>3366</a>        <span class="kw">let </span>orders: Vec&lt;Order&gt; = serde_json::from_str(
-<a href=#3367 id=3367 data-nosnippet>3367</a>            <span class="kw-2">&amp;</span>engine_client
-<a href=#3368 id=3368 data-nosnippet>3368</a>                .read(<span class="kw-2">&amp;</span><span class="string">"orderbook_orders"</span>.to_string())
-<a href=#3369 id=3369 data-nosnippet>3369</a>                .<span class="kw">await
-<a href=#3370 id=3370 data-nosnippet>3370</a>                </span>.unwrap(),
-<a href=#3371 id=3371 data-nosnippet>3371</a>        )
-<a href=#3372 id=3372 data-nosnippet>3372</a>        .unwrap();
-<a href=#3373 id=3373 data-nosnippet>3373</a>        <span class="macro">assert!</span>(orders.is_empty(), <span class="string">"{orders:?}"</span>);
-<a href=#3374 id=3374 data-nosnippet>3374</a>        <span class="kw">for </span>intent_id <span class="kw">in </span><span class="kw-2">&amp;</span>ids {
-<a href=#3375 id=3375 data-nosnippet>3375</a>            <span class="kw">let </span>view = client.order(<span class="kw-2">*</span>intent_id).<span class="kw">await</span>.unwrap().unwrap();
-<a href=#3376 id=3376 data-nosnippet>3376</a>            <span class="macro">assert!</span>(
-<a href=#3377 id=3377 data-nosnippet>3377</a>                view.order.state.is_terminal(),
-<a href=#3378 id=3378 data-nosnippet>3378</a>                <span class="string">"delivery cancel left {:?}"</span>,
-<a href=#3379 id=3379 data-nosnippet>3379</a>                view.order.state
-<a href=#3380 id=3380 data-nosnippet>3380</a>            );
-<a href=#3381 id=3381 data-nosnippet>3381</a>        }
-<a href=#3382 id=3382 data-nosnippet>3382</a>        <span class="macro">assert_eq!</span>(client.account(<span class="number">7</span>, base).<span class="kw">await</span>.unwrap().held, Fixed::ZERO);
-<a href=#3383 id=3383 data-nosnippet>3383</a>
-<a href=#3384 id=3384 data-nosnippet>3384</a>        api.shutdown().<span class="kw">await</span>;
-<a href=#3385 id=3385 data-nosnippet>3385</a>        <span class="kw">let _ </span>= engine.shutdown().<span class="kw">await</span>;
-<a href=#3386 id=3386 data-nosnippet>3386</a>        <span class="kw">let _ </span>= raft.shutdown().<span class="kw">await</span>;
-<a href=#3387 id=3387 data-nosnippet>3387</a>        <span class="kw">let _ </span>= std::fs::remove_dir_all(<span class="kw-2">&amp;</span>dir);
-<a href=#3388 id=3388 data-nosnippet>3388</a>    }
-<a href=#3389 id=3389 data-nosnippet>3389</a>}
+<a href=#3250 id=3250 data-nosnippet>3250</a>            projection_stream: <span class="prelude-val">None</span>,
+<a href=#3251 id=3251 data-nosnippet>3251</a>            perp_projection_stream: <span class="prelude-val">None</span>,
+<a href=#3252 id=3252 data-nosnippet>3252</a>            perp_instrument: <span class="prelude-val">None</span>,
+<a href=#3253 id=3253 data-nosnippet>3253</a>            perp_target: <span class="prelude-val">None</span>,
+<a href=#3254 id=3254 data-nosnippet>3254</a>            perp_mark_addr: <span class="prelude-val">None</span>,
+<a href=#3255 id=3255 data-nosnippet>3255</a>            delivery_ledger_addr: <span class="prelude-val">Some</span>(api.addr.to_string()),
+<a href=#3256 id=3256 data-nosnippet>3256</a>            delivery_ledger_shards: Vec::new(),
+<a href=#3257 id=3257 data-nosnippet>3257</a>            delivery_contract: <span class="prelude-val">Some</span>(<span class="number">1</span>),
+<a href=#3258 id=3258 data-nosnippet>3258</a>            delivery_target: <span class="prelude-val">Some</span>(<span class="number">1</span>),
+<a href=#3259 id=3259 data-nosnippet>3259</a>            delivery_mark_addr: <span class="prelude-val">None</span>,
+<a href=#3260 id=3260 data-nosnippet>3260</a>            delivery_expiry_ts: <span class="prelude-val">Some</span>(contract.expiry_ts),
+<a href=#3261 id=3261 data-nosnippet>3261</a>            delivery_last_trade_ts: <span class="prelude-val">Some</span>(contract.last_trade_ts),
+<a href=#3262 id=3262 data-nosnippet>3262</a>            delivery_settlement_ts: <span class="prelude-val">Some</span>(contract.settlement_ts),
+<a href=#3263 id=3263 data-nosnippet>3263</a>            delivery_contract_type: <span class="prelude-val">None</span>,
+<a href=#3264 id=3264 data-nosnippet>3264</a>            delivery_display_alias: <span class="prelude-val">None</span>,
+<a href=#3265 id=3265 data-nosnippet>3265</a>            delivery_multiplier: <span class="prelude-val">None</span>,
+<a href=#3266 id=3266 data-nosnippet>3266</a>            options_ledger_addr: <span class="prelude-val">None</span>,
+<a href=#3267 id=3267 data-nosnippet>3267</a>            options_contract: <span class="prelude-val">None</span>,
+<a href=#3268 id=3268 data-nosnippet>3268</a>            options_target: <span class="prelude-val">None</span>,
+<a href=#3269 id=3269 data-nosnippet>3269</a>            options_pricer_addr: <span class="prelude-val">None</span>,
+<a href=#3270 id=3270 data-nosnippet>3270</a>            market_data_addr: <span class="prelude-val">None</span>,
+<a href=#3271 id=3271 data-nosnippet>3271</a>            market_data_symbol: <span class="prelude-val">None</span>,
+<a href=#3272 id=3272 data-nosnippet>3272</a>            options_underlying: <span class="prelude-val">None</span>,
+<a href=#3273 id=3273 data-nosnippet>3273</a>            options_expiry_ts: <span class="prelude-val">None</span>,
+<a href=#3274 id=3274 data-nosnippet>3274</a>            options_strike: <span class="prelude-val">None</span>,
+<a href=#3275 id=3275 data-nosnippet>3275</a>            options_right: <span class="prelude-val">None</span>,
+<a href=#3276 id=3276 data-nosnippet>3276</a>            options_multiplier: <span class="prelude-val">None</span>,
+<a href=#3277 id=3277 data-nosnippet>3277</a>            options_last_trade_ts: <span class="prelude-val">None</span>,
+<a href=#3278 id=3278 data-nosnippet>3278</a>            options_settlement_ts: <span class="prelude-val">None</span>,
+<a href=#3279 id=3279 data-nosnippet>3279</a>            options_cutoff_time: <span class="prelude-val">None</span>,
+<a href=#3280 id=3280 data-nosnippet>3280</a>            price_decimals: <span class="prelude-val">None</span>,
+<a href=#3281 id=3281 data-nosnippet>3281</a>            price_tick: <span class="prelude-val">None</span>,
+<a href=#3282 id=3282 data-nosnippet>3282</a>            quantity_decimals: <span class="prelude-val">None</span>,
+<a href=#3283 id=3283 data-nosnippet>3283</a>            quantity_step: <span class="prelude-val">None</span>,
+<a href=#3284 id=3284 data-nosnippet>3284</a>            quote_decimals: <span class="prelude-val">None</span>,
+<a href=#3285 id=3285 data-nosnippet>3285</a>
+<a href=#3286 id=3286 data-nosnippet>3286</a>            market_hours: <span class="prelude-val">None</span>,
+<a href=#3287 id=3287 data-nosnippet>3287</a>        };
+<a href=#3288 id=3288 data-nosnippet>3288</a>        <span class="kw">let </span>app =
+<a href=#3289 id=3289 data-nosnippet>3289</a>            DemoApp::new_with_config(<span class="macro">vec!</span>[target_spec], OrderEntryMode::Inline, Duration::ZERO);
+<a href=#3290 id=3290 data-nosnippet>3290</a>        <span class="kw">let </span>ticket = |client_order_id: <span class="kw-2">&amp;</span>str| PlaceTicket {
+<a href=#3291 id=3291 data-nosnippet>3291</a>            side: OrderSide::Buy,
+<a href=#3292 id=3292 data-nosnippet>3292</a>            user_id: <span class="number">7</span>,
+<a href=#3293 id=3293 data-nosnippet>3293</a>            target: <span class="string">"btcusd-270326"</span>.to_string(),
+<a href=#3294 id=3294 data-nosnippet>3294</a>            leverage: <span class="prelude-val">Some</span>(<span class="number">10</span>),
+<a href=#3295 id=3295 data-nosnippet>3295</a>            order_type: OrderType::Limit,
+<a href=#3296 id=3296 data-nosnippet>3296</a>            tif: <span class="string">"GTC"</span>.to_string(),
+<a href=#3297 id=3297 data-nosnippet>3297</a>            price: <span class="prelude-val">Some</span>(Fixed::from_units(<span class="number">50_000</span>)),
+<a href=#3298 id=3298 data-nosnippet>3298</a>            volume: Fixed::from_units(<span class="number">1</span>),
+<a href=#3299 id=3299 data-nosnippet>3299</a>            volume_unit: VolumeUnit::Base,
+<a href=#3300 id=3300 data-nosnippet>3300</a>            post_only: <span class="bool-val">false</span>,
+<a href=#3301 id=3301 data-nosnippet>3301</a>            reduce_only: <span class="bool-val">false</span>,
+<a href=#3302 id=3302 data-nosnippet>3302</a>            stop_price: <span class="prelude-val">None</span>,
+<a href=#3303 id=3303 data-nosnippet>3303</a>            display_volume: <span class="prelude-val">None</span>,
+<a href=#3304 id=3304 data-nosnippet>3304</a>            expiry_ms: <span class="prelude-val">None</span>,
+<a href=#3305 id=3305 data-nosnippet>3305</a>            maker_fee_rate: Fixed::ZERO,
+<a href=#3306 id=3306 data-nosnippet>3306</a>            taker_fee_rate: Fixed::ZERO,
+<a href=#3307 id=3307 data-nosnippet>3307</a>            client_order_id: <span class="prelude-val">Some</span>(client_order_id.to_string()),
+<a href=#3308 id=3308 data-nosnippet>3308</a>            wait_ms: <span class="prelude-val">None</span>,
+<a href=#3309 id=3309 data-nosnippet>3309</a>        };
+<a href=#3310 id=3310 data-nosnippet>3310</a>        <span class="kw">let </span>batch = app
+<a href=#3311 id=3311 data-nosnippet>3311</a>            .place_batch(PlaceBatchTicket {
+<a href=#3312 id=3312 data-nosnippet>3312</a>                orders: <span class="macro">vec!</span>[ticket(<span class="string">"deliv-batch-1"</span>), ticket(<span class="string">"deliv-batch-2"</span>)],
+<a href=#3313 id=3313 data-nosnippet>3313</a>            })
+<a href=#3314 id=3314 data-nosnippet>3314</a>            .<span class="kw">await
+<a href=#3315 id=3315 data-nosnippet>3315</a>            </span>.unwrap();
+<a href=#3316 id=3316 data-nosnippet>3316</a>        <span class="macro">assert_eq!</span>(<span class="number">2</span>, batch.results.len());
+<a href=#3317 id=3317 data-nosnippet>3317</a>        <span class="kw">let </span><span class="kw-2">mut </span>ids = Vec::new();
+<a href=#3318 id=3318 data-nosnippet>3318</a>        <span class="kw">let </span><span class="kw-2">mut </span>sequences = Vec::new();
+<a href=#3319 id=3319 data-nosnippet>3319</a>        <span class="kw">for </span>(index, item) <span class="kw">in </span>batch.results.iter().enumerate() {
+<a href=#3320 id=3320 data-nosnippet>3320</a>            <span class="macro">assert!</span>(item.result.error.is_none(), <span class="string">"{:?}"</span>, item.result.error);
+<a href=#3321 id=3321 data-nosnippet>3321</a>            <span class="macro">assert_eq!</span>(item.result.product, Product::Delivery);
+<a href=#3322 id=3322 data-nosnippet>3322</a>            <span class="macro">assert_eq!</span>(item.result.state.as_deref(), <span class="prelude-val">Some</span>(<span class="string">"open"</span>));
+<a href=#3323 id=3323 data-nosnippet>3323</a>            <span class="kw">let </span>sequence = item.result.sequence.expect(<span class="string">"inline batch binds sequence"</span>);
+<a href=#3324 id=3324 data-nosnippet>3324</a>            <span class="kw">let </span>intent_id: u128 = item.intent_id.parse().unwrap();
+<a href=#3325 id=3325 data-nosnippet>3325</a>            <span class="kw">let </span>view = client.order(intent_id).<span class="kw">await</span>.unwrap().unwrap();
+<a href=#3326 id=3326 data-nosnippet>3326</a>            <span class="macro">assert_eq!</span>(view.order.engine_sequence, <span class="prelude-val">Some</span>(sequence));
+<a href=#3327 id=3327 data-nosnippet>3327</a>            <span class="macro">assert_eq!</span>(
+<a href=#3328 id=3328 data-nosnippet>3328</a>                view.client_order_id.as_deref(),
+<a href=#3329 id=3329 data-nosnippet>3329</a>                <span class="prelude-val">Some</span>(<span class="macro">format!</span>(<span class="string">"deliv-batch-{}"</span>, index + <span class="number">1</span>).as_str())
+<a href=#3330 id=3330 data-nosnippet>3330</a>            );
+<a href=#3331 id=3331 data-nosnippet>3331</a>            ids.push(intent_id);
+<a href=#3332 id=3332 data-nosnippet>3332</a>            sequences.push(sequence);
+<a href=#3333 id=3333 data-nosnippet>3333</a>        }
+<a href=#3334 id=3334 data-nosnippet>3334</a>        <span class="kw">let </span>orders: Vec&lt;Order&gt; = serde_json::from_str(
+<a href=#3335 id=3335 data-nosnippet>3335</a>            <span class="kw-2">&amp;</span>engine_client
+<a href=#3336 id=3336 data-nosnippet>3336</a>                .read(<span class="kw-2">&amp;</span><span class="string">"orderbook_orders"</span>.to_string())
+<a href=#3337 id=3337 data-nosnippet>3337</a>                .<span class="kw">await
+<a href=#3338 id=3338 data-nosnippet>3338</a>                </span>.unwrap(),
+<a href=#3339 id=3339 data-nosnippet>3339</a>        )
+<a href=#3340 id=3340 data-nosnippet>3340</a>        .unwrap();
+<a href=#3341 id=3341 data-nosnippet>3341</a>        <span class="macro">assert_eq!</span>(<span class="number">2</span>, orders.len(), <span class="string">"{orders:?}"</span>);
+<a href=#3342 id=3342 data-nosnippet>3342</a>        <span class="macro">assert!</span>(
+<a href=#3343 id=3343 data-nosnippet>3343</a>            sequences
+<a href=#3344 id=3344 data-nosnippet>3344</a>                .iter()
+<a href=#3345 id=3345 data-nosnippet>3345</a>                .all(|sequence| orders.iter().any(|order| order.sequence == <span class="kw-2">*</span>sequence))
+<a href=#3346 id=3346 data-nosnippet>3346</a>        );
+<a href=#3347 id=3347 data-nosnippet>3347</a>        <span class="kw">let </span>held = client.account(<span class="number">7</span>, base).<span class="kw">await</span>.unwrap().held;
+<a href=#3348 id=3348 data-nosnippet>3348</a>        <span class="macro">assert!</span>(held &gt; Fixed::ZERO);
+<a href=#3349 id=3349 data-nosnippet>3349</a>
+<a href=#3350 id=3350 data-nosnippet>3350</a>        <span class="kw">let </span>cancels = app
+<a href=#3351 id=3351 data-nosnippet>3351</a>            .cancel_batch(BatchCancelTicket {
+<a href=#3352 id=3352 data-nosnippet>3352</a>                orders: sequences
+<a href=#3353 id=3353 data-nosnippet>3353</a>                    .iter()
+<a href=#3354 id=3354 data-nosnippet>3354</a>                    .map(|sequence| CancelTicket {
+<a href=#3355 id=3355 data-nosnippet>3355</a>                        user_id: <span class="number">7</span>,
+<a href=#3356 id=3356 data-nosnippet>3356</a>                        target: <span class="string">"btcusd-270326"</span>.to_string(),
+<a href=#3357 id=3357 data-nosnippet>3357</a>                        side: OrderSide::Buy,
+<a href=#3358 id=3358 data-nosnippet>3358</a>                        price: Fixed::from_units(<span class="number">50_000</span>),
+<a href=#3359 id=3359 data-nosnippet>3359</a>                        sequence: <span class="kw-2">*</span>sequence,
+<a href=#3360 id=3360 data-nosnippet>3360</a>                        wait_ms: <span class="prelude-val">Some</span>(<span class="number">500</span>),
+<a href=#3361 id=3361 data-nosnippet>3361</a>                    })
+<a href=#3362 id=3362 data-nosnippet>3362</a>                    .collect(),
+<a href=#3363 id=3363 data-nosnippet>3363</a>            })
+<a href=#3364 id=3364 data-nosnippet>3364</a>            .<span class="kw">await
+<a href=#3365 id=3365 data-nosnippet>3365</a>            </span>.unwrap();
+<a href=#3366 id=3366 data-nosnippet>3366</a>        <span class="macro">assert_eq!</span>(<span class="number">2</span>, cancels.results.len());
+<a href=#3367 id=3367 data-nosnippet>3367</a>        <span class="kw">for </span>item <span class="kw">in </span><span class="kw-2">&amp;</span>cancels.results {
+<a href=#3368 id=3368 data-nosnippet>3368</a>            <span class="macro">assert!</span>(item.result.error.is_none(), <span class="string">"{:?}"</span>, item.result.error);
+<a href=#3369 id=3369 data-nosnippet>3369</a>        }
+<a href=#3370 id=3370 data-nosnippet>3370</a>        <span class="kw">let </span>orders: Vec&lt;Order&gt; = serde_json::from_str(
+<a href=#3371 id=3371 data-nosnippet>3371</a>            <span class="kw-2">&amp;</span>engine_client
+<a href=#3372 id=3372 data-nosnippet>3372</a>                .read(<span class="kw-2">&amp;</span><span class="string">"orderbook_orders"</span>.to_string())
+<a href=#3373 id=3373 data-nosnippet>3373</a>                .<span class="kw">await
+<a href=#3374 id=3374 data-nosnippet>3374</a>                </span>.unwrap(),
+<a href=#3375 id=3375 data-nosnippet>3375</a>        )
+<a href=#3376 id=3376 data-nosnippet>3376</a>        .unwrap();
+<a href=#3377 id=3377 data-nosnippet>3377</a>        <span class="macro">assert!</span>(orders.is_empty(), <span class="string">"{orders:?}"</span>);
+<a href=#3378 id=3378 data-nosnippet>3378</a>        <span class="kw">for </span>intent_id <span class="kw">in </span><span class="kw-2">&amp;</span>ids {
+<a href=#3379 id=3379 data-nosnippet>3379</a>            <span class="kw">let </span>view = client.order(<span class="kw-2">*</span>intent_id).<span class="kw">await</span>.unwrap().unwrap();
+<a href=#3380 id=3380 data-nosnippet>3380</a>            <span class="macro">assert!</span>(
+<a href=#3381 id=3381 data-nosnippet>3381</a>                view.order.state.is_terminal(),
+<a href=#3382 id=3382 data-nosnippet>3382</a>                <span class="string">"delivery cancel left {:?}"</span>,
+<a href=#3383 id=3383 data-nosnippet>3383</a>                view.order.state
+<a href=#3384 id=3384 data-nosnippet>3384</a>            );
+<a href=#3385 id=3385 data-nosnippet>3385</a>        }
+<a href=#3386 id=3386 data-nosnippet>3386</a>        <span class="macro">assert_eq!</span>(client.account(<span class="number">7</span>, base).<span class="kw">await</span>.unwrap().held, Fixed::ZERO);
+<a href=#3387 id=3387 data-nosnippet>3387</a>
+<a href=#3388 id=3388 data-nosnippet>3388</a>        api.shutdown().<span class="kw">await</span>;
+<a href=#3389 id=3389 data-nosnippet>3389</a>        <span class="kw">let _ </span>= engine.shutdown().<span class="kw">await</span>;
+<a href=#3390 id=3390 data-nosnippet>3390</a>        <span class="kw">let _ </span>= raft.shutdown().<span class="kw">await</span>;
+<a href=#3391 id=3391 data-nosnippet>3391</a>        <span class="kw">let _ </span>= std::fs::remove_dir_all(<span class="kw-2">&amp;</span>dir);
+<a href=#3392 id=3392 data-nosnippet>3392</a>    }
+<a href=#3393 id=3393 data-nosnippet>3393</a>}
 </code></pre></div></section></main></body></html>
