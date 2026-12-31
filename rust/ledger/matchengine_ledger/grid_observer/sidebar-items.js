@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["ObserverError"],"fn":["evaluate_candidate"],"struct":["GridObservation","GridObserver","ObserverStats"]};

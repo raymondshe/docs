@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["fixed_decimal","id_decimal","order_side_code"],"struct":["ProjectedFill","ProjectedOrder","ProjectionDelta","ProjectionEntry","ProjectionFeedPage","ProjectionSnapshot","ProjectionSnapshotChunk"]};

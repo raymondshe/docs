@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["SCALE","TRANSFER_STEP_RAW"],"fn":["grid_mid_price","grid_suggestions","grid_symbol_info","now_ms","step_decimals"],"struct":["GridSuggestions","GridSymbolInfo"]};

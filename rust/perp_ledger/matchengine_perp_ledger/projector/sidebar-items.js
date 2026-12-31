@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["MIGRATIONS"],"enum":["PagePlan","ProjectorError"],"fn":["apply_page","checkpoint","connect","migrate","plan_page","run","spawn","stream_lock_key"],"struct":["ProjectorConfig","ProjectorProgress"]};
