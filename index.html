@@ -109,7 +109,8 @@
       transition: background .25s ease, border-color .25s ease;
     }
     .site-header.scrolled { background: rgba(5, 8, 15, .88); border-bottom-color: var(--line); }
-    .nav { display: flex; align-items: center; gap: 20px; height: 68px; min-width: 0; }
+    .site-header .container { width: min(1400px, calc(100% - 48px)); }
+    .nav { display: flex; align-items: center; gap: 16px; height: 68px; min-width: 0; }
     .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 750; letter-spacing: -.02em; font-size: 1.02rem; white-space: nowrap; flex: none; }
     .brand-mark {
       width: 31px; height: 31px; border-radius: 9px; display: grid; place-items: center;
@@ -124,9 +125,9 @@
     .hero-topline .badge { margin-bottom: 0; }
     .hero-logo { width: 128px; height: auto; display: block; flex: none; filter: drop-shadow(0 12px 24px rgba(0,0,0,.45)); }
     .brand small { color: var(--muted); font-weight: 500; font-family: var(--mono); font-size: .66rem; letter-spacing: .08em; text-transform: uppercase; margin-left: 2px; }
-    .nav-links { display: flex; align-items: center; gap: 4px; }
+    .nav-links { display: flex; align-items: center; gap: 2px; }
     .nav-links a {
-      padding: 8px 10px; border-radius: 9px; font-size: .86rem; color: var(--muted);
+      padding: 8px 8px; border-radius: 9px; font-size: .84rem; color: var(--muted);
       white-space: nowrap; transition: color .2s ease, background .2s ease;
     }
     .nav-links a:hover, .nav-links a.active { color: var(--text); background: rgba(148, 163, 184, .09); }
@@ -545,6 +546,34 @@
     .docs-foot { margin-top: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--faint); font-size: .76rem; }
     .docs-foot strong { color: var(--muted); font-weight: 600; margin-right: 2px; }
 
+    /* ---------- coverage ---------- */
+    .coverage-feature-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 13px; margin-bottom: 22px; }
+    .coverage-feature-grid .doc-card { min-height: 100%; }
+    .coverage-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .coverage-group {
+      border: 1px solid var(--line); border-radius: 16px; padding: 20px 20px 16px;
+      background: linear-gradient(180deg, rgba(255,255,255,.028), rgba(255,255,255,.008)); min-width: 0;
+    }
+    .coverage-group h3 {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: .98rem; letter-spacing: -.02em; margin-bottom: 13px;
+    }
+    .coverage-count {
+      font-family: var(--mono); font-size: .62rem; text-transform: uppercase; letter-spacing: .1em;
+      color: var(--cyan); border: 1px solid rgba(34, 211, 238, .24); border-radius: 999px; padding: 2px 7px;
+      white-space: nowrap;
+    }
+    .coverage-list { display: grid; gap: 10px; }
+    .coverage-item { display: flex; flex-direction: column; gap: 3px; padding-bottom: 10px; border-bottom: 1px dashed rgba(148,163,184,.14); }
+    .coverage-item:last-child { border-bottom: 0; padding-bottom: 0; }
+    .coverage-item a { color: var(--text); font-size: .85rem; line-height: 1.45; font-weight: 560; transition: color .2s ease; }
+    .coverage-item a:hover { color: var(--cyan); }
+    .coverage-meta {
+      display: flex; flex-wrap: wrap; gap: 2px 8px; color: var(--faint);
+      font-family: var(--mono); font-size: .62rem; letter-spacing: .03em; text-transform: uppercase;
+    }
+    .coverage-note { margin-top: 16px; color: var(--faint); font-size: .76rem; line-height: 1.65; max-width: 900px; }
+
     /* ---------- diagnosis banner ---------- */
     .diag-banner {
       margin-top: 26px; border: 1px solid rgba(167,139,250,.25); border-radius: 20px;
@@ -617,10 +646,11 @@
       .stack-grid { grid-template-columns: repeat(2, 1fr); }
       .start-layout { grid-template-columns: 1fr; }
       .docs-grid { grid-template-columns: repeat(2, 1fr); }
+      .coverage-feature-grid { grid-template-columns: repeat(2, 1fr); }
       .options-strip { grid-template-columns: 1fr; gap: 16px; }
       .ops-banner { grid-template-columns: 230px 1fr; }
     }
-    @media (max-width: 1240px) {
+    @media (max-width: 1350px) {
       .nav-links {
         display: none; position: absolute; top: 66px; left: 16px; right: 16px;
         flex-direction: column; align-items: stretch; gap: 2px; padding: 10px; margin-left: 0;
@@ -656,6 +686,8 @@
       .shot-chips { justify-content: flex-start; }
       .stack-grid { grid-template-columns: 1fr; }
       .docs-grid { grid-template-columns: 1fr; }
+      .coverage-feature-grid { grid-template-columns: 1fr; }
+      .coverage-groups { grid-template-columns: 1fr; }
       .footer-grid { flex-direction: column; gap: 28px; }
       .footer-cols { gap: 44px; flex-wrap: wrap; }
       .ops-banner { grid-template-columns: 1fr; }
@@ -716,6 +748,7 @@
         <a href="#cloud-native">Cloud-native</a>
         <a href="#quickstart">Quick start</a>
         <a href="#docs">Docs</a>
+        <a href="#coverage">Coverage</a>
       </nav>
       <div class="nav-actions">
         <a class="btn btn-ghost btn-small" href="architecture.html">
@@ -768,6 +801,7 @@
               <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> 18 Kubernetes CRDs</span>
               <a href="architecture.html" style="color:var(--cyan);text-decoration:underline;text-underline-offset:3px">Overall architecture →</a>
               <a href="diagnosis.html" style="color:var(--cyan);text-decoration:underline;text-underline-offset:3px">Architecture Diagnosis →</a>
+              <a href="#coverage" style="color:var(--cyan);text-decoration:underline;text-underline-offset:3px">Press &amp; coverage →</a>
             </div>
           </div>
 
@@ -1479,6 +1513,214 @@
       </div>
     </section>
 
+    <!-- ================= COVERAGE ================= -->
+    <section class="section" id="coverage">
+      <div class="container">
+        <div class="section-head reveal">
+          <div class="eyebrow">Press &amp; community</div>
+          <h2>Independent coverage of <span class="grad">Matchengine Raft.</span></h2>
+          <p class="lead">Reports, analyses and community threads about the project collected from around the web after the December 2026 open-source release. Original sources are linked first; figures such as ~376,000 lines of Rust and ~22 billion AI tokens are as reported by those sources.</p>
+        </div>
+
+        <div class="coverage-feature-grid">
+          <a class="doc-card reveal" href="https://x.com/star_okx/status/2137070585406722397" target="_blank" rel="noopener">
+            <span class="doc-tag">Original · X post · Dec 27, 2026</span>
+            <h3>Star Xu (OKX) on building vs. operating an exchange <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></h3>
+            <p>&ldquo;Writing the code for an exchange and actually running an exchange are two entirely different things.&rdquo; The OKX founder&rsquo;s response is cited by BTC Wires, crypto.news and other reports below. <span class="muted">X may require a login.</span></p>
+          </a>
+          <a class="doc-card reveal" href="https://www.wublock123.com/news/former-huobi-tech-vp-builds-opensource-exchange-system-ai-376k-lines-74568" target="_blank" rel="noopener">
+            <span class="doc-tag">Original report · 吴说 Wu Blockchain · Dec 27, 2026</span>
+            <h3>前火币技术 VP 借助 AI 开源 Matchengine Raft <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></h3>
+            <p>Reports the ~376K Rust lines, ~22B AI tokens and four trading products, and quotes Star Xu&rsquo;s warning on accounting, stability, security detection and recovery.</p>
+          </a>
+        </div>
+
+        <div class="coverage-groups">
+          <div class="coverage-group reveal">
+            <h3>English reporting &amp; analysis <span class="coverage-count">13 links</span></h3>
+            <ul class="coverage-list">
+              <li class="coverage-item">
+                <a href="https://btcwires.com/analysis/matchengine-raft-376k-ai-rust-exchange-vs-okx-star-xu/" target="_blank" rel="noopener">BTC Wires — Ex-Huobi VP Builds 376K-Line Exchange With AI: What Raymond Shen vs. Star Xu Reveals About Crypto&rsquo;s Future</a>
+                <span class="coverage-meta"><span>BTC Wires</span><span>Dec 27, 2026</span><span>Analysis</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://crypto.news/former-huobi-vp-ai-built-crypto-exchange-matchengine-raft" target="_blank" rel="noopener">crypto.news — Former Huobi VP builds open-source crypto exchange using 22 billion AI tokens</a>
+                <span class="coverage-meta"><span>crypto.news</span><span>Dec 27, 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://financefeeds.com/former-huobi-technical-vp-builds-and-open-sources-ai-assisted-crypto-exchange-system-with-376000-lines-of-code/" target="_blank" rel="noopener">FinanceFeeds — Ex-Huobi VP Open-Sources AI-Built Exchange</a>
+                <span class="coverage-meta"><span>FinanceFeeds</span><span>Dec 27, 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://coinalertnews.com/news/2026/12/27/okx-ai-native-engineering-2027" target="_blank" rel="noopener">Coinalert News — OKX says AI handles 99% of coding, targets AI-native engineering by 2027</a>
+                <span class="coverage-meta"><span>Coinalert News</span><span>Dec 27, 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://chaincatcher.com/en/article/2315857" target="_blank" rel="noopener">ChainCatcher — Former Huobi Technology VP independently developed and open-sourced the exchange system with AI (~376,000 lines)</a>
+                <span class="coverage-meta"><span>ChainCatcher</span><span>Dec 28, 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://rootdata.com/news/880872" target="_blank" rel="noopener">RootData — Former Huobi Technology VP independently developed and open-sourced the exchange system with the help of AI</a>
+                <span class="coverage-meta"><span>RootData</span><span>Dec 28, 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://koinbulteni.com/en/former-huobi-executive-builds-376000-lines-of-exchange-software-with-ai-what-did-okxs-ceo-say-296387.html" target="_blank" rel="noopener">Koin Bülteni — Former Huobi Executive Builds 376,000 Lines of Exchange Software With AI: What Did OKX&rsquo;s CEO Say?</a>
+                <span class="coverage-meta"><span>Koin Bülteni</span><span>Dec 27, 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://diffvibe.com/articles/22-billion-tokens-later-ex-huobi-vp-ships-ai-built-exchange" target="_blank" rel="noopener">Diffvibe — 22 Billion Tokens Later: Ex-Huobi VP Ships AI-Built Exchange</a>
+                <span class="coverage-meta"><span>Diffvibe</span><span>Dec 27, 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://shattered.io/former-huobi-vp-matchengine-raft-open-source-exchange-22-billion-ai-tokens-dec-27" target="_blank" rel="noopener">Shattered.io — Matchengine Raft: Ex-Huobi VP 22B-Token Exchange</a>
+                <span class="coverage-meta"><span>Shattered.io</span><span>Dec 27, 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://techub.news/en/flash/3562e063-4202-4354-bb60-22823ab48a13" target="_blank" rel="noopener">Techub News — Former Huobi CTO Open-Sources AI-Assisted Crypto Trading System Matchengine Raft</a>
+                <span class="coverage-meta"><span>Techub News</span><span>Dec 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://tradesprophet.com/2026/12/28/former-huobi-technical-vp-builds-and-open-sources" target="_blank" rel="noopener">TradesProphet — Former Huobi Technical VP Builds and Open-Sources AI-assisted exchange system</a>
+                <span class="coverage-meta"><span>TradesProphet</span><span>Dec 28, 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://criptonizando.com/en/briefs/former-huobi-executive-open-sources-ai-built-exchange-system" target="_blank" rel="noopener">Criptonizando — Former Huobi executive open-sources AI-built exchange system</a>
+                <span class="coverage-meta"><span>Criptonizando</span><span>Dec 27, 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://onebullex.com/news/articles/former-huobi-vp-open-sources-matchengine-raft-exchange-with-376-000-lines-of-code" target="_blank" rel="noopener">OneBulleX — Former Huobi VP Open-Sources Matchengine Raft Exchange With 376,000 Lines Of Code</a>
+                <span class="coverage-meta"><span>OneBulleX</span><span>Dec 27, 2026</span></span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="coverage-group reveal">
+            <h3>Chinese &amp; multilingual coverage <span class="coverage-count">8 links</span></h3>
+            <ul class="coverage-list">
+              <li class="coverage-item">
+                <a href="https://www.binance.com/zh-CN/square/post/403306048480619" target="_blank" rel="noopener">Binance Square（中文）— 前火币技术副总裁 Raymond Shen 借助 AI 独立开发的交易所系统 Matchengine Raft 已在 GitHub 开源</a>
+                <span class="coverage-meta"><span>Binance Square</span><span>Dec 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://www.binance.com/en/square/post/403380734496767" target="_blank" rel="noopener">Binance Square (English) — Former Huobi vice president open-sources exchange built with 22 billion AI tokens</a>
+                <span class="coverage-meta"><span>Binance Square</span><span>Dec 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://chaincatcher.com/zh-tw/article/2315857" target="_blank" rel="noopener">ChainCatcher（繁體中文）— 前火幣技術 VP 借助 AI 獨立開發並開源交易所系統，代碼量達約 37.6 萬行</a>
+                <span class="coverage-meta"><span>ChainCatcher</span><span>Dec 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://www.htx.com/vi-vi/feed/community/23059369/" target="_blank" rel="noopener">HTX 社区 — 据称用了 220 亿 Token 做交易所原型，最难的事还在后面</a>
+                <span class="coverage-meta"><span>HTX Community</span><span>Dec 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://www.bitbase.com/zh-CN/news/former-huobi-vp-ai-built-crypto-exchange-matchengine-raft" target="_blank" rel="noopener">Bitbase（中文）— 前火币副总裁用 220 亿 AI 代币打造开源加密货币交易所</a>
+                <span class="coverage-meta"><span>Bitbase</span><span>Dec 2026</span><span>Translation</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://cmnrdz.com/zh-HK/news/former-huobi-vp-ai-built-crypto-exchange-matchengine-raft" target="_blank" rel="noopener">CMNRDZ（繁體中文）— 前火幣副總裁以 220 億 AI 代幣打造開源加密貨幣交易所</a>
+                <span class="coverage-meta"><span>CMNRDZ</span><span>Dec 2026</span><span>Translation</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://www.diariobitcoin.com/exchanges/exvicepresidente-de-huobi-libera-un-exchange-de-codigo-abierto-creado-con-ia/" target="_blank" rel="noopener">DiarioBitcoin（Español）— Exvicepresidente de Huobi libera un exchange de código abierto creado con IA</a>
+                <span class="coverage-meta"><span>DiarioBitcoin</span><span>Dec 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://financefeeds.com/th/huobi-vp-open-sources-ai-crypto-exchange/" target="_blank" rel="noopener">FinanceFeeds（ไทย）— อดีต VP Huobi สร้างและเปิดซอร์สระบบแลกเปลี่ยนคริปโตด้วย AI 376,000 บรรทัด</a>
+                <span class="coverage-meta"><span>FinanceFeeds</span><span>Dec 2026</span></span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="coverage-group reveal">
+            <h3>More English coverage &amp; syndication <span class="coverage-count">6 links</span></h3>
+            <ul class="coverage-list">
+              <li class="coverage-item">
+                <a href="https://www.ainvest.com/news/okx-says-ai-writes-99-percent-of-its-code-the-same-week-blockchain-analysts-flagged-86-million-leaving-coinbase-2612/" target="_blank" rel="noopener">AInvest — OKX Says AI Writes 99% of Its Code. The Same Week Blockchain Analysts Flagged $86 Million...</a>
+                <span class="coverage-meta"><span>AInvest</span><span>Dec 2026</span><span>Mentions Matchengine Raft</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://app.chaingpt.org/ai-web3-news/54355/former-huobi-vp-opens-source-crypto-exchange-built-with-22-billion-ai-tokens" target="_blank" rel="noopener">ChainGPT AI Web3 News — Former Huobi VP opens source crypto exchange built with 22 billion AI tokens</a>
+                <span class="coverage-meta"><span>ChainGPT</span><span>Dec 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://cryptodunia.in/former-huobi-vp-builds-open-source-crypto-change-utilizing-22-billion-ai-tokens" target="_blank" rel="noopener">Crypto Dunia — Former Huobi VP builds open-source crypto exchange utilizing 22 billion AI tokens</a>
+                <span class="coverage-meta"><span>Crypto Dunia</span><span>Dec 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://wired24.co.za/2026/12/27/former-huobi-vp-develops-open-source-crypto-exchange-leveraging-22-billion-ai-tokens" target="_blank" rel="noopener">Wired24 — Former Huobi VP Develops Open-Source Crypto Exchange Leveraging 22 Billion AI Tokens</a>
+                <span class="coverage-meta"><span>Wired24</span><span>Dec 27, 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://dailystar.co.za/2026/12/27/former-huobi-vp-develops-open-source-crypto-exchange-leveraging-22-billion-ai-tokens" target="_blank" rel="noopener">Daily Star — Former Huobi VP Develops Open-Source Crypto Exchange Leveraging 22 Billion AI Tokens</a>
+                <span class="coverage-meta"><span>Daily Star</span><span>Dec 27, 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://dailyargus.co.za/2026/12/27/ex-huobi-vp-launches-open-source-crypto-exchange-utilizing-22-billion-ai-tokens" target="_blank" rel="noopener">Daily Argus — Ex-Huobi VP Launches Open-Source Crypto Exchange Utilizing 22 Billion AI Tokens</a>
+                <span class="coverage-meta"><span>Daily Argus</span><span>Dec 27, 2026</span></span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="coverage-group reveal">
+            <h3>X / Twitter &amp; community posts <span class="coverage-count">12 links</span></h3>
+            <ul class="coverage-list">
+              <li class="coverage-item">
+                <a href="https://x.com/WuBlockchain/status/2137115413875966249" target="_blank" rel="noopener">Wu Blockchain (@WuBlockchain) — 376,000 Lines of Code: Former Huobi Technical VP Raymond Shen...</a>
+                <span class="coverage-meta"><span>X</span><span>Dec 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://x.com/WuBlockchain/status/2137115572198678992" target="_blank" rel="noopener">Wu Blockchain (@WuBlockchain) — follow-up post on Matchengine Raft</a>
+                <span class="coverage-meta"><span>X</span><span>Dec 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://x.com/wublockchain12/status/2137079914495103257" target="_blank" rel="noopener">吴说区块链 (@wublockchain12) — 前火币技术副总裁 Raymond Shen 借助 AI 独立开发的交易所系统 Matchengine Raft 已在 GitHub 开源</a>
+                <span class="coverage-meta"><span>X</span><span>Dec 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://x.com/Blockcastcc/status/2137191594495193134" target="_blank" rel="noopener">BLOCKCAST.CC NEWS (@Blockcastcc) — JUST IN: Former Huobi technical VP Raymond Shen open-sources Matchengine Raft...</a>
+                <span class="coverage-meta"><span>X</span><span>Dec 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://x.com/vincemask/status/2137148587276702054" target="_blank" rel="noopener">Vince 聊开发 (@vincemask) — 吴说获悉，前火币技术副总裁 Raymond Shen 借助 AI 独立开发的交易所系统...</a>
+                <span class="coverage-meta"><span>X</span><span>Dec 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://x.com/anndylian/status/2137200777403970027" target="_blank" rel="noopener">Anndy Lian (@anndylian) — reaction to Matchengine Raft coverage</a>
+                <span class="coverage-meta"><span>X</span><span>Dec 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://x.com/iiam_Akshay/status/2137249736277328124" target="_blank" rel="noopener">Akshay (@iiam_Akshay) — Former Huobi Technical VP Raymond Shen has open-sourced an AI-built crypto exchange...</a>
+                <span class="coverage-meta"><span>X</span><span>Dec 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://x.com/DiarioBitcoin/status/2137174482993201605" target="_blank" rel="noopener">Diario฿itcoin (@DiarioBitcoin) — Shen libera Matchengine Raft, sistema de trading creado con IA...</a>
+                <span class="coverage-meta"><span>X</span><span>Dec 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://x.com/GPPY666/status/2138218759575757023" target="_blank" rel="noopener">Yee (@GPPY666) — 一个人烧约 220 亿 AI token，把交易所开源了...</a>
+                <span class="coverage-meta"><span>X</span><span>Dec 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://x.com/K2coinking/status/2138220141209063680" target="_blank" rel="noopener">K2 (@K2coinking) — 烧 220 亿换一套开源引擎，这算盘打得够狠</a>
+                <span class="coverage-meta"><span>X</span><span>Dec 2026</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://www.linkedin.com/posts/financefeeds_huobi-okx-ai-activity-7543401845906391043-hxnl" target="_blank" rel="noopener">FinanceFeeds on LinkedIn — Huobi / OKX / AI-built exchange post</a>
+                <span class="coverage-meta"><span>LinkedIn</span><span>Dec 2026</span><span>Social</span></span>
+              </li>
+              <li class="coverage-item">
+                <a href="https://www.threads.com/@unendless314/post/DhdHl9-n-6D/" target="_blank" rel="noopener">Threads @unendless314 — 前火幣技術長開源了交易所代碼 (Matchengine Raft)</a>
+                <span class="coverage-meta"><span>Threads</span><span>Dec 2026</span><span>Community</span></span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <p class="coverage-note reveal"><strong>About this list:</strong> compiled from public web searches on 1 January 2027; links, headlines and dates are attributed to their publishers and may be paywalled or require an X/LinkedIn login. The reported line count, token consumption and performance claims are source claims, not independently verified by this page.</p>
+      </div>
+    </section>
+
     <!-- ================= FINAL CTA ================= -->
     <section class="section-tight">
       <div class="container">
@@ -1521,6 +1763,7 @@
             <a href="#performance">Performance</a>
             <a href="#architecture">Architecture</a>
             <a href="diagnosis.html">Architecture Diagnosis</a>
+            <a href="#coverage">Press &amp; coverage</a>
             <a href="#cloud-native">Cloud-native</a>
             <a href="#quickstart">Quick start</a>
             <a href="architecture.html">Interactive diagram</a>
